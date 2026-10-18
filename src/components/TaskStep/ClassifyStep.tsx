@@ -27,7 +27,7 @@ export function ClassifyStep({
     startY: number;
     moved: boolean;
   } | null>(null);
-  const suppressClick = useRef(false);
+  const suppressClickUntil = useRef(0);
   const [drag, setDrag] = useState<{ cardId: string; dx: number; dy: number } | null>(
     null
   );
@@ -73,7 +73,7 @@ export function ClassifyStep({
     setDrag(null);
     if (!dragState) return;
     if (!dragState.moved) return;
-    suppressClick.current = true;
+    suppressClickUntil.current = Date.now() + 300;
     const binId = binAt(event.clientX, event.clientY);
     if (binId) {
       setSelected(null);
@@ -82,10 +82,8 @@ export function ClassifyStep({
   }
 
   function handleCardClick(cardId: string) {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
+    // 拖拽结束可能不产生 click；用时间窗而不是布尔位，避免吞掉下一次点选
+    if (Date.now() < suppressClickUntil.current) return;
     if (solved || placements[cardId]) return;
     setSelected((current) => (current === cardId ? null : cardId));
   }

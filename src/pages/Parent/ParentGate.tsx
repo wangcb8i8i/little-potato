@@ -9,9 +9,14 @@ type Props = {
 export function ParentGate({ onPass, onBack }: Props) {
   const [answer, setAnswer] = useState('');
   const [error, setError] = useState(false);
+  const [factors] = useState(() => {
+    const pick = () => 6 + Math.floor(Math.random() * 4);
+    return [pick(), pick()] as [number, number];
+  });
+  const expected = factors[0] * factors[1];
 
   function submit() {
-    if (answer.trim() === '7') {
+    if (Number(answer) === expected) {
       onPass();
       return;
     }
@@ -21,7 +26,9 @@ export function ParentGate({ onPass, onBack }: Props) {
   return (
     <div className="screen">
       <h1 className="headline">家长入口</h1>
-      <p className="subhead">请回答：3 + 4 = ?</p>
+      <p className="subhead">
+        请回答：{factors[0]} × {factors[1]} = ?
+      </p>
       <input
         className="text-input"
         type="number"

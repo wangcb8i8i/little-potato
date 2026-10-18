@@ -81,8 +81,14 @@ export default function App() {
     );
   }
 
+  const plannedTaskIds = new Set(
+    [plan.familiarTaskId, plan.newTaskId, plan.chosenTaskId].filter(
+      (id): id is string => Boolean(id)
+    )
+  );
+  const plannedDone = plan.completed.filter((id) => plannedTaskIds.has(id)).length;
   const dayComplete =
-    plan.mode !== 'free' && planCardCount() > 0 && plan.completed.length >= planCardCount();
+    plan.mode !== 'free' && planCardCount() > 0 && plannedDone >= planCardCount();
 
   function handleParentComplete(name: string) {
     const next: Progress = {

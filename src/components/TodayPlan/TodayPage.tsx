@@ -29,7 +29,12 @@ export function TodayPage({ plan, tasks, onPlay, onChoose, onWrapUp }: Props) {
     (familiar ? 1 : 0) +
     (fresh ? 1 : 0) +
     (plan.mode === 'free' ? review.length : chosen || choices.length ? 1 : 0);
-  const completedCards = plan.completed.length;
+  const cardTaskIds = new Set(
+    [familiar?.id, fresh?.id, chosen?.id, ...review.map((task) => task.id)].filter(
+      (id): id is string => Boolean(id)
+    )
+  );
+  const completedCards = plan.completed.filter((id) => cardTaskIds.has(id)).length;
   const dayComplete = totalCards > 0 && completedCards >= totalCards;
 
   return (
