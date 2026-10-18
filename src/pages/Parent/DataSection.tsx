@@ -19,6 +19,7 @@ export function DataSection({ progress, onImport, onReset }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
   const [manualText, setManualText] = useState('');
+  const [shareMessage, setShareMessage] = useState('');
 
   async function handleCopy() {
     const ok = await copyBackupText(progress);
@@ -54,6 +55,18 @@ export function DataSection({ progress, onImport, onReset }: Props) {
     );
     if (input?.trim() !== '重置') return;
     onReset();
+  }
+
+  async function handleShare() {
+    const url = window.location.origin;
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareMessage(
+        '链接已复制。朋友打开会有同样的内容，但看不到你们的进度。'
+      );
+    } catch {
+      setShareMessage(`请手动复制：${url}`);
+    }
   }
 
   return (
@@ -92,6 +105,17 @@ export function DataSection({ progress, onImport, onReset }: Props) {
       <Button variant="ghost" onClick={handleReset}>
         重置进度
       </Button>
+
+      <div className="share-block">
+        <h3 className="parent-card__title">分享</h3>
+        <p className="note">
+          把网址发给朋友，朋友打开会有同样的内容，但看不到你们的进度。
+        </p>
+        <Button variant="secondary" onClick={handleShare}>
+          复制分享链接
+        </Button>
+        {shareMessage && <p className="note">{shareMessage}</p>}
+      </div>
     </section>
   );
 }

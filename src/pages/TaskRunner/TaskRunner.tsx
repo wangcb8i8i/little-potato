@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react';
 import type { MicroTask, Settings } from '@/types';
 import { createInitialState, taskReducer } from '@/engine/taskMachine';
+import { markSessionTaskDone, shouldWarn } from '@/engine/session';
 import { speak } from '@/speech/tts';
 import { IntroScreen } from './IntroScreen';
 import { StepScreen } from './StepScreen';
@@ -49,6 +50,7 @@ export function TaskRunner({ task, settings, onFinish, onHome }: Props) {
   useEffect(() => {
     if (state.phase !== 'complete' || finishedRef.current) return;
     finishedRef.current = true;
+    markSessionTaskDone();
     onFinishRef.current(state.task);
   }, [state.phase, state.task]);
 
@@ -103,7 +105,12 @@ export function TaskRunner({ task, settings, onFinish, onHome }: Props) {
   }
 
   if (state.phase === 'complete') {
-    return <CompleteScreen onFinish={() => dispatch({ type: 'FINISH' })} />;
+    return (
+      <CompleteScreen
+        warn={shouldWarn()}
+        onFinish={() => dispatch({ type: 'FINISH' })}
+      />
+    );
   }
 
   return (
