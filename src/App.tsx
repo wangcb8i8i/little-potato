@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { AppView, MicroTask, Progress } from '@/types';
+import type { AppView, MicroTask, Progress, Settings } from '@/types';
 import {
   loadProgress,
   markTaskCompleted,
+  resetLearningProgress,
   saveProgress,
   todayKey,
 } from '@/storage/progress';
@@ -12,7 +13,7 @@ import { ParentSetup } from '@/pages/Onboarding/ParentSetup';
 import { ChildDemo } from '@/pages/Onboarding/ChildDemo';
 import { Home } from '@/pages/Home/Home';
 import { TaskRunner } from '@/pages/TaskRunner/TaskRunner';
-import { ParentPlaceholder } from '@/pages/Parent/ParentPlaceholder';
+import { ParentPage } from '@/pages/Parent/ParentPage';
 
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
@@ -72,8 +73,29 @@ export default function App() {
     setView('home');
   }
 
+  function handleSettingsChange(settings: Settings) {
+    commit({ ...progress, settings });
+  }
+
+  function handleImport(imported: Progress) {
+    commit(imported);
+  }
+
+  function handleReset() {
+    commit(resetLearningProgress(progress));
+    setActiveTask(null);
+    setView('home');
+  }
+
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      data-reduced-motion={
+        progress.settings.reducedMotion ? 'true' : undefined
+      }
+      data-contrast={progress.settings.highContrast ? 'high' : undefined}
+      data-font-size={progress.settings.largeText ? 'large' : undefined}
+    >
       {view === 'onboarding-parent' && (
         <ParentSetup
           initialName={progress.child.name}
@@ -103,7 +125,7 @@ export default function App() {
           hasNext={hasNext}
           onToggleMute={handleToggleMute}
           onStartTask={handleStartTask}
-          onOpenParent={() => setView('parent-placeholder')}
+          onOpenParent={() => setView('parent')}
         />
       )}
 
@@ -116,8 +138,14 @@ export default function App() {
         />
       )}
 
-      {view === 'parent-placeholder' && (
-        <ParentPlaceholder onBack={() => setView('home')} />
+      {view === 'parent' && (
+        <ParentPage
+          progress={progress}
+          onBack={() => setView('home')}
+          onSettingsChange={handleSettingsChange}
+          onImport={handleImport}
+          onReset={handleReset}
+        />
       )}
     </div>
   );

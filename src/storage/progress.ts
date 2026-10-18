@@ -7,13 +7,52 @@ function createDefault(): Progress {
     version: 1,
     onboarded: false,
     child: { name: '小勇士' },
-    settings: { muted: false, voiceUri: null, rate: 0.9 },
+    settings: {
+      muted: false,
+      voiceUri: null,
+      rate: 0.9,
+      reducedMotion: false,
+      reducedSound: false,
+      highContrast: false,
+      largeText: false,
+    },
     lastActiveDate: null,
     lastCompletedDate: null,
     todayDate: '',
     todayCompletedCount: 0,
     completedTaskIds: [],
     collectedRewardIds: [],
+    startedDate: null,
+    completedDays: [],
+  };
+}
+
+export function normalizeProgress(raw: unknown): Progress {
+  const fallback = createDefault();
+  if (!raw || typeof raw !== 'object') return fallback;
+  const parsed = raw as Partial<Progress>;
+  if (parsed.version !== 1) return fallback;
+  return {
+    ...fallback,
+    ...parsed,
+    child: { ...fallback.child, ...parsed.child },
+    settings: { ...fallback.settings, ...parsed.settings },
+    completedTaskIds: Array.isArray(parsed.completedTaskIds)
+      ? parsed.completedTaskIds
+      : [],
+    collectedRewardIds: Array.isArray(parsed.collectedRewardIds)
+      ? parsed.collectedRewardIds
+      : [],
+    completedDays: Array.isArray(parsed.completedDays)
+      ? parsed.completedDays
+      : [],
+    startedDate:
+      typeof parsed.startedDate === 'string' ? parsed.startedDate : null,
+    todayDate: typeof parsed.todayDate === 'string' ? parsed.todayDate : '',
+    todayCompletedCount:
+      typeof parsed.todayCompletedCount === 'number'
+        ? parsed.todayCompletedCount
+        : 0,
   };
 }
 
@@ -21,28 +60,7 @@ export function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDefault();
-
-    const parsed = JSON.parse(raw) as Partial<Progress>;
-    if (parsed.version !== 1) return createDefault();
-
-    const fallback = createDefault();
-    return {
-      ...fallback,
-      ...parsed,
-      child: { ...fallback.child, ...parsed.child },
-      settings: { ...fallback.settings, ...parsed.settings },
-      completedTaskIds: Array.isArray(parsed.completedTaskIds)
-        ? parsed.completedTaskIds
-        : [],
-      collectedRewardIds: Array.isArray(parsed.collectedRewardIds)
-        ? parsed.collectedRewardIds
-        : [],
-      todayDate: typeof parsed.todayDate === 'string' ? parsed.todayDate : '',
-      todayCompletedCount:
-        typeof parsed.todayCompletedCount === 'number'
-          ? parsed.todayCompletedCount
-          : 0,
-    };
+    return normalizeProgress(JSON.parse(raw));
   } catch {
     return createDefault();
   }
@@ -62,6 +80,18 @@ export function resetProgress(): Progress {
   return fresh;
 }
 
+export function resetLearningProgress(progress: Progress): Progress {
+  return {
+    ...progress,
+    lastCompletedDate: null,
+    todayDate: '',
+    todayCompletedCount: 0,
+    completedTaskIds: [],
+    collectedRewardIds: [],
+    completedDays: [],
+  };
+}
+
 export function todayKey(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -78,6 +108,7 @@ export function markTaskCompleted(
   const isSameDay = progress.todayDate === today;
   return {
     ...progress,
+    startedDate: progress.startedDate ?? today,
     lastCompletedDate: today,
     todayDate: today,
     todayCompletedCount: isSameDay ? progress.todayCompletedCount + 1 : 1,
@@ -87,5 +118,8 @@ export function markTaskCompleted(
     collectedRewardIds: progress.collectedRewardIds.includes(rewardId)
       ? progress.collectedRewardIds
       : [...progress.collectedRewardIds, rewardId],
+    completedDays: progress.completedDays.includes(today)
+      ? progress.completedDays
+      : [...progress.completedDays, today],
   };
 }

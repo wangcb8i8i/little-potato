@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "focus-low",
+      "dimension": "focus",
+      "tier": "low",
+      "text": "孩子还坐不住很正常。先把任务缩短到 2 分钟，做完就夸他「你刚才坐住了」。"
+    },
+    {
+      "id": "focus-mid",
+      "dimension": "focus",
+      "tier": "mid",
+      "text": "已经能完成一部分任务。可以在任务前说好「做完这一个就休息」，让他自己数还剩几步。"
+    },
+    {
+      "id": "focus-high",
+      "dimension": "focus",
+      "tier": "high",
+      "text": "完成得比较稳。可以试着让他自己开始、自己收尾，你只在他求助时出现。"
+    },
+    {
+      "id": "listening-low",
+      "dimension": "listening",
+      "tier": "low",
+      "text": "刚开始接触听指令。可以在他听完后问一句「刚才让你先做什么？」，不急着纠正。"
+    },
+    {
+      "id": "listening-mid",
+      "dimension": "listening",
+      "tier": "mid",
+      "text": "已经能听懂一部分指令。可以玩「两步指令」小游戏：先说两件事，让他按顺序做。"
+    },
+    {
+      "id": "listening-high",
+      "dimension": "listening",
+      "tier": "high",
+      "text": "听指令完成得比较稳。可以试着一次说三件事，观察他会不会自己复述。"
+    },
+    {
+      "id": "language-low",
+      "dimension": "language",
+      "tier": "low",
+      "text": "认字和表达刚起步。可以在生活中指认常见字，比如「小学」「门口」，不要求写。"
+    },
+    {
+      "id": "language-mid",
+      "dimension": "language",
+      "tier": "mid",
+      "text": "已经能认一些字。可以让他当小老师，把任务里的词读给你听。"
+    },
+    {
+      "id": "language-high",
+      "dimension": "language",
+      "tier": "high",
+      "text": "语言任务完成得不错。可以鼓励他用完整句子说「我先……再……」。"
+    },
+    {
+      "id": "math-low",
+      "dimension": "math",
+      "tier": "low",
+      "text": "数感刚起步。可以一起数家里的东西，一次不超过 10 个，边数边指。"
+    },
+    {
+      "id": "math-mid",
+      "dimension": "math",
+      "tier": "mid",
+      "text": "已经能完成部分数感任务。可以在生活中比较「哪边多」，再过渡到「多几个」。"
+    },
+    {
+      "id": "math-high",
+      "dimension": "math",
+      "tier": "high",
+      "text": "数感完成得比较稳。可以试着用实物做 10 以内加减，不急着写算式。"
+    },
+    {
+      "id": "social-low",
+      "dimension": "social",
+      "tier": "low",
+      "text": "社会与情绪任务刚开始。可以在任务后问「你刚才等了吗？」，让他说说感受。"
+    },
+    {
+      "id": "social-mid",
+      "dimension": "social",
+      "tier": "mid",
+      "text": "已经能参与需要轮流和表达的任务。可以玩「你说一句、我说一句」的接龙。"
+    },
+    {
+      "id": "social-high",
+      "dimension": "social",
+      "tier": "high",
+      "text": "表达和轮流完成得不错。可以让他给家人讲一遍今天做的小任务。"
+    }
+  ],
+  "fallback": "今天先陪他做一个小任务就好。完成后具体夸他做了什么，不说「真聪明」。"
+}

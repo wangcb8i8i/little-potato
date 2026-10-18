@@ -3,7 +3,7 @@ export type AppView =
   | 'onboarding-child'
   | 'home'
   | 'task'
-  | 'parent-placeholder';
+  | 'parent';
 
 export type BuddyMood = 'neutral' | 'happy' | 'encouraging';
 
@@ -15,6 +15,10 @@ export type Settings = {
   muted: boolean;
   voiceUri: string | null;
   rate: number;
+  reducedMotion: boolean;
+  reducedSound: boolean;
+  highContrast: boolean;
+  largeText: boolean;
 };
 
 export type Progress = {
@@ -28,6 +32,8 @@ export type Progress = {
   todayCompletedCount: number;
   completedTaskIds: string[];
   collectedRewardIds: string[];
+  startedDate: string | null;
+  completedDays: string[];
 };
 
 export type AbilityTag = 'focus' | 'listening' | 'language' | 'math' | 'social';
@@ -117,3 +123,24 @@ export type TaskPhase =
   | 'complete'
   | 'reward'
   | 'done';
+
+export type AbilityStat = {
+  tag: AbilityTag;
+  label: string;
+  completed: number;
+  total: number;
+};
+
+export type StatsSummary = {
+  completedDays: number;
+  totalCompleted: number;
+  remaining: number;
+  abilities: AbilityStat[];
+};
+
+export type ExportFile = {
+  app: 'child-learning';
+  schemaVersion: 1;
+  exportedAt: string;
+  progress: Progress;
+};

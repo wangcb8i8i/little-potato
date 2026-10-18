@@ -21,6 +21,13 @@ export function getChineseVoices(): SpeechSynthesisVoice[] {
   return loadVoices().filter((voice) => voice.lang.toLowerCase().startsWith('zh'));
 }
 
+export function getVoiceOptions(): { uri: string; label: string }[] {
+  return getChineseVoices().map((voice) => ({
+    uri: voice.voiceURI,
+    label: voice.name,
+  }));
+}
+
 export function pickPreferredVoice(
   voiceUri?: string | null
 ): SpeechSynthesisVoice | null {
