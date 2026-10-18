@@ -4,6 +4,7 @@ import { getAllTasks } from '@/content/queue';
 import { contentIssues } from '@/content';
 import { validateLibrary } from '@/content/validate';
 import { isMicroTask } from '@/content/schema';
+import { isChoiceStep } from '@/types';
 import { validateTask } from '@/content/validate';
 import { addDays, createTaskState, recordResult } from '@/engine/mastery';
 import { planFor } from '@/engine/todayPlan';
@@ -151,7 +152,12 @@ function contentChecks(): Check[] {
   noIcon.tags.primary = 'math';
   delete noIcon.kind;
   const noIconStep = noIcon.levels.find((level) => level.level === 2)!.steps[0];
-  noIconStep.options = noIconStep.options.map((option) => ({ id: option.id, label: '东西' }));
+  if (isChoiceStep(noIconStep)) {
+    noIconStep.options = noIconStep.options.map((option) => ({
+      id: option.id,
+      label: '东西',
+    }));
+  }
   checks.push({
     label: 'E3 选项缺图标且非数字',
     ok: rules(noIcon).includes('E3'),
@@ -168,8 +174,12 @@ function contentChecks(): Check[] {
 
   const leak = clone(base);
   const leakStep = leak.levels.find((level) => level.level === 2)!.steps[0];
-  const answer = leakStep.options.find((option) => option.id === leakStep.correctOptionId)!;
-  leakStep.prompt = `哪个是${answer.label}？`;
+  if (isChoiceStep(leakStep)) {
+    const answer = leakStep.options.find(
+      (option) => option.id === leakStep.correctOptionId
+    );
+    if (answer) leakStep.prompt = `哪个是${answer.label}？`;
+  }
   checks.push({
     label: 'E5 档 2 题干念出答案',
     ok: rules(leak).includes('E5'),

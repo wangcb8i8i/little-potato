@@ -22,6 +22,7 @@ import { StickerAlbum } from '@/components/Reward/StickerAlbum';
 import { SessionWrapUp } from '@/components/common/SessionWrapUp';
 import { PlanInspector } from '@/dev/PlanInspector';
 import { forcedLevel } from '@/dev/forceLevel';
+import { demoTask } from '@/dev/demoLaunch';
 
 const library = getAllTasks();
 
@@ -54,10 +55,11 @@ export default function App() {
     saveProgress(initial);
     return initial;
   });
+  const [demo] = useState(() => demoTask());
   const [view, setView] = useState<AppView>(() =>
-    loadProgress().onboarded ? 'home' : 'onboarding-parent'
+    demo ? 'task' : loadProgress().onboarded ? 'home' : 'onboarding-parent'
   );
-  const [activeTask, setActiveTask] = useState<MicroTask | null>(null);
+  const [activeTask, setActiveTask] = useState<MicroTask | null>(demo);
 
   const today = todayKey();
   const plan = withTodayPlan(progress).todayPlan!;

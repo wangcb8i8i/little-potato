@@ -82,7 +82,37 @@ export type IconName =
   | 'door'
   | 'up'
   | 'down'
-  | 'balloon';
+  | 'balloon'
+  | 'cat'
+  | 'dog'
+  | 'bird'
+  | 'fish'
+  | 'rabbit'
+  | 'bear'
+  | 'bread'
+  | 'milk'
+  | 'egg'
+  | 'carrot'
+  | 'cookie'
+  | 'ruler'
+  | 'eraser'
+  | 'crayon'
+  | 'scissors'
+  | 'notebook'
+  | 'triangle'
+  | 'rectangle'
+  | 'diamond'
+  | 'heart'
+  | 'oval'
+  | 'hexagon'
+  | 'clock'
+  | 'shoe'
+  | 'umbrella'
+  | 'bus'
+  | 'sun'
+  | 'cloud'
+  | 'tree'
+  | 'leaf';
 
 export type Option = {
   id: string;
@@ -97,17 +127,70 @@ export type Reward = {
   icon: IconName;
 };
 
-export type TaskStep = {
+export type StepBase = {
   id: string;
   prompt: string;
   visual?: VisualGroup[];
   /** 记忆式：图只显示这么久（秒），然后消失；然后才开口念题干 */
   visualFlashSeconds?: number;
-  options: Option[];
-  correctOptionId: string;
   feedbackCorrect: string;
   feedbackRetry: string;
 };
+
+export type ChoiceStep = StepBase & {
+  kind?: 'choice';
+  options: Option[];
+  correctOptionId: string;
+};
+
+export type ClassifyBin = {
+  id: string;
+  label: string;
+  icon?: IconName;
+};
+
+export type ClassifyCard = {
+  id: string;
+  label: string;
+  icon?: IconName;
+};
+
+export type ClassifyStep = StepBase & {
+  kind: 'classify';
+  bins: ClassifyBin[];
+  cards: (ClassifyCard & { binId: string })[];
+};
+
+export type OrderCard = {
+  id: string;
+  label: string;
+  icon?: IconName;
+};
+
+export type OrderStep = StepBase & {
+  kind: 'order';
+  cards: OrderCard[];
+  correctOrder: string[];
+};
+
+export type PairItem = {
+  id: string;
+  label: string;
+  icon?: IconName;
+};
+
+export type PairStep = StepBase & {
+  kind: 'pair';
+  left: PairItem[];
+  right: PairItem[];
+  pairs: { leftId: string; rightId: string }[];
+};
+
+export type TaskStep = ChoiceStep | ClassifyStep | OrderStep | PairStep;
+
+export function isChoiceStep(step: TaskStep): step is ChoiceStep {
+  return step.kind === undefined || step.kind === 'choice';
+}
 
 export type VisualGroup = {
   icon: IconName;

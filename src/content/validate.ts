@@ -1,3 +1,4 @@
+import { isChoiceStep } from '@/types';
 import type { MicroTask, TaskStep } from '@/types';
 
 export type IssueLevel = 'error' | 'warn';
@@ -16,10 +17,46 @@ function isNumeric(label: string): boolean {
   return /^[0-9]+$/.test(label.trim());
 }
 
+type AnswerItem = { id: string; label: string; icon?: string };
+
+function answerItemsOf(step: TaskStep): AnswerItem[] {
+  if (isChoiceStep(step)) {
+    return step.options.map((option) => ({
+      id: option.id,
+      label: option.label,
+      icon: option.icon,
+    }));
+  }
+  if (step.kind === 'classify') return step.cards;
+  if (step.kind === 'order') return step.cards;
+  return [...step.left, ...step.right];
+}
+
+function correctLabels(step: TaskStep): string[] {
+  if (isChoiceStep(step)) {
+    return step.options
+      .filter((option) => option.id === step.correctOptionId)
+      .map((option) => option.label);
+  }
+  if (step.kind === 'classify') return step.cards.map((card) => card.label);
+  if (step.kind === 'order') return step.cards.map((card) => card.label);
+  return [...step.left, ...step.right].map((item) => item.label);
+}
+
 /** 只看最后一个句子——指令部分允许出现答案，问句部分不允许 */
 function trailingQuestion(prompt: string): string {
   const parts = prompt.split(/[。！？]/).filter((part) => part.trim().length > 0);
   return parts[parts.length - 1] ?? prompt;
+}
+
+function duplicateLabels(items: AnswerItem[]): string[] {
+  const seen = new Set<string>();
+  const dupes = new Set<string>();
+  for (const item of items) {
+    if (seen.has(item.label)) dupes.add(item.label);
+    seen.add(item.label);
+  }
+  return [...dupes];
 }
 
 function checkStep(
@@ -30,18 +67,16 @@ function checkStep(
 ): Issue[] {
   const issues: Issue[] = [];
   const literacy = task.kind === 'literacy';
-  const correct = step.options.find((option) => option.id === step.correctOptionId);
+  const items = answerItemsOf(step);
 
   if (!literacy) {
-    const bad = step.options.filter(
-      (option) => !option.icon && !isNumeric(option.label)
-    );
+    const bad = items.filter((item) => !item.icon && !isNumeric(item.label));
     if (bad.length > 0) {
       issues.push({
         level: 'error',
         rule: 'E3',
         taskId: task.id,
-        detail: `${where}：选项缺图标且非数字（${bad.map((o) => o.label).join('、')}）`,
+        detail: `${where}：作答卡片缺图标且非数字（${bad.map((item) => item.label).join('、')}）`,
       });
     }
   }
@@ -56,14 +91,54 @@ function checkStep(
     });
   }
 
-  if (!literacy && level >= 2 && correct) {
+  if (!literacy && level >= 2) {
     const tail = trailingQuestion(step.prompt);
-    if (tail.includes(correct.label)) {
+    const leaked = correctLabels(step).filter(
+      (label) => label.length >= 2 && tail.includes(label)
+    );
+    if (leaked.length > 0) {
       issues.push({
         level: 'error',
         rule: 'E5',
         taskId: task.id,
-        detail: `${where}：题干问句里出现了答案「${correct.label}」`,
+        detail: `${where}：题干问句里出现了答案「${leaked.join('、')}」`,
+      });
+    }
+  }
+
+  if (step.kind === 'classify') {
+    const dupes = duplicateLabels(step.cards);
+    if (dupes.length > 0) {
+      issues.push({
+        level: 'error',
+        rule: 'E6',
+        taskId: task.id,
+        detail: `${where}：待分类卡片重名（${dupes.join('、')}）`,
+      });
+    }
+  }
+
+  if (step.kind === 'order') {
+    const dupes = duplicateLabels(step.cards);
+    if (dupes.length > 0) {
+      issues.push({
+        level: 'error',
+        rule: 'E7',
+        taskId: task.id,
+        detail: `${where}：待排序卡片重名（${dupes.join('、')}）`,
+      });
+    }
+  }
+
+  if (step.kind === 'pair') {
+    const leftDupes = duplicateLabels(step.left);
+    const rightDupes = duplicateLabels(step.right);
+    if (leftDupes.length > 0 || rightDupes.length > 0) {
+      issues.push({
+        level: 'error',
+        rule: 'E8',
+        taskId: task.id,
+        detail: `${where}：配对项重名（左：${leftDupes.join('、') || '无'}；右：${rightDupes.join('、') || '无'}）`,
       });
     }
   }

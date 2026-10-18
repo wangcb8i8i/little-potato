@@ -122,8 +122,12 @@ export function TaskRunner({
         wrongIds={state.wrongIds}
         solved={state.solved}
         scaffold={scaffold}
+        input={state.input}
         onReplay={() => dispatch({ type: 'HELP' })}
         onSelect={(optionId) => dispatch({ type: 'SELECT', optionId })}
+        onPlace={(cardId, binId) => dispatch({ type: 'PLACE', cardId, binId })}
+        onPick={(cardId) => dispatch({ type: 'PICK', cardId })}
+        onPair={(leftId, rightId) => dispatch({ type: 'PAIR', leftId, rightId })}
         onNext={() => dispatch({ type: 'NEXT' })}
       />
     );

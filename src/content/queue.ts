@@ -1,4 +1,5 @@
-import type { IconName, MicroTask } from '@/types';
+import type { IconName, MicroTask, TaskStep } from '@/types';
+import { isChoiceStep } from '@/types';
 import { taskPacks } from './index';
 
 export function getAllTasks(): MicroTask[] {
@@ -11,6 +12,11 @@ export function getTotalCount(): number {
   return getAllTasks().length;
 }
 
+/** 开发样板用：包含 debug 任务 */
+export function findTaskById(taskId: string): MicroTask | undefined {
+  return taskPacks.flatMap((pack) => pack.tasks).find((task) => task.id === taskId);
+}
+
 const TAG_ICONS: Record<string, IconName> = {
   listening: 'sound-on',
   language: 'book',
@@ -19,14 +25,35 @@ const TAG_ICONS: Record<string, IconName> = {
   social: 'balloon',
 };
 
+function stepIcons(step: TaskStep): IconName[] {
+  if (isChoiceStep(step)) {
+    return step.options
+      .map((option) => option.icon)
+      .filter((icon): icon is IconName => Boolean(icon));
+  }
+  if (step.kind === 'classify') {
+    return [...step.bins, ...step.cards]
+      .map((item) => item.icon)
+      .filter((icon): icon is IconName => Boolean(icon));
+  }
+  if (step.kind === 'order') {
+    return step.cards
+      .map((card) => card.icon)
+      .filter((icon): icon is IconName => Boolean(icon));
+  }
+  return [...step.left, ...step.right]
+    .map((item) => item.icon)
+    .filter((icon): icon is IconName => Boolean(icon));
+}
+
 /** 卡片与候选用它当脸：先取内容里的图形，识字类任务退到所属领域的图标 */
 export function representativeIcon(task: MicroTask): IconName {
   for (const level of task.levels) {
     for (const step of level.steps) {
       const visual = step.visual?.[0]?.icon;
       if (visual) return visual;
-      const option = step.options.find((item) => item.icon)?.icon;
-      if (option) return option;
+      const icon = stepIcons(step)[0];
+      if (icon) return icon;
     }
   }
   return TAG_ICONS[task.tags.primary] ?? task.reward.icon;

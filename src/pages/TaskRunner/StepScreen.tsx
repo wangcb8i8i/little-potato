@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon/Icon';
 import { OptionButton } from '@/components/TaskStep/OptionButton';
+import { ClassifyStep } from '@/components/TaskStep/ClassifyStep';
+import { OrderStep } from '@/components/TaskStep/OrderStep';
+import { PairStep } from '@/components/TaskStep/PairStep';
 import { ReplayButton } from '@/components/TaskStep/ReplayButton';
+import type { StepInput } from '@/engine/taskMachine';
 import type { TaskStep } from '@/types';
+import { isChoiceStep } from '@/types';
 
 type Props = {
   step: TaskStep;
@@ -11,7 +16,11 @@ type Props = {
   wrongIds: string[];
   solved: boolean;
   scaffold: boolean;
+  input: StepInput;
   onSelect: (optionId: string) => void;
+  onPlace: (cardId: string, binId: string) => void;
+  onPick: (cardId: string) => void;
+  onPair: (leftId: string, rightId: string) => void;
   onNext: () => void;
   onReplay: () => void;
 };
@@ -23,7 +32,11 @@ export function StepScreen({
   wrongIds,
   solved,
   scaffold,
+  input,
   onSelect,
+  onPlace,
+  onPick,
+  onPair,
   onNext,
   onReplay,
 }: Props) {
@@ -45,6 +58,63 @@ export function StepScreen({
   }, [step.id, flashSeconds]);
 
   const hiddenForFlash = Boolean(flashSeconds) && visualHidden;
+
+  let answerArea = null;
+  if (isChoiceStep(step)) {
+    answerArea = (
+      <div className="options-grid">
+        {step.options.map((option) => {
+          const isWrong = wrongIds.includes(option.id);
+          const isSolved = solved && option.id === step.correctOptionId;
+          const isHint = scaffold && !solved && option.id === step.correctOptionId;
+          const locked = solved || isWrong;
+          return (
+            <OptionButton
+              key={option.id}
+              option={option}
+              disabled={locked}
+              variant={
+                isSolved ? 'solved' : isHint ? 'hint' : isWrong ? 'wrong' : 'plain'
+              }
+              onClick={() => onSelect(option.id)}
+            />
+          );
+        })}
+      </div>
+    );
+  } else if (step.kind === 'classify') {
+    answerArea = (
+      <ClassifyStep
+        step={step}
+        placements={input.placements}
+        wrongIds={wrongIds}
+        scaffold={scaffold}
+        solved={solved}
+        onPlace={onPlace}
+      />
+    );
+  } else if (step.kind === 'order') {
+    answerArea = (
+      <OrderStep
+        step={step}
+        order={input.order}
+        wrongIds={wrongIds}
+        scaffold={scaffold}
+        solved={solved}
+        onPick={onPick}
+      />
+    );
+  } else {
+    answerArea = (
+      <PairStep
+        step={step}
+        pairs={input.pairs}
+        scaffold={scaffold}
+        solved={solved}
+        onPair={onPair}
+      />
+    );
+  }
 
   return (
     <div className="screen">
@@ -81,25 +151,7 @@ export function StepScreen({
         </div>
       )}
 
-      <div className="options-grid">
-        {step.options.map((option) => {
-          const isWrong = wrongIds.includes(option.id);
-          const isSolved = solved && option.id === step.correctOptionId;
-          const isHint = scaffold && !solved && option.id === step.correctOptionId;
-          const locked = solved || isWrong;
-          return (
-            <OptionButton
-              key={option.id}
-              option={option}
-              disabled={locked}
-              variant={
-                isSolved ? 'solved' : isHint ? 'hint' : isWrong ? 'wrong' : 'plain'
-              }
-              onClick={() => onSelect(option.id)}
-            />
-          );
-        })}
-      </div>
+      {answerArea}
 
       <div className="step-feedback" ref={feedbackRef}>
         {solved ? (
