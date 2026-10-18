@@ -1,16 +1,5 @@
 import type { ReactNode } from 'react';
-
-export type IconName =
-  | 'play'
-  | 'home'
-  | 'sound-on'
-  | 'sound-off'
-  | 'parent'
-  | 'back'
-  | 'circle'
-  | 'star'
-  | 'square'
-  | 'sticker';
+import type { IconName } from '@/types';
 
 type Props = {
   name: IconName;

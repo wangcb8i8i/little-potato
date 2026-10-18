@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import type { AppView, Progress } from '@/types';
-import { loadProgress, saveProgress } from '@/storage/progress';
+import type { AppView, MicroTask, Progress } from '@/types';
+import {
+  loadProgress,
+  markTaskCompleted,
+  saveProgress,
+  todayKey,
+} from '@/storage/progress';
 import { speak, stopSpeaking } from '@/speech/tts';
+import { getPlaceholderTask } from '@/content';
 import { ParentSetup } from '@/pages/Onboarding/ParentSetup';
 import { ChildDemo } from '@/pages/Onboarding/ChildDemo';
 import { Home } from '@/pages/Home/Home';
-import { TaskPlaceholder } from '@/pages/TaskRunner/Placeholder';
+import { TaskRunner } from '@/pages/TaskRunner/TaskRunner';
 import { ParentPlaceholder } from '@/pages/Parent/ParentPlaceholder';
-
-function today(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
@@ -31,7 +30,7 @@ export default function App() {
       ...progress,
       onboarded: true,
       child: { name },
-      lastActiveDate: today(),
+      lastActiveDate: todayKey(),
     };
     commit(next);
     speak(
@@ -49,6 +48,10 @@ export default function App() {
     const muted = !progress.settings.muted;
     if (muted) stopSpeaking();
     commit({ ...progress, settings: { ...progress.settings, muted } });
+  }
+
+  function handleTaskFinish(task: MicroTask) {
+    commit(markTaskCompleted(progress, task.id, task.reward.id));
   }
 
   return (
@@ -77,14 +80,20 @@ export default function App() {
         <Home
           name={progress.child.name}
           muted={progress.settings.muted}
+          completedToday={progress.lastCompletedDate === todayKey()}
           onToggleMute={handleToggleMute}
-          onStartTask={() => setView('task-placeholder')}
+          onStartTask={() => setView('task')}
           onOpenParent={() => setView('parent-placeholder')}
         />
       )}
 
-      {view === 'task-placeholder' && (
-        <TaskPlaceholder onBack={() => setView('home')} />
+      {view === 'task' && (
+        <TaskRunner
+          task={getPlaceholderTask()}
+          settings={progress.settings}
+          onFinish={handleTaskFinish}
+          onHome={() => setView('home')}
+        />
       )}
 
       {view === 'parent-placeholder' && (

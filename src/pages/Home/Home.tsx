@@ -5,6 +5,7 @@ import { MuteToggle } from '@/components/common/MuteToggle';
 type Props = {
   name: string;
   muted: boolean;
+  completedToday: boolean;
   onToggleMute: () => void;
   onStartTask: () => void;
   onOpenParent: () => void;
@@ -13,6 +14,7 @@ type Props = {
 export function Home({
   name,
   muted,
+  completedToday,
   onToggleMute,
   onStartTask,
   onOpenParent,
@@ -27,10 +29,18 @@ export function Home({
       </div>
       <div className="screen">
         <Buddy mood="happy" size={160} />
-        <h1 className="headline">今天有一件小事，你愿意来试试吗？</h1>
-        <p className="note">给 {name} 的小任务</p>
+        <h1 className="headline">
+          {completedToday
+            ? '今天的小任务完成啦。'
+            : '今天有一件小事，你愿意来试试吗？'}
+        </h1>
+        <p className="note">
+          {completedToday
+            ? `给 ${name} 的小贴纸已经收好`
+            : `给 ${name} 的小任务`}
+        </p>
         <Button className="pulse" onClick={onStartTask}>
-          开始准备
+          {completedToday ? '再来一次' : '开始准备'}
         </Button>
       </div>
     </>

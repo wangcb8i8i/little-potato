@@ -9,7 +9,9 @@ function createDefault(): Progress {
     child: { name: '小勇士' },
     settings: { muted: false, voiceUri: null, rate: 0.9 },
     lastActiveDate: null,
+    lastCompletedDate: null,
     completedTaskIds: [],
+    collectedRewardIds: [],
   };
 }
 
@@ -30,6 +32,9 @@ export function loadProgress(): Progress {
       completedTaskIds: Array.isArray(parsed.completedTaskIds)
         ? parsed.completedTaskIds
         : [],
+      collectedRewardIds: Array.isArray(parsed.collectedRewardIds)
+        ? parsed.collectedRewardIds
+        : [],
     };
   } catch {
     return createDefault();
@@ -48,4 +53,28 @@ export function resetProgress(): Progress {
   const fresh = createDefault();
   saveProgress(fresh);
   return fresh;
+}
+
+export function todayKey(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+export function markTaskCompleted(
+  progress: Progress,
+  taskId: string,
+  rewardId: string
+): Progress {
+  return {
+    ...progress,
+    lastCompletedDate: todayKey(),
+    completedTaskIds: progress.completedTaskIds.includes(taskId)
+      ? progress.completedTaskIds
+      : [...progress.completedTaskIds, taskId],
+    collectedRewardIds: progress.collectedRewardIds.includes(rewardId)
+      ? progress.collectedRewardIds
+      : [...progress.collectedRewardIds, rewardId],
+  };
 }
