@@ -24,6 +24,8 @@ export type Progress = {
   settings: Settings;
   lastActiveDate: string | null;
   lastCompletedDate: string | null;
+  todayDate: string;
+  todayCompletedCount: number;
   completedTaskIds: string[];
   collectedRewardIds: string[];
 };
@@ -40,12 +42,24 @@ export type IconName =
   | 'circle'
   | 'star'
   | 'square'
-  | 'sticker';
+  | 'sticker'
+  | 'bag'
+  | 'bottle'
+  | 'apple'
+  | 'hat'
+  | 'book'
+  | 'pencil'
+  | 'ball'
+  | 'cup'
+  | 'door'
+  | 'up'
+  | 'down'
+  | 'balloon';
 
 export type Option = {
   id: string;
   label: string;
-  icon: IconName;
+  icon?: IconName;
 };
 
 export type Reward = {
@@ -58,16 +72,24 @@ export type Reward = {
 export type TaskStep = {
   id: string;
   prompt: string;
+  visual?: VisualGroup[];
   options: Option[];
   correctOptionId: string;
   feedbackCorrect: string;
   feedbackRetry: string;
 };
 
+export type VisualGroup = {
+  icon: IconName;
+  count: number;
+  label?: string;
+};
+
 export type MicroTask = {
   id: string;
   packId: string;
   title: string;
+  order: number;
   intro: string;
   estimatedSeconds: number;
   tags: {
@@ -77,6 +99,13 @@ export type MicroTask = {
   steps: TaskStep[];
   reward: Reward;
   debug?: boolean;
+};
+
+export type TaskPack = {
+  id: string;
+  title: string;
+  order: number;
+  tasks: MicroTask[];
 };
 
 export type TaskPhase =

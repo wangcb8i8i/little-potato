@@ -10,6 +10,8 @@ function createDefault(): Progress {
     settings: { muted: false, voiceUri: null, rate: 0.9 },
     lastActiveDate: null,
     lastCompletedDate: null,
+    todayDate: '',
+    todayCompletedCount: 0,
     completedTaskIds: [],
     collectedRewardIds: [],
   };
@@ -35,6 +37,11 @@ export function loadProgress(): Progress {
       collectedRewardIds: Array.isArray(parsed.collectedRewardIds)
         ? parsed.collectedRewardIds
         : [],
+      todayDate: typeof parsed.todayDate === 'string' ? parsed.todayDate : '',
+      todayCompletedCount:
+        typeof parsed.todayCompletedCount === 'number'
+          ? parsed.todayCompletedCount
+          : 0,
     };
   } catch {
     return createDefault();
@@ -67,9 +74,13 @@ export function markTaskCompleted(
   taskId: string,
   rewardId: string
 ): Progress {
+  const today = todayKey();
+  const isSameDay = progress.todayDate === today;
   return {
     ...progress,
-    lastCompletedDate: todayKey(),
+    lastCompletedDate: today,
+    todayDate: today,
+    todayCompletedCount: isSameDay ? progress.todayCompletedCount + 1 : 1,
     completedTaskIds: progress.completedTaskIds.includes(taskId)
       ? progress.completedTaskIds
       : [...progress.completedTaskIds, taskId],

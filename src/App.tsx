@@ -7,7 +7,7 @@ import {
   todayKey,
 } from '@/storage/progress';
 import { speak, stopSpeaking } from '@/speech/tts';
-import { getPlaceholderTask } from '@/content';
+import { getNextTask, getRemainingCount } from '@/content/queue';
 import { ParentSetup } from '@/pages/Onboarding/ParentSetup';
 import { ChildDemo } from '@/pages/Onboarding/ChildDemo';
 import { Home } from '@/pages/Home/Home';
@@ -19,6 +19,12 @@ export default function App() {
   const [view, setView] = useState<AppView>(() =>
     loadProgress().onboarded ? 'home' : 'onboarding-parent'
   );
+  const [activeTask, setActiveTask] = useState<MicroTask | null>(null);
+
+  const todayCompleted =
+    progress.todayDate === todayKey() ? progress.todayCompletedCount : 0;
+  const remaining = getRemainingCount(progress.completedTaskIds);
+  const hasNext = getNextTask(progress.completedTaskIds) !== null;
 
   function commit(next: Progress) {
     setProgress(next);
@@ -54,6 +60,18 @@ export default function App() {
     commit(markTaskCompleted(progress, task.id, task.reward.id));
   }
 
+  function handleStartTask() {
+    const next = getNextTask(progress.completedTaskIds);
+    if (!next) return;
+    setActiveTask(next);
+    setView('task');
+  }
+
+  function handleTaskHome() {
+    setActiveTask(null);
+    setView('home');
+  }
+
   return (
     <div className="app-shell">
       {view === 'onboarding-parent' && (
@@ -80,19 +98,21 @@ export default function App() {
         <Home
           name={progress.child.name}
           muted={progress.settings.muted}
-          completedToday={progress.lastCompletedDate === todayKey()}
+          todayCompleted={todayCompleted}
+          remaining={remaining}
+          hasNext={hasNext}
           onToggleMute={handleToggleMute}
-          onStartTask={() => setView('task')}
+          onStartTask={handleStartTask}
           onOpenParent={() => setView('parent-placeholder')}
         />
       )}
 
-      {view === 'task' && (
+      {view === 'task' && activeTask && (
         <TaskRunner
-          task={getPlaceholderTask()}
+          task={activeTask}
           settings={progress.settings}
           onFinish={handleTaskFinish}
-          onHome={() => setView('home')}
+          onHome={handleTaskHome}
         />
       )}
 

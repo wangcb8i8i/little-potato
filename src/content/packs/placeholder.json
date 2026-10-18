@@ -1,6 +1,7 @@
 {
   "id": "placeholder-star",
   "packId": "placeholder",
+  "debug": true,
   "title": "听指令，点星星",
   "intro": "小勇士，请听好：点一下闪亮的星星。",
   "estimatedSeconds": 90,

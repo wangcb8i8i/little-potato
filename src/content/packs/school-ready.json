@@ -1,0 +1,134 @@
+{
+  "id": "school-ready",
+  "title": "准备上学",
+  "order": 1,
+  "tasks": [
+    {
+      "id": "sr-listen-bag",
+      "packId": "school-ready",
+      "title": "听指令：找书包",
+      "order": 1,
+      "intro": "小勇士，请听好：先拿书包，再拿水壶。",
+      "estimatedSeconds": 150,
+      "tags": { "primary": "listening", "secondary": ["focus"] },
+      "steps": [
+        {
+          "id": "sr-listen-bag-1",
+          "prompt": "先拿书包。书包在哪里？",
+          "options": [
+            { "id": "bag", "label": "书包", "icon": "bag" },
+            { "id": "bottle", "label": "水壶", "icon": "bottle" },
+            { "id": "apple", "label": "苹果", "icon": "apple" }
+          ],
+          "correctOptionId": "bag",
+          "feedbackCorrect": "你听得真仔细！",
+          "feedbackRetry": "再试一次，找找书包。"
+        },
+        {
+          "id": "sr-listen-bag-2",
+          "prompt": "再拿水壶。水壶在哪里？",
+          "options": [
+            { "id": "hat", "label": "帽子", "icon": "hat" },
+            { "id": "bottle", "label": "水壶", "icon": "bottle" },
+            { "id": "bag", "label": "书包", "icon": "bag" }
+          ],
+          "correctOptionId": "bottle",
+          "feedbackCorrect": "顺序记得真清楚！",
+          "feedbackRetry": "再试一次，找找水壶。"
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "sticker-school",
+        "name": "准备上学贴纸",
+        "icon": "sticker"
+      }
+    },
+    {
+      "id": "sr-count-supplies",
+      "packId": "school-ready",
+      "title": "数一数：文具",
+      "order": 2,
+      "intro": "小勇士，桌上有一些铅笔，我们数一数。",
+      "estimatedSeconds": 150,
+      "tags": { "primary": "math", "secondary": ["focus"] },
+      "steps": [
+        {
+          "id": "sr-count-supplies-1",
+          "prompt": "数一数，这里有几支铅笔？",
+          "visual": [{ "icon": "pencil", "count": 5 }],
+          "options": [
+            { "id": "4", "label": "4" },
+            { "id": "5", "label": "5" },
+            { "id": "6", "label": "6" }
+          ],
+          "correctOptionId": "5",
+          "feedbackCorrect": "数得真准！",
+          "feedbackRetry": "再试一次，数一数铅笔。"
+        },
+        {
+          "id": "sr-count-supplies-2",
+          "prompt": "哪边多？",
+          "visual": [
+            { "icon": "apple", "count": 5, "label": "左边" },
+            { "icon": "apple", "count": 3, "label": "右边" }
+          ],
+          "options": [
+            { "id": "left", "label": "左边" },
+            { "id": "right", "label": "右边" }
+          ],
+          "correctOptionId": "left",
+          "feedbackCorrect": "你看出来了，5 比 3 多。",
+          "feedbackRetry": "再试一次，比一比两边。"
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "sticker-count",
+        "name": "数感贴纸",
+        "icon": "sticker"
+      }
+    },
+    {
+      "id": "sr-read-gate",
+      "packId": "school-ready",
+      "title": "认一认：校门口的字",
+      "order": 3,
+      "intro": "小勇士，我们看看校门口的字。",
+      "estimatedSeconds": 150,
+      "tags": { "primary": "language", "secondary": ["listening"] },
+      "steps": [
+        {
+          "id": "sr-read-gate-1",
+          "prompt": "听一听：小学。哪个是小学？",
+          "options": [
+            { "id": "primary", "label": "小学" },
+            { "id": "park", "label": "公园" },
+            { "id": "shop", "label": "商店" }
+          ],
+          "correctOptionId": "primary",
+          "feedbackCorrect": "你认出了小学。",
+          "feedbackRetry": "再试一次，找找小学。"
+        },
+        {
+          "id": "sr-read-gate-2",
+          "prompt": "听一听：门口。哪个是门口？",
+          "options": [
+            { "id": "gate", "label": "门口" },
+            { "id": "window", "label": "窗口" },
+            { "id": "road", "label": "路口" }
+          ],
+          "correctOptionId": "gate",
+          "feedbackCorrect": "门口找到了。",
+          "feedbackRetry": "再试一次，找找门口。"
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "sticker-read",
+        "name": "认字贴纸",
+        "icon": "sticker"
+      }
+    }
+  ]
+}
