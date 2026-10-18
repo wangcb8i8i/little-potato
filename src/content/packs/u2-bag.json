@@ -24,51 +24,48 @@
           "steps": [
             {
               "id": "pb-sort-items-1-1",
-              "prompt": "把书本放到书本这一边。哪个是书本？",
-              "options": [
+              "kind": "classify",
+              "prompt": "书本放这边，文具放那边。",
+              "bins": [
                 {
-                  "id": "book",
+                  "id": "b-books",
                   "label": "书本",
                   "icon": "book"
                 },
                 {
-                  "id": "pencil",
-                  "label": "铅笔",
+                  "id": "b-tools",
+                  "label": "文具",
                   "icon": "pencil"
-                },
-                {
-                  "id": "apple",
-                  "label": "苹果",
-                  "icon": "apple"
                 }
               ],
-              "correctOptionId": "book",
-              "feedbackCorrect": "书本是一页一页的，你找对了。",
-              "feedbackRetry": "再看看，书本是一页一页的。"
-            },
-            {
-              "id": "pb-sort-items-1-2",
-              "prompt": "把铅笔放到文具这一边。哪个是铅笔？",
-              "options": [
+              "cards": [
                 {
-                  "id": "pencil",
+                  "id": "c-story",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "b-books"
+                },
+                {
+                  "id": "c-math",
+                  "label": "数学本",
+                  "icon": "notebook",
+                  "binId": "b-books"
+                },
+                {
+                  "id": "c-pencil",
                   "label": "铅笔",
-                  "icon": "pencil"
+                  "icon": "pencil",
+                  "binId": "b-tools"
                 },
                 {
-                  "id": "book",
-                  "label": "书本",
-                  "icon": "book"
-                },
-                {
-                  "id": "cup",
-                  "label": "杯子",
-                  "icon": "cup"
+                  "id": "c-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser",
+                  "binId": "b-tools"
                 }
               ],
-              "correctOptionId": "pencil",
-              "feedbackCorrect": "铅笔是文具，杯子不是。",
-              "feedbackRetry": "再看看，铅笔是细细长长的。"
+              "feedbackCorrect": "书本归书本，文具归文具，书包就好找了。",
+              "feedbackRetry": "摸一摸：它是用来读的，还是用来写的。"
             }
           ]
         },
@@ -77,51 +74,48 @@
           "steps": [
             {
               "id": "pb-sort-items-2-1",
-              "prompt": "刚才说的第一样是什么？",
-              "options": [
+              "kind": "classify",
+              "prompt": "按用途分一分。",
+              "bins": [
                 {
-                  "id": "book",
+                  "id": "b-books",
                   "label": "书本",
                   "icon": "book"
                 },
                 {
-                  "id": "pencil",
-                  "label": "铅笔",
+                  "id": "b-tools",
+                  "label": "文具",
                   "icon": "pencil"
-                },
-                {
-                  "id": "bottle",
-                  "label": "水壶",
-                  "icon": "bottle"
                 }
               ],
-              "correctOptionId": "book",
-              "feedbackCorrect": "第一样是书本，你记住了开头。",
-              "feedbackRetry": "先想一想，我最先说的是哪一样。"
-            },
-            {
-              "id": "pb-sort-items-2-2",
-              "prompt": "说的三样里，哪个是文具？",
-              "options": [
+              "cards": [
                 {
-                  "id": "pencil",
+                  "id": "c-story",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "b-books"
+                },
+                {
+                  "id": "c-math",
+                  "label": "数学本",
+                  "icon": "notebook",
+                  "binId": "b-books"
+                },
+                {
+                  "id": "c-pencil",
                   "label": "铅笔",
-                  "icon": "pencil"
+                  "icon": "pencil",
+                  "binId": "b-tools"
                 },
                 {
-                  "id": "bottle",
-                  "label": "水壶",
-                  "icon": "bottle"
-                },
-                {
-                  "id": "book",
-                  "label": "书本",
-                  "icon": "book"
+                  "id": "c-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser",
+                  "binId": "b-tools"
                 }
               ],
-              "correctOptionId": "pencil",
-              "feedbackCorrect": "三样都想起来了，还认出了铅笔是文具。",
-              "feedbackRetry": "想一想，三样里面哪一样能写字。"
+              "feedbackCorrect": "不用提示，你也按用途分对了。",
+              "feedbackRetry": "先想用途，再决定放哪边。"
             }
           ]
         },
@@ -130,104 +124,60 @@
           "steps": [
             {
               "id": "pb-sort-items-3-1",
-              "prompt": "下面哪个不用放进书包？",
-              "options": [
+              "kind": "classify",
+              "prompt": "看清楚它是做什么用的，再分。",
+              "bins": [
                 {
-                  "id": "book",
+                  "id": "b-books",
                   "label": "书本",
                   "icon": "book"
                 },
                 {
-                  "id": "pencil",
-                  "label": "铅笔",
+                  "id": "b-tools",
+                  "label": "文具",
                   "icon": "pencil"
-                },
-                {
-                  "id": "ball",
-                  "label": "球",
-                  "icon": "ball"
                 }
               ],
-              "correctOptionId": "ball",
-              "feedbackCorrect": "书本和铅笔要带，球留在家。",
-              "feedbackRetry": "想一想，哪一样是玩的。"
-            },
-            {
-              "id": "pb-sort-items-3-2",
-              "prompt": "哪一样能放进文具盒？",
-              "options": [
+              "cards": [
                 {
-                  "id": "apple",
-                  "label": "苹果",
-                  "icon": "apple"
+                  "id": "c-story",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "b-books"
                 },
                 {
-                  "id": "pencil",
+                  "id": "c-math",
+                  "label": "数学本",
+                  "icon": "notebook",
+                  "binId": "b-books"
+                },
+                {
+                  "id": "c-work",
+                  "label": "练习本",
+                  "icon": "notebook",
+                  "binId": "b-books"
+                },
+                {
+                  "id": "c-pencil",
                   "label": "铅笔",
-                  "icon": "pencil"
+                  "icon": "pencil",
+                  "binId": "b-tools"
                 },
                 {
-                  "id": "cup",
-                  "label": "杯子",
-                  "icon": "cup"
+                  "id": "c-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser",
+                  "binId": "b-tools"
+                },
+                {
+                  "id": "c-ruler",
+                  "label": "尺子",
+                  "icon": "ruler",
+                  "binId": "b-tools"
                 }
               ],
-              "correctOptionId": "pencil",
-              "feedbackCorrect": "铅笔能放进文具盒，苹果和杯子不算。",
-              "feedbackRetry": "想一想，哪一样能拿来写字。"
-            }
-          ]
-        },
-        {
-          "level": 4,
-          "steps": [
-            {
-              "id": "pb-sort-items-4-1",
-              "prompt": "明天要带三样：书本、铅笔、水壶。第三样是什么？",
-              "options": [
-                {
-                  "id": "bottle",
-                  "label": "水壶",
-                  "icon": "bottle"
-                },
-                {
-                  "id": "book",
-                  "label": "书本",
-                  "icon": "book"
-                },
-                {
-                  "id": "ball",
-                  "label": "球",
-                  "icon": "ball"
-                }
-              ],
-              "correctOptionId": "bottle",
-              "feedbackCorrect": "第三样是水壶，三样你都记住了。",
-              "feedbackRetry": "再数一遍，三样里的最后一样。"
-            },
-            {
-              "id": "pb-sort-items-4-2",
-              "prompt": "先放书本，再放铅笔。现在该放什么？",
-              "options": [
-                {
-                  "id": "pencil",
-                  "label": "铅笔",
-                  "icon": "pencil"
-                },
-                {
-                  "id": "book",
-                  "label": "书本",
-                  "icon": "book"
-                },
-                {
-                  "id": "cup",
-                  "label": "杯子",
-                  "icon": "cup"
-                }
-              ],
-              "correctOptionId": "pencil",
-              "feedbackCorrect": "书本放好了，接下来是铅笔。",
-              "feedbackRetry": "书本已经放了，下一步放什么。"
+              "feedbackCorrect": "六样东西都分对了，书本和文具各归各位。",
+              "feedbackRetry": "按用途一组一组看。"
             }
           ]
         }
@@ -502,10 +452,556 @@
       }
     },
     {
+      "id": "u2-03",
+      "packId": "u2-bag",
+      "title": "听一听：押韵的词",
+      "order": 3,
+      "intro": "小勇士，听一听，哪个词的尾音和它一样。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "language",
+        "secondary": [
+          "listening"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-03-1-1",
+              "prompt": "听：猫、包、鱼。哪个和猫听起来像？",
+              "options": [
+                {
+                  "id": "bag",
+                  "label": "包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "fish",
+                  "label": "鱼",
+                  "icon": "fish"
+                },
+                {
+                  "id": "tree",
+                  "label": "树",
+                  "icon": "tree"
+                }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "「包」和「猫」的尾音一样，你听出来了。",
+              "feedbackRetry": "再听一遍，把两个词的尾音比一比。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-03-2-1",
+              "prompt": "听：树、兔、鱼。哪个和树听起来像？",
+              "options": [
+                {
+                  "id": "rabbit",
+                  "label": "兔",
+                  "icon": "rabbit"
+                },
+                {
+                  "id": "fish",
+                  "label": "鱼",
+                  "icon": "fish"
+                },
+                {
+                  "id": "bag",
+                  "label": "包",
+                  "icon": "bag"
+                }
+              ],
+              "correctOptionId": "rabbit",
+              "feedbackCorrect": "「兔」和「树」的尾音一样。",
+              "feedbackRetry": "再听一遍，注意最后一个音。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-03-3-1",
+              "prompt": "听：猫、包、兔、鱼。哪个和猫听起来像？",
+              "options": [
+                {
+                  "id": "bag",
+                  "label": "包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "rabbit",
+                  "label": "兔",
+                  "icon": "rabbit"
+                },
+                {
+                  "id": "fish",
+                  "label": "鱼",
+                  "icon": "fish"
+                },
+                {
+                  "id": "tree",
+                  "label": "树",
+                  "icon": "tree"
+                }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "四个词里，你还是听出了「包」。",
+              "feedbackRetry": "把每个词的尾音和「猫」比一比。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-rhyme",
+        "name": "押韵贴纸",
+        "icon": "sound-on"
+      }
+    },
+    {
+      "id": "u2-04",
+      "packId": "u2-bag",
+      "title": "配一配：谁和谁是一对",
+      "order": 4,
+      "intro": "小勇士，把总在一起用的东西配成一对。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "focus",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-04-1-1",
+              "kind": "pair",
+              "prompt": "把一起用的东西配成一对。",
+              "left": [
+                {
+                  "id": "p-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                },
+                {
+                  "id": "p-bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "p-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                }
+              ],
+              "right": [
+                {
+                  "id": "r-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser"
+                },
+                {
+                  "id": "r-book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "r-cup",
+                  "label": "杯子",
+                  "icon": "cup"
+                }
+              ],
+              "pairs": [
+                {
+                  "leftId": "p-pencil",
+                  "rightId": "r-eraser"
+                },
+                {
+                  "leftId": "p-bag",
+                  "rightId": "r-book"
+                },
+                {
+                  "leftId": "p-bottle",
+                  "rightId": "r-cup"
+                }
+              ],
+              "feedbackCorrect": "铅笔配橡皮、书包配书本、水壶配杯子。",
+              "feedbackRetry": "想一想：哪两样总是一起用。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-04-2-1",
+              "kind": "pair",
+              "prompt": "哪两样总是一起用？配一配。",
+              "left": [
+                {
+                  "id": "p-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                },
+                {
+                  "id": "p-bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "p-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                }
+              ],
+              "right": [
+                {
+                  "id": "r-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser"
+                },
+                {
+                  "id": "r-book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "r-cup",
+                  "label": "杯子",
+                  "icon": "cup"
+                }
+              ],
+              "pairs": [
+                {
+                  "leftId": "p-pencil",
+                  "rightId": "r-eraser"
+                },
+                {
+                  "leftId": "p-bag",
+                  "rightId": "r-book"
+                },
+                {
+                  "leftId": "p-bottle",
+                  "rightId": "r-cup"
+                }
+              ],
+              "feedbackCorrect": "三对都配好了，它们平时确实一起用。",
+              "feedbackRetry": "先想用途，再找搭档。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-04-3-1",
+              "kind": "pair",
+              "prompt": "四样东西，各找它的搭档。",
+              "left": [
+                {
+                  "id": "p-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                },
+                {
+                  "id": "p-bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "p-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "p-crayon",
+                  "label": "蜡笔",
+                  "icon": "crayon"
+                }
+              ],
+              "right": [
+                {
+                  "id": "r-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser"
+                },
+                {
+                  "id": "r-book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "r-cup",
+                  "label": "杯子",
+                  "icon": "cup"
+                },
+                {
+                  "id": "r-notebook",
+                  "label": "图画本",
+                  "icon": "notebook"
+                }
+              ],
+              "pairs": [
+                {
+                  "leftId": "p-pencil",
+                  "rightId": "r-eraser"
+                },
+                {
+                  "leftId": "p-bag",
+                  "rightId": "r-book"
+                },
+                {
+                  "leftId": "p-bottle",
+                  "rightId": "r-cup"
+                },
+                {
+                  "leftId": "p-crayon",
+                  "rightId": "r-notebook"
+                }
+              ],
+              "feedbackCorrect": "蜡笔配图画本，四对都合理。",
+              "feedbackRetry": "蜡笔平时在哪里用。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-pairs-use",
+        "name": "配对贴纸",
+        "icon": "sticker"
+      }
+    },
+    {
+      "id": "u2-05",
+      "packId": "u2-bag",
+      "title": "排一排：从大到小",
+      "order": 5,
+      "intro": "小勇士，把数字从大到小排一排。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "math",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-05-1-1",
+              "kind": "order",
+              "prompt": "从大到小排一排：5、3、1。",
+              "cards": [
+                {
+                  "id": "n1",
+                  "label": "1"
+                },
+                {
+                  "id": "n3",
+                  "label": "3"
+                },
+                {
+                  "id": "n5",
+                  "label": "5"
+                }
+              ],
+              "correctOrder": [
+                "n5",
+                "n3",
+                "n1"
+              ],
+              "feedbackCorrect": "从大到小：5、3、1。",
+              "feedbackRetry": "先找最大的那个数。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-05-2-1",
+              "kind": "order",
+              "prompt": "从大到小排一排。",
+              "cards": [
+                {
+                  "id": "n1",
+                  "label": "1"
+                },
+                {
+                  "id": "n3",
+                  "label": "3"
+                },
+                {
+                  "id": "n5",
+                  "label": "5"
+                }
+              ],
+              "correctOrder": [
+                "n5",
+                "n3",
+                "n1"
+              ],
+              "feedbackCorrect": "你自己排出了 5、3、1。",
+              "feedbackRetry": "先找最大的，再找剩下里最大的。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-05-3-1",
+              "kind": "order",
+              "prompt": "从小到大排一排。",
+              "cards": [
+                {
+                  "id": "n1",
+                  "label": "1"
+                },
+                {
+                  "id": "n3",
+                  "label": "3"
+                },
+                {
+                  "id": "n5",
+                  "label": "5"
+                }
+              ],
+              "correctOrder": [
+                "n1",
+                "n3",
+                "n5"
+              ],
+              "feedbackCorrect": "方向换了：从小到大是 1、3、5。",
+              "feedbackRetry": "这次从最小的开始。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-order-number",
+        "name": "数字贴纸",
+        "icon": "star"
+      }
+    },
+    {
+      "id": "u2-06",
+      "packId": "u2-bag",
+      "title": "认一认：书包上的字",
+      "order": 6,
+      "intro": "小勇士，认一认书包上常出现的字。",
+      "estimatedSeconds": 120,
+      "tags": {
+        "primary": "language",
+        "secondary": [
+          "listening"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-06-1-1",
+              "prompt": "听：书包。哪个是「书包」？",
+              "options": [
+                {
+                  "id": "bag",
+                  "label": "书包"
+                },
+                {
+                  "id": "book",
+                  "label": "书本"
+                },
+                {
+                  "id": "cup",
+                  "label": "水杯"
+                }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "你认出了「书包」两个字。",
+              "feedbackRetry": "看看哪个词的两个字是「书」和「包」。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-06-2-1",
+              "prompt": "哪个是「包」？",
+              "options": [
+                {
+                  "id": "bao",
+                  "label": "包"
+                },
+                {
+                  "id": "shu",
+                  "label": "书"
+                },
+                {
+                  "id": "shui",
+                  "label": "水"
+                }
+              ],
+              "correctOptionId": "bao",
+              "feedbackCorrect": "「包」字找到了。",
+              "feedbackRetry": "看看哪个字外面像包起来一样。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-06-3-1",
+              "prompt": "「书包」的第一个字是哪个？",
+              "options": [
+                {
+                  "id": "shu",
+                  "label": "书"
+                },
+                {
+                  "id": "bao",
+                  "label": "包"
+                },
+                {
+                  "id": "ben",
+                  "label": "本"
+                }
+              ],
+              "correctOptionId": "shu",
+              "feedbackCorrect": "「书包」第一个字是「书」。",
+              "feedbackRetry": "想一想，先写的是哪个字。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-bag-words",
+        "name": "认字贴纸",
+        "icon": "book"
+      },
+      "kind": "literacy"
+    },
+    {
       "id": "pb-tell-bag",
       "packId": "u2-bag",
       "title": "说一说：书包里有什么",
-      "order": 3,
+      "order": 7,
       "intro": "小勇士，说一说书包里有什么。",
       "estimatedSeconds": 150,
       "tags": {
@@ -567,6 +1063,35 @@
               "feedbackRetry": "再听一遍，先放的是哪一样。"
             }
           ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "pb-tell-bag-2-1",
+              "prompt": "先放的是哪一样？",
+              "options": [
+                {
+                  "id": "book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                }
+              ],
+              "correctOptionId": "book",
+              "feedbackCorrect": "先放的是书本，顺序记住了。",
+              "feedbackRetry": "再听一遍开头说的是哪一样。"
+            }
+          ]
         }
       ],
       "reward": {
@@ -574,6 +1099,496 @@
         "id": "sticker-tell",
         "name": "表达贴纸",
         "icon": "sticker"
+      }
+    },
+    {
+      "id": "u2-08",
+      "packId": "u2-bag",
+      "title": "分一分：今天要带 / 明天再带",
+      "order": 8,
+      "intro": "小勇士，看看今天要带什么，明天再带什么。",
+      "estimatedSeconds": 120,
+      "tags": {
+        "primary": "focus",
+        "secondary": [
+          "math"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-08-1-1",
+              "kind": "classify",
+              "prompt": "今天要用的放这边，明天再用的放那边。",
+              "bins": [
+                {
+                  "id": "b-today",
+                  "label": "今天带",
+                  "icon": "bag"
+                },
+                {
+                  "id": "b-tomorrow",
+                  "label": "明天带",
+                  "icon": "clock"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-bottle",
+                  "label": "水壶",
+                  "icon": "bottle",
+                  "binId": "b-today"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil",
+                  "binId": "b-today"
+                },
+                {
+                  "id": "c-crayon",
+                  "label": "蜡笔",
+                  "icon": "crayon",
+                  "binId": "b-tomorrow"
+                },
+                {
+                  "id": "c-book",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "b-tomorrow"
+                }
+              ],
+              "feedbackCorrect": "今天带水壶和铅笔，蜡笔和故事书明天带。",
+              "feedbackRetry": "想一想：今天上课马上要用哪样。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-08-2-1",
+              "kind": "classify",
+              "prompt": "想一想，今天上课要用什么。",
+              "bins": [
+                {
+                  "id": "b-today",
+                  "label": "今天带",
+                  "icon": "bag"
+                },
+                {
+                  "id": "b-tomorrow",
+                  "label": "明天带",
+                  "icon": "clock"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-bottle",
+                  "label": "水壶",
+                  "icon": "bottle",
+                  "binId": "b-today"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil",
+                  "binId": "b-today"
+                },
+                {
+                  "id": "c-crayon",
+                  "label": "蜡笔",
+                  "icon": "crayon",
+                  "binId": "b-tomorrow"
+                },
+                {
+                  "id": "c-book",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "b-tomorrow"
+                }
+              ],
+              "feedbackCorrect": "你先想今天，再把明天要用的留在一边。",
+              "feedbackRetry": "今天马上要用的先放今天。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-08-3-1",
+              "kind": "classify",
+              "prompt": "明天有画画课，今天先不带。",
+              "bins": [
+                {
+                  "id": "b-today",
+                  "label": "今天带",
+                  "icon": "bag"
+                },
+                {
+                  "id": "b-tomorrow",
+                  "label": "明天带",
+                  "icon": "clock"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-bottle",
+                  "label": "水壶",
+                  "icon": "bottle",
+                  "binId": "b-today"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil",
+                  "binId": "b-today"
+                },
+                {
+                  "id": "c-crayon",
+                  "label": "蜡笔",
+                  "icon": "crayon",
+                  "binId": "b-tomorrow"
+                },
+                {
+                  "id": "c-book",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "b-tomorrow"
+                }
+              ],
+              "feedbackCorrect": "画画课明天上，蜡笔就明天再带。",
+              "feedbackRetry": "画画课是哪一天。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-today-tomorrow",
+        "name": "计划贴纸",
+        "icon": "clock"
+      }
+    },
+    {
+      "id": "u2-09",
+      "packId": "u2-bag",
+      "title": "听指令：装书包的顺序",
+      "order": 9,
+      "intro": "小勇士，听清楚装书包的顺序。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "listening",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-09-1-1",
+              "kind": "order",
+              "prompt": "先放书本，再放铅笔，最后放水壶。排一排。",
+              "cards": [
+                {
+                  "id": "c-book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                },
+                {
+                  "id": "c-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                }
+              ],
+              "correctOrder": [
+                "c-book",
+                "c-pencil",
+                "c-bottle"
+              ],
+              "feedbackCorrect": "顺序对了：书本、铅笔、水壶。",
+              "feedbackRetry": "再听一遍，先放哪一样。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-09-2-1",
+              "kind": "order",
+              "prompt": "先放水壶，再放书本。最后放什么？",
+              "cards": [
+                {
+                  "id": "c-book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                },
+                {
+                  "id": "c-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                }
+              ],
+              "correctOrder": [
+                "c-bottle",
+                "c-book",
+                "c-pencil"
+              ],
+              "feedbackCorrect": "前两样记住了，最后剩下铅笔。",
+              "feedbackRetry": "想一想，最后只剩哪一样。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-09-3-1",
+              "kind": "order",
+              "prompt": "水壶最后放，铅笔第二，书本最先。排一排。",
+              "cards": [
+                {
+                  "id": "c-book",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                },
+                {
+                  "id": "c-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                }
+              ],
+              "correctOrder": [
+                "c-book",
+                "c-pencil",
+                "c-bottle"
+              ],
+              "feedbackCorrect": "倒着说也排对了：书本、铅笔、水壶。",
+              "feedbackRetry": "先找最先放的书本。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-pack-order",
+        "name": "顺序贴纸",
+        "icon": "bag"
+      }
+    },
+    {
+      "id": "u2-10",
+      "packId": "u2-bag",
+      "title": "记一记：刚才有哪几样",
+      "order": 10,
+      "intro": "小勇士，看一眼，记住刚才有什么。",
+      "estimatedSeconds": 120,
+      "tags": {
+        "primary": "focus",
+        "secondary": [
+          "math"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u2-10-1-1",
+              "prompt": "刚才有哪一样？",
+              "options": [
+                {
+                  "id": "apple",
+                  "label": "苹果",
+                  "icon": "apple"
+                },
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "cookie",
+                  "label": "饼干",
+                  "icon": "cookie"
+                }
+              ],
+              "correctOptionId": "apple",
+              "feedbackCorrect": "你记住了刚才有苹果。",
+              "feedbackRetry": "回想图里出现的是哪一样。",
+              "visual": [
+                {
+                  "icon": "apple",
+                  "count": 1
+                },
+                {
+                  "icon": "ball",
+                  "count": 1
+                },
+                {
+                  "icon": "book",
+                  "count": 1
+                }
+              ],
+              "visualFlashSeconds": 3
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u2-10-2-1",
+              "prompt": "刚才有哪一样？",
+              "options": [
+                {
+                  "id": "cat",
+                  "label": "猫",
+                  "icon": "cat"
+                },
+                {
+                  "id": "dog",
+                  "label": "狗",
+                  "icon": "dog"
+                },
+                {
+                  "id": "bird",
+                  "label": "鸟",
+                  "icon": "bird"
+                }
+              ],
+              "correctOptionId": "cat",
+              "feedbackCorrect": "你记住了刚才有猫。",
+              "feedbackRetry": "回想图里的动物是哪一只。",
+              "visual": [
+                {
+                  "icon": "cat",
+                  "count": 1
+                },
+                {
+                  "icon": "fish",
+                  "count": 1
+                }
+              ],
+              "visualFlashSeconds": 3
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u2-10-3-1",
+              "prompt": "刚才没有哪一样？",
+              "options": [
+                {
+                  "id": "tree",
+                  "label": "树",
+                  "icon": "tree"
+                },
+                {
+                  "id": "umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella"
+                },
+                {
+                  "id": "bus",
+                  "label": "公交车",
+                  "icon": "bus"
+                }
+              ],
+              "correctOptionId": "umbrella",
+              "feedbackCorrect": "刚才有树和公交车，没有雨伞。",
+              "feedbackRetry": "把三个选项和图里的东西比一比。",
+              "visual": [
+                {
+                  "icon": "bus",
+                  "count": 1
+                },
+                {
+                  "icon": "tree",
+                  "count": 1
+                },
+                {
+                  "icon": "sun",
+                  "count": 1
+                }
+              ],
+              "visualFlashSeconds": 3
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            {
+              "id": "u2-10-4-1",
+              "prompt": "刚才有哪一样？",
+              "options": [
+                {
+                  "id": "shoe",
+                  "label": "鞋",
+                  "icon": "shoe"
+                },
+                {
+                  "id": "leaf",
+                  "label": "叶子",
+                  "icon": "leaf"
+                },
+                {
+                  "id": "cookie",
+                  "label": "饼干",
+                  "icon": "cookie"
+                }
+              ],
+              "correctOptionId": "shoe",
+              "feedbackCorrect": "你记住了刚才有鞋。",
+              "feedbackRetry": "回想图里出现的是哪一样。",
+              "visual": [
+                {
+                  "icon": "clock",
+                  "count": 1
+                },
+                {
+                  "icon": "shoe",
+                  "count": 1
+                },
+                {
+                  "icon": "umbrella",
+                  "count": 1
+                }
+              ],
+              "visualFlashSeconds": 3
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-remember-items",
+        "name": "记忆贴纸",
+        "icon": "star"
       }
     }
   ]
