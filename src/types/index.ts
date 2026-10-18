@@ -3,7 +3,10 @@ export type AppView =
   | 'onboarding-child'
   | 'home'
   | 'task'
-  | 'parent';
+  | 'parent'
+  | 'finish'
+  | 'wrapup'
+  | 'album';
 
 export type BuddyMood = 'neutral' | 'happy' | 'encouraging';
 
@@ -22,18 +25,37 @@ export type Settings = {
 };
 
 export type Progress = {
-  version: 1;
+  version: 2;
   onboarded: boolean;
   child: ChildProfile;
   settings: Settings;
-  lastActiveDate: string | null;
-  lastCompletedDate: string | null;
-  todayDate: string;
-  todayCompletedCount: number;
-  completedTaskIds: string[];
-  collectedRewardIds: string[];
   startedDate: string | null;
-  completedDays: string[];
+  visitDates: string[];
+  tasks: Record<string, TaskState>;
+  todayPlan: TodayPlan | null;
+  collectedRewardIds: string[];
+};
+
+export type TaskState = {
+  level: number;
+  passes: number[];
+  fails: number;
+  dueAt: string | null;
+  lastSeenDate: string | null;
+  helpCount: number;
+  graduatedAt: string | null;
+};
+
+export type PlanMode = 'normal' | 'thin' | 'free';
+
+export type TodayPlan = {
+  date: string;
+  mode: PlanMode;
+  familiarTaskId: string | null;
+  newTaskId: string | null;
+  choices: string[];
+  chosenTaskId: string | null;
+  completed: string[];
 };
 
 export type AbilityTag = 'focus' | 'listening' | 'language' | 'math' | 'social';
@@ -79,6 +101,8 @@ export type TaskStep = {
   id: string;
   prompt: string;
   visual?: VisualGroup[];
+  /** 记忆式：图只显示这么久（秒），然后消失；然后才开口念题干 */
+  visualFlashSeconds?: number;
   options: Option[];
   correctOptionId: string;
   feedbackCorrect: string;
@@ -89,6 +113,11 @@ export type VisualGroup = {
   icon: IconName;
   count: number;
   label?: string;
+};
+
+export type TaskLevel = {
+  level: number;
+  steps: TaskStep[];
 };
 
 export type MicroTask = {
@@ -102,7 +131,10 @@ export type MicroTask = {
     primary: AbilityTag;
     secondary: AbilityTag[];
   };
-  steps: TaskStep[];
+  /** 2–4 档；同一知识点，不同要求。档 1 为点名式 */
+  levels: TaskLevel[];
+  /** 识字/字母类任务：选项与题干允许纯文字 */
+  kind?: 'literacy';
   reward: Reward;
   debug?: boolean;
 };
@@ -140,7 +172,7 @@ export type StatsSummary = {
 
 export type ExportFile = {
   app: 'child-learning';
-  schemaVersion: 1;
+  schemaVersion: 2;
   exportedAt: string;
   progress: Progress;
 };

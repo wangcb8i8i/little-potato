@@ -1,10 +1,25 @@
-import type { Progress } from '@/types';
+import type { MicroTask, Progress, TaskState } from '@/types';
+import { createTaskState, maxLevelOf, recordResult } from '@/engine/mastery';
+import { markDone } from '@/engine/todayPlan';
 
-const STORAGE_KEY = 'child-learning.progress.v1';
+const STORAGE_KEY = 'child-learning.progress.v2';
+const LEGACY_KEY = 'child-learning.progress.v1';
+const LEGACY_BACKUP_KEY = 'child-learning.progress.v1.backup';
+
+type LegacyProgress = {
+  version?: number;
+  onboarded?: boolean;
+  child?: { name?: string };
+  settings?: Record<string, unknown>;
+  startedDate?: string | null;
+  completedTaskIds?: string[];
+  completedDays?: string[];
+  collectedRewardIds?: string[];
+};
 
 function createDefault(): Progress {
   return {
-    version: 1,
+    version: 2,
     onboarded: false,
     child: { name: '小勇士' },
     settings: {
@@ -16,51 +31,83 @@ function createDefault(): Progress {
       highContrast: false,
       largeText: false,
     },
-    lastActiveDate: null,
-    lastCompletedDate: null,
-    todayDate: '',
-    todayCompletedCount: 0,
-    completedTaskIds: [],
-    collectedRewardIds: [],
     startedDate: null,
-    completedDays: [],
+    visitDates: [],
+    tasks: {},
+    todayPlan: null,
+    collectedRewardIds: [],
+  };
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** v1 里做过的任务 = 「档 1 已过」；其余记录无从还原，按默认值处理 */
+function migrateFromV1(raw: LegacyProgress): Progress {
+  const base = createDefault();
+  const tasks: Record<string, TaskState> = {};
+  for (const taskId of stringArray(raw.completedTaskIds)) {
+    tasks[taskId] = { ...createTaskState(), passes: [2] };
+  }
+  return {
+    ...base,
+    onboarded: raw.onboarded === true,
+    child: { name: typeof raw.child?.name === 'string' ? raw.child.name : base.child.name },
+    settings: { ...base.settings, ...(raw.settings ?? {}) },
+    startedDate: typeof raw.startedDate === 'string' ? raw.startedDate : null,
+    visitDates: stringArray(raw.completedDays),
+    tasks,
+    collectedRewardIds: stringArray(raw.collectedRewardIds),
+  };
+}
+
+function normalizeV2(raw: Partial<Progress>): Progress {
+  const base = createDefault();
+  const tasks: Record<string, TaskState> = {};
+  if (raw.tasks && typeof raw.tasks === 'object') {
+    for (const [taskId, value] of Object.entries(raw.tasks)) {
+      const state = value as Partial<TaskState>;
+      tasks[taskId] = {
+        ...createTaskState(),
+        ...state,
+        passes: Array.isArray(state.passes) ? state.passes : [],
+      };
+    }
+  }
+  return {
+    ...base,
+    onboarded: raw.onboarded === true,
+    child: { ...base.child, ...(raw.child ?? {}) },
+    settings: { ...base.settings, ...(raw.settings ?? {}) },
+    startedDate: typeof raw.startedDate === 'string' ? raw.startedDate : null,
+    visitDates: stringArray(raw.visitDates),
+    tasks,
+    todayPlan: raw.todayPlan ?? null,
+    collectedRewardIds: stringArray(raw.collectedRewardIds),
   };
 }
 
 export function normalizeProgress(raw: unknown): Progress {
-  const fallback = createDefault();
-  if (!raw || typeof raw !== 'object') return fallback;
-  const parsed = raw as Partial<Progress>;
-  if (parsed.version !== 1) return fallback;
-  return {
-    ...fallback,
-    ...parsed,
-    child: { ...fallback.child, ...parsed.child },
-    settings: { ...fallback.settings, ...parsed.settings },
-    completedTaskIds: Array.isArray(parsed.completedTaskIds)
-      ? parsed.completedTaskIds
-      : [],
-    collectedRewardIds: Array.isArray(parsed.collectedRewardIds)
-      ? parsed.collectedRewardIds
-      : [],
-    completedDays: Array.isArray(parsed.completedDays)
-      ? parsed.completedDays
-      : [],
-    startedDate:
-      typeof parsed.startedDate === 'string' ? parsed.startedDate : null,
-    todayDate: typeof parsed.todayDate === 'string' ? parsed.todayDate : '',
-    todayCompletedCount:
-      typeof parsed.todayCompletedCount === 'number'
-        ? parsed.todayCompletedCount
-        : 0,
-  };
+  if (!raw || typeof raw !== 'object') return createDefault();
+  const parsed = raw as Partial<Progress> & LegacyProgress;
+  if (parsed.version === 2) return normalizeV2(parsed);
+  if (parsed.version === 1) return migrateFromV1(parsed);
+  return createDefault();
 }
 
 export function loadProgress(): Progress {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefault();
-    return normalizeProgress(JSON.parse(raw));
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) return normalizeProgress(JSON.parse(stored));
+
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (!legacy) return createDefault();
+
+    localStorage.setItem(LEGACY_BACKUP_KEY, legacy);
+    const migrated = normalizeProgress(JSON.parse(legacy));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+    return migrated;
   } catch {
     return createDefault();
   }
@@ -74,21 +121,14 @@ export function saveProgress(progress: Progress): void {
   }
 }
 
-export function resetProgress(): Progress {
-  const fresh = createDefault();
-  saveProgress(fresh);
-  return fresh;
-}
-
 export function resetLearningProgress(progress: Progress): Progress {
   return {
     ...progress,
-    lastCompletedDate: null,
-    todayDate: '',
-    todayCompletedCount: 0,
-    completedTaskIds: [],
+    startedDate: null,
+    visitDates: [],
+    tasks: {},
+    todayPlan: null,
     collectedRewardIds: [],
-    completedDays: [],
   };
 }
 
@@ -99,27 +139,39 @@ export function todayKey(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function markTaskCompleted(
+export type RoundSummary = {
+  independent: boolean;
+  helps: number;
+};
+
+export function commitTaskResult(
   progress: Progress,
-  taskId: string,
-  rewardId: string
+  task: MicroTask,
+  today: string,
+  result: RoundSummary
 ): Progress {
-  const today = todayKey();
-  const isSameDay = progress.todayDate === today;
+  const state = progress.tasks[task.id] ?? createTaskState();
+  const advanced = recordResult(state, {
+    today,
+    independent: result.independent,
+    maxLevel: maxLevelOf(task),
+  });
+  const next = {
+    ...advanced,
+    helpCount: state.helpCount + result.helps,
+  };
+
+  const plan = progress.todayPlan;
   return {
     ...progress,
     startedDate: progress.startedDate ?? today,
-    lastCompletedDate: today,
-    todayDate: today,
-    todayCompletedCount: isSameDay ? progress.todayCompletedCount + 1 : 1,
-    completedTaskIds: progress.completedTaskIds.includes(taskId)
-      ? progress.completedTaskIds
-      : [...progress.completedTaskIds, taskId],
-    collectedRewardIds: progress.collectedRewardIds.includes(rewardId)
+    visitDates: progress.visitDates.includes(today)
+      ? progress.visitDates
+      : [...progress.visitDates, today],
+    tasks: { ...progress.tasks, [task.id]: next },
+    todayPlan: plan && plan.date === today ? markDone(plan, task.id) : plan,
+    collectedRewardIds: progress.collectedRewardIds.includes(task.reward.id)
       ? progress.collectedRewardIds
-      : [...progress.collectedRewardIds, rewardId],
-    completedDays: progress.completedDays.includes(today)
-      ? progress.completedDays
-      : [...progress.completedDays, today],
+      : [...progress.collectedRewardIds, task.reward.id],
   };
 }

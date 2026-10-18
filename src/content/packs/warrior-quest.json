@@ -11,42 +11,47 @@
       "intro": "小勇士，找一找规律。",
       "estimatedSeconds": 150,
       "tags": { "primary": "math", "secondary": ["focus"] },
-      "steps": [
+      "levels": [
         {
-          "id": "wq-pattern-1",
-          "prompt": "圆、星、圆、星，接下来是什么？",
-          "visual": [
-            { "icon": "circle", "count": 1 },
-            { "icon": "star", "count": 1 },
-            { "icon": "circle", "count": 1 },
-            { "icon": "star", "count": 1 }
-          ],
-          "options": [
-            { "id": "circle", "label": "圆形", "icon": "circle" },
-            { "id": "star", "label": "星星", "icon": "star" },
-            { "id": "square", "label": "方形", "icon": "square" }
-          ],
-          "correctOptionId": "circle",
-          "feedbackCorrect": "你找到规律了。",
-          "feedbackRetry": "再试一次，看看圆和星怎么排。"
-        },
-        {
-          "id": "wq-pattern-2",
-          "prompt": "圆、方、圆、方，接下来是什么？",
-          "visual": [
-            { "icon": "circle", "count": 1 },
-            { "icon": "square", "count": 1 },
-            { "icon": "circle", "count": 1 },
-            { "icon": "square", "count": 1 }
-          ],
-          "options": [
-            { "id": "circle", "label": "圆形", "icon": "circle" },
-            { "id": "square", "label": "方形", "icon": "square" },
-            { "id": "star", "label": "星星", "icon": "star" }
-          ],
-          "correctOptionId": "circle",
-          "feedbackCorrect": "规律看得很准。",
-          "feedbackRetry": "再试一次，看看圆和方怎么排。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "wq-pattern-1-1",
+              "prompt": "圆、星、圆、星，接下来是什么？",
+              "visual": [
+                { "icon": "circle", "count": 1 },
+                { "icon": "star", "count": 1 },
+                { "icon": "circle", "count": 1 },
+                { "icon": "star", "count": 1 }
+              ],
+              "options": [
+                { "id": "circle", "label": "圆形", "icon": "circle" },
+                { "id": "star", "label": "星星", "icon": "star" },
+                { "id": "square", "label": "方形", "icon": "square" }
+              ],
+              "correctOptionId": "circle",
+              "feedbackCorrect": "圆、星、圆、星，接下来又是圆。",
+              "feedbackRetry": "看看圆和星是怎么排的。"
+            },
+            {
+              "id": "wq-pattern-1-2",
+              "prompt": "圆、方、圆、方，接下来是什么？",
+              "visual": [
+                { "icon": "circle", "count": 1 },
+                { "icon": "square", "count": 1 },
+                { "icon": "circle", "count": 1 },
+                { "icon": "square", "count": 1 }
+              ],
+              "options": [
+                { "id": "circle", "label": "圆形", "icon": "circle" },
+                { "id": "square", "label": "方形", "icon": "square" },
+                { "id": "star", "label": "星星", "icon": "star" }
+              ],
+              "correctOptionId": "circle",
+              "feedbackCorrect": "两个两个轮着来，接下来还是圆。",
+              "feedbackRetry": "看看圆和方是怎么排的。"
+            }
+          ]
         }
       ],
       "reward": {
@@ -64,30 +69,35 @@
       "intro": "小勇士，看看上面和下面。",
       "estimatedSeconds": 150,
       "tags": { "primary": "math", "secondary": ["focus"] },
-      "steps": [
+      "levels": [
         {
-          "id": "wq-position-1",
-          "prompt": "书本在架子的上面。上面是什么？",
-          "options": [
-            { "id": "book", "label": "书本", "icon": "book" },
-            { "id": "ball", "label": "球", "icon": "ball" },
-            { "id": "cup", "label": "杯子", "icon": "cup" }
-          ],
-          "correctOptionId": "book",
-          "feedbackCorrect": "上面是书本，你找对了。",
-          "feedbackRetry": "再试一次，听听上面是什么。"
-        },
-        {
-          "id": "wq-position-2",
-          "prompt": "球在架子的下面。下面是什么？",
-          "options": [
-            { "id": "ball", "label": "球", "icon": "ball" },
-            { "id": "book", "label": "书本", "icon": "book" },
-            { "id": "cup", "label": "杯子", "icon": "cup" }
-          ],
-          "correctOptionId": "ball",
-          "feedbackCorrect": "下面是球，你找对了。",
-          "feedbackRetry": "再试一次，听听下面是什么。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "wq-position-1-1",
+              "prompt": "书本在架子的上面。上面是什么？",
+              "options": [
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "ball", "label": "球", "icon": "ball" },
+                { "id": "cup", "label": "杯子", "icon": "cup" }
+              ],
+              "correctOptionId": "book",
+              "feedbackCorrect": "上面是书本，你听准了方位。",
+              "feedbackRetry": "再听一遍，哪样东西在上面。"
+            },
+            {
+              "id": "wq-position-1-2",
+              "prompt": "球在架子的下面。下面是什么？",
+              "options": [
+                { "id": "ball", "label": "球", "icon": "ball" },
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "cup", "label": "杯子", "icon": "cup" }
+              ],
+              "correctOptionId": "ball",
+              "feedbackCorrect": "下面是球，上下都分清了。",
+              "feedbackRetry": "再听一遍，哪样东西在下面。"
+            }
+          ]
         }
       ],
       "reward": {
@@ -105,44 +115,49 @@
       "intro": "小勇士，算一算。",
       "estimatedSeconds": 150,
       "tags": { "primary": "math", "secondary": ["focus"] },
-      "steps": [
+      "levels": [
         {
-          "id": "wq-plus-one-1",
-          "prompt": "3 个苹果，再来 1 个，一共几个？",
-          "visual": [
-            { "icon": "apple", "count": 3, "label": "原来" },
-            { "icon": "apple", "count": 1, "label": "再来" }
-          ],
-          "options": [
-            { "id": "3", "label": "3" },
-            { "id": "4", "label": "4" },
-            { "id": "5", "label": "5" }
-          ],
-          "correctOptionId": "4",
-          "feedbackCorrect": "3 个再加 1 个，是 4 个。",
-          "feedbackRetry": "再试一次，数一数一共几个。"
-        },
-        {
-          "id": "wq-plus-one-2",
-          "prompt": "5 个气球，飞走 1 个，还剩几个？",
-          "visual": [
-            { "icon": "balloon", "count": 5, "label": "原来" },
-            { "icon": "balloon", "count": 1, "label": "飞走" }
-          ],
-          "options": [
-            { "id": "4", "label": "4" },
-            { "id": "5", "label": "5" },
-            { "id": "6", "label": "6" }
-          ],
-          "correctOptionId": "4",
-          "feedbackCorrect": "5 个飞走 1 个，还剩 4 个。",
-          "feedbackRetry": "再试一次，想想飞走以后还剩几个。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "wq-plus-one-1-1",
+              "prompt": "3 个苹果，再来 1 个，一共几个？",
+              "visual": [
+                { "icon": "apple", "count": 3, "label": "原来" },
+                { "icon": "apple", "count": 1, "label": "再来" }
+              ],
+              "options": [
+                { "id": "3", "label": "3" },
+                { "id": "4", "label": "4" },
+                { "id": "5", "label": "5" }
+              ],
+              "correctOptionId": "4",
+              "feedbackCorrect": "3 个再加 1 个，一共 4 个。",
+              "feedbackRetry": "先数 3 个，再多加 1 个。"
+            },
+            {
+              "id": "wq-plus-one-1-2",
+              "prompt": "5 个气球，飞走 1 个，还剩几个？",
+              "visual": [
+                { "icon": "balloon", "count": 5, "label": "原来" },
+                { "icon": "balloon", "count": 1, "label": "飞走" }
+              ],
+              "options": [
+                { "id": "4", "label": "4" },
+                { "id": "5", "label": "5" },
+                { "id": "6", "label": "6" }
+              ],
+              "correctOptionId": "4",
+              "feedbackCorrect": "5 个飞走 1 个，还剩 4 个。",
+              "feedbackRetry": "飞走一个，就是比 5 少一个。"
+            }
+          ]
         }
       ],
       "reward": {
         "type": "sticker",
-        "id": "sticker-count-quest",
-        "name": "闯关贴纸",
+        "id": "sticker-plus",
+        "name": "算一算贴纸",
         "icon": "sticker"
       }
     }

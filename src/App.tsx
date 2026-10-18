@@ -1,43 +1,91 @@
 import { useState } from 'react';
 import type { AppView, MicroTask, Progress, Settings } from '@/types';
 import {
+  commitTaskResult,
   loadProgress,
-  markTaskCompleted,
   resetLearningProgress,
   saveProgress,
   todayKey,
 } from '@/storage/progress';
 import { speak, stopSpeaking } from '@/speech/tts';
-import { getNextTask, getRemainingCount } from '@/content/queue';
+import { getAllTasks, representativeIcon } from '@/content/queue';
+import { chosenTask, planFor } from '@/engine/todayPlan';
+import { playSfx } from '@/sound/sfx';
 import { ParentSetup } from '@/pages/Onboarding/ParentSetup';
 import { ChildDemo } from '@/pages/Onboarding/ChildDemo';
 import { Home } from '@/pages/Home/Home';
 import { TaskRunner } from '@/pages/TaskRunner/TaskRunner';
+import type { TaskResult } from '@/pages/TaskRunner/TaskRunner';
+import { FinishScreen } from '@/pages/TaskRunner/FinishScreen';
 import { ParentPage } from '@/pages/Parent/ParentPage';
+import { StickerAlbum } from '@/components/Reward/StickerAlbum';
+import { SessionWrapUp } from '@/components/common/SessionWrapUp';
+import { PlanInspector } from '@/dev/PlanInspector';
+import { forcedLevel } from '@/dev/forceLevel';
+
+const library = getAllTasks();
+
+const rewardOwner = new Map<string, MicroTask>(
+  library.map((task) => [task.reward.id, task])
+);
+
+function withTodayPlan(progress: Progress): Progress {
+  const today = todayKey();
+  if (progress.todayPlan?.date === today) return progress;
+  return { ...progress, todayPlan: planFor(progress, today, library) };
+}
+
+function collectedStickers(
+  progress: Progress
+): { id: string; name: string; icon: ReturnType<typeof representativeIcon> }[] {
+  return progress.collectedRewardIds
+    .map((id) => rewardOwner.get(id))
+    .filter((task): task is MicroTask => Boolean(task))
+    .map((task) => ({
+      id: task.reward.id,
+      name: task.reward.name,
+      icon: representativeIcon(task),
+    }));
+}
 
 export default function App() {
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [progress, setProgress] = useState<Progress>(() => {
+    const initial = withTodayPlan(loadProgress());
+    saveProgress(initial);
+    return initial;
+  });
   const [view, setView] = useState<AppView>(() =>
     loadProgress().onboarded ? 'home' : 'onboarding-parent'
   );
   const [activeTask, setActiveTask] = useState<MicroTask | null>(null);
 
-  const todayCompleted =
-    progress.todayDate === todayKey() ? progress.todayCompletedCount : 0;
-  const remaining = getRemainingCount(progress.completedTaskIds);
-  const hasNext = getNextTask(progress.completedTaskIds) !== null;
+  const today = todayKey();
+  const plan = withTodayPlan(progress).todayPlan!;
+  const stickers = collectedStickers(progress);
 
   function commit(next: Progress) {
-    setProgress(next);
-    saveProgress(next);
+    const settled = withTodayPlan(next);
+    setProgress(settled);
+    saveProgress(settled);
   }
+
+  function planCardCount(): number {
+    if (plan.mode === 'free') return plan.choices.length;
+    return (
+      (plan.familiarTaskId ? 1 : 0) +
+      (plan.newTaskId ? 1 : 0) +
+      (plan.chosenTaskId || plan.choices.length ? 1 : 0)
+    );
+  }
+
+  const dayComplete =
+    plan.mode !== 'free' && planCardCount() > 0 && plan.completed.length >= planCardCount();
 
   function handleParentComplete(name: string) {
     const next: Progress = {
       ...progress,
       onboarded: true,
       child: { name },
-      lastActiveDate: todayKey(),
     };
     commit(next);
     speak(
@@ -57,19 +105,28 @@ export default function App() {
     commit({ ...progress, settings: { ...progress.settings, muted } });
   }
 
-  function handleTaskFinish(task: MicroTask) {
-    commit(markTaskCompleted(progress, task.id, task.reward.id));
+  function handleTaskFinish(task: MicroTask, result: TaskResult) {
+    commit(commitTaskResult(progress, task, today, result));
   }
 
-  function handleStartTask() {
-    const next = getNextTask(progress.completedTaskIds);
+  function handlePlay(taskId: string) {
+    const next = library.find((task) => task.id === taskId);
     if (!next) return;
     setActiveTask(next);
     setView('task');
   }
 
-  function handleTaskHome() {
+  function handleChoose(taskId: string) {
+    commit({ ...progress, todayPlan: chosenTask(plan, taskId) });
+  }
+
+  function handleCompleteHome() {
     setActiveTask(null);
+    if (dayComplete) {
+      playSfx('filled', progress.settings);
+      setView('finish');
+      return;
+    }
     setView('home');
   }
 
@@ -86,6 +143,10 @@ export default function App() {
     setActiveTask(null);
     setView('home');
   }
+
+  const completedTodayTasks = plan.completed
+    .map((taskId) => library.find((task) => task.id === taskId))
+    .filter((task): task is MicroTask => Boolean(task));
 
   return (
     <div
@@ -119,23 +180,47 @@ export default function App() {
       {view === 'home' && (
         <Home
           name={progress.child.name}
-          muted={progress.settings.muted}
-          todayCompleted={todayCompleted}
-          remaining={remaining}
-          hasNext={hasNext}
+          plan={plan}
+          tasks={library}
+          settings={progress.settings}
+          stickerCount={stickers.length}
           onToggleMute={handleToggleMute}
-          onStartTask={handleStartTask}
+          onPlay={handlePlay}
+          onChoose={handleChoose}
+          onWrapUp={() => setView('wrapup')}
           onOpenParent={() => setView('parent')}
+          onOpenAlbum={() => setView('album')}
         />
       )}
 
       {view === 'task' && activeTask && (
         <TaskRunner
           task={activeTask}
+          level={forcedLevel() ?? progress.tasks[activeTask.id]?.level ?? 1}
           settings={progress.settings}
           onFinish={handleTaskFinish}
-          onHome={handleTaskHome}
+          onHome={handleCompleteHome}
         />
+      )}
+
+      {view === 'finish' && (
+        <FinishScreen
+          completedCount={plan.completed.length}
+          tasks={completedTodayTasks}
+          onHome={() => setView('home')}
+        />
+      )}
+
+      {view === 'wrapup' && (
+        <SessionWrapUp
+          completedToday={plan.completed.length}
+          stickerCount={stickers.length}
+          onHome={() => setView('home')}
+        />
+      )}
+
+      {view === 'album' && (
+        <StickerAlbum collected={stickers} onBack={() => setView('home')} />
       )}
 
       {view === 'parent' && (
@@ -147,6 +232,8 @@ export default function App() {
           onReset={handleReset}
         />
       )}
+
+      {import.meta.env.DEV && <PlanInspector progress={progress} />}
     </div>
   );
 }

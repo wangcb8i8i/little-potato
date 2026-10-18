@@ -3,6 +3,7 @@ import type {
   MicroTask,
   Option,
   Reward,
+  TaskLevel,
   TaskPack,
   TaskStep,
   VisualGroup,
@@ -52,6 +53,12 @@ function isTaskStep(value: unknown): value is TaskStep {
   const step = value as Partial<TaskStep>;
   if (typeof step.id !== 'string' || typeof step.prompt !== 'string') return false;
   if (
+    step.visualFlashSeconds !== undefined &&
+    (typeof step.visualFlashSeconds !== 'number' || step.visualFlashSeconds <= 0)
+  ) {
+    return false;
+  }
+  if (
     !Array.isArray(step.options) ||
     step.options.length < 2 ||
     step.options.length > 4
@@ -71,6 +78,15 @@ function isTaskStep(value: unknown): value is TaskStep {
     typeof step.feedbackCorrect === 'string' &&
     typeof step.feedbackRetry === 'string'
   );
+}
+
+function isTaskLevel(value: unknown, index: number): value is TaskLevel {
+  if (!value || typeof value !== 'object') return false;
+  const level = value as Partial<TaskLevel>;
+  if (level.level !== index + 1) return false;
+  if (!Array.isArray(level.steps)) return false;
+  if (level.steps.length < 1 || level.steps.length > 4) return false;
+  return level.steps.every(isTaskStep);
 }
 
 export function isMicroTask(value: unknown): value is MicroTask {
@@ -96,13 +112,14 @@ export function isMicroTask(value: unknown): value is MicroTask {
   if (!task.tags.secondary.every(isAbilityTag)) return false;
   if (task.tags.secondary.includes(task.tags.primary)) return false;
   if (
-    !Array.isArray(task.steps) ||
-    task.steps.length < 2 ||
-    task.steps.length > 3
+    !Array.isArray(task.levels) ||
+    task.levels.length < 1 ||
+    task.levels.length > 4
   ) {
     return false;
   }
-  if (!task.steps.every(isTaskStep)) return false;
+  if (!task.levels.every((level, index) => isTaskLevel(level, index))) return false;
+  if (task.kind !== undefined && task.kind !== 'literacy') return false;
   return isReward(task.reward);
 }
 

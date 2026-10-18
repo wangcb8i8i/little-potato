@@ -4,11 +4,27 @@ import type { Option } from '@/types';
 type Props = {
   option: Option;
   onClick: () => void;
+  disabled?: boolean;
+  variant?: 'plain' | 'wrong' | 'solved' | 'hint';
 };
 
-export function OptionButton({ option, onClick }: Props) {
+export function OptionButton({
+  option,
+  onClick,
+  disabled = false,
+  variant = 'plain',
+}: Props) {
+  const classes = ['option-card', `option-card--${variant}`]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <button type="button" className="option-card" onClick={onClick}>
+    <button
+      type="button"
+      className={classes}
+      onClick={onClick}
+      disabled={disabled}
+    >
       {option.icon ? (
         <>
           <span className="option-card__icon">

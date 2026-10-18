@@ -4,7 +4,7 @@ import { normalizeProgress, todayKey } from './progress';
 export function buildExportFile(progress: Progress): ExportFile {
   return {
     app: 'child-learning',
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     progress,
   };
@@ -29,11 +29,15 @@ export type ImportResult =
 
 export function parseImport(text: string): ImportResult {
   try {
-    const raw = JSON.parse(text) as Partial<ExportFile>;
+    const raw = JSON.parse(text) as {
+      app?: unknown;
+      schemaVersion?: unknown;
+      progress?: unknown;
+    };
     if (raw.app !== 'child-learning') {
       return { ok: false, error: '这不是本应用的备份。' };
     }
-    if (raw.schemaVersion !== 1) {
+    if (raw.schemaVersion !== 1 && raw.schemaVersion !== 2) {
       return { ok: false, error: '备份版本不匹配。' };
     }
     return { ok: true, progress: normalizeProgress(raw.progress) };

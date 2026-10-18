@@ -24,7 +24,7 @@ const abilityOrder: AbilityTag[] = [
 
 export function getStats(progress: Progress): StatsSummary {
   const tasks = getAllTasks();
-  const completed = new Set(progress.completedTaskIds);
+  const completed = new Set(Object.keys(progress.tasks));
 
   const abilities: AbilityStat[] = abilityOrder.map((tag) => {
     const related = tasks.filter(
@@ -39,7 +39,7 @@ export function getStats(progress: Progress): StatsSummary {
   });
 
   return {
-    completedDays: progress.completedDays.length,
+    completedDays: progress.visitDates.length,
     totalCompleted: tasks.filter((task) => completed.has(task.id)).length,
     remaining: tasks.filter((task) => !completed.has(task.id)).length,
     abilities,

@@ -11,30 +11,122 @@
       "intro": "小勇士，请听好：先拿书包，再拿水壶。",
       "estimatedSeconds": 150,
       "tags": { "primary": "listening", "secondary": ["focus"] },
-      "steps": [
+      "levels": [
         {
-          "id": "sr-listen-bag-1",
-          "prompt": "先拿书包。书包在哪里？",
-          "options": [
-            { "id": "bag", "label": "书包", "icon": "bag" },
-            { "id": "bottle", "label": "水壶", "icon": "bottle" },
-            { "id": "apple", "label": "苹果", "icon": "apple" }
-          ],
-          "correctOptionId": "bag",
-          "feedbackCorrect": "你听得真仔细！",
-          "feedbackRetry": "再试一次，找找书包。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "sr-listen-bag-1-1",
+              "prompt": "先拿书包。书包在哪里？",
+              "options": [
+                { "id": "bag", "label": "书包", "icon": "bag" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "apple", "label": "苹果", "icon": "apple" }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "你找到了书包——它有背带，能装东西。",
+              "feedbackRetry": "再看看，书包上有背带。"
+            },
+            {
+              "id": "sr-listen-bag-1-2",
+              "prompt": "再拿水壶。水壶在哪里？",
+              "options": [
+                { "id": "hat", "label": "帽子", "icon": "hat" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "bag", "label": "书包", "icon": "bag" }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "两样都拿了，顺序也对：书包在前，水壶在后。",
+              "feedbackRetry": "再看看，水壶是长长的。"
+            }
+          ]
         },
         {
-          "id": "sr-listen-bag-2",
-          "prompt": "再拿水壶。水壶在哪里？",
-          "options": [
-            { "id": "hat", "label": "帽子", "icon": "hat" },
-            { "id": "bottle", "label": "水壶", "icon": "bottle" },
-            { "id": "bag", "label": "书包", "icon": "bag" }
-          ],
-          "correctOptionId": "bottle",
-          "feedbackCorrect": "顺序记得真清楚！",
-          "feedbackRetry": "再试一次，找找水壶。"
+          "level": 2,
+          "steps": [
+            {
+              "id": "sr-listen-bag-2-1",
+              "prompt": "先拿什么？",
+              "options": [
+                { "id": "bag", "label": "书包", "icon": "bag" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "apple", "label": "苹果", "icon": "apple" }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "你记住了第一样：书包。",
+              "feedbackRetry": "先想一想，我刚才先说的是哪一件。"
+            },
+            {
+              "id": "sr-listen-bag-2-2",
+              "prompt": "再拿什么？",
+              "options": [
+                { "id": "hat", "label": "帽子", "icon": "hat" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "bag", "label": "书包", "icon": "bag" }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "顺序记住了，第二样是水壶。",
+              "feedbackRetry": "再想一想，书包后面说的是哪一件。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "sr-listen-bag-3-1",
+              "prompt": "现在不能拿水壶，先拿书包。先拿什么？",
+              "options": [
+                { "id": "bag", "label": "书包", "icon": "bag" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "apple", "label": "苹果", "icon": "apple" }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "水壶这次不能拿，你拿的是书包。",
+              "feedbackRetry": "这次要拿的不是水壶，再想想。"
+            },
+            {
+              "id": "sr-listen-bag-3-2",
+              "prompt": "拿完书包，不要拿苹果。再拿什么？",
+              "options": [
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "apple", "label": "苹果", "icon": "apple" },
+                { "id": "hat", "label": "帽子", "icon": "hat" }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "苹果留下了，你拿的是水壶。",
+              "feedbackRetry": "苹果这次不要拿，再想想。"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            {
+              "id": "sr-listen-bag-4-1",
+              "prompt": "出门前先戴帽子，再拿书包。第一件做什么？",
+              "options": [
+                { "id": "hat", "label": "帽子", "icon": "hat" },
+                { "id": "bag", "label": "书包", "icon": "bag" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" }
+              ],
+              "correctOptionId": "hat",
+              "feedbackCorrect": "第一件是戴帽子，你记住了顺序。",
+              "feedbackRetry": "先想一想，出门前第一件做什么。"
+            },
+            {
+              "id": "sr-listen-bag-4-2",
+              "prompt": "戴帽子、拿书包、关上门。哪件是最后做的？",
+              "options": [
+                { "id": "hat", "label": "帽子", "icon": "hat" },
+                { "id": "bag", "label": "书包", "icon": "bag" },
+                { "id": "door", "label": "门", "icon": "door" }
+              ],
+              "correctOptionId": "door",
+              "feedbackCorrect": "最后是关上门，三件事你都记住了。",
+              "feedbackRetry": "再数一遍，最后一件是什么。"
+            }
+          ]
         }
       ],
       "reward": {
@@ -49,37 +141,142 @@
       "packId": "school-ready",
       "title": "数一数：文具",
       "order": 2,
-      "intro": "小勇士，桌上有一些铅笔，我们数一数。",
+      "intro": "小勇士，桌上有一些文具，我们数一数。",
       "estimatedSeconds": 150,
       "tags": { "primary": "math", "secondary": ["focus"] },
-      "steps": [
+      "levels": [
         {
-          "id": "sr-count-supplies-1",
-          "prompt": "数一数，这里有几支铅笔？",
-          "visual": [{ "icon": "pencil", "count": 5 }],
-          "options": [
-            { "id": "4", "label": "4" },
-            { "id": "5", "label": "5" },
-            { "id": "6", "label": "6" }
-          ],
-          "correctOptionId": "5",
-          "feedbackCorrect": "数得真准！",
-          "feedbackRetry": "再试一次，数一数铅笔。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "sr-count-supplies-1-1",
+              "prompt": "数一数，这里有几支铅笔？",
+              "visual": [{ "icon": "pencil", "count": 5 }],
+              "options": [
+                { "id": "4", "label": "4" },
+                { "id": "5", "label": "5" },
+                { "id": "6", "label": "6" }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "你一支一支数过去，正好 5 支。",
+              "feedbackRetry": "再数一遍，从第一支开始。"
+            },
+            {
+              "id": "sr-count-supplies-1-2",
+              "prompt": "多的一边有几个？",
+              "visual": [
+                { "icon": "apple", "count": 5, "label": "这边" },
+                { "icon": "apple", "count": 3, "label": "那边" }
+              ],
+              "options": [
+                { "id": "3", "label": "3" },
+                { "id": "5", "label": "5" },
+                { "id": "8", "label": "8" }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "多的一边是 5 个，另一边是 3 个。",
+              "feedbackRetry": "先数一数两边各有多少个。"
+            }
+          ]
         },
         {
-          "id": "sr-count-supplies-2",
-          "prompt": "哪边多？",
-          "visual": [
-            { "icon": "apple", "count": 5, "label": "左边" },
-            { "icon": "apple", "count": 3, "label": "右边" }
-          ],
-          "options": [
-            { "id": "left", "label": "左边" },
-            { "id": "right", "label": "右边" }
-          ],
-          "correctOptionId": "left",
-          "feedbackCorrect": "你看出来了，5 比 3 多。",
-          "feedbackRetry": "再试一次，比一比两边。"
+          "level": 2,
+          "steps": [
+            {
+              "id": "sr-count-supplies-2-1",
+              "prompt": "刚才有几支铅笔？",
+              "visual": [{ "icon": "pencil", "count": 5 }],
+              "visualFlashSeconds": 3,
+              "options": [
+                { "id": "4", "label": "4" },
+                { "id": "5", "label": "5" },
+                { "id": "6", "label": "6" }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "你一边看一边数，记住了是 5 支。",
+              "feedbackRetry": "刚才图里有几支？慢慢想一想。"
+            },
+            {
+              "id": "sr-count-supplies-2-2",
+              "prompt": "刚才有几个水壶？",
+              "visual": [{ "icon": "bottle", "count": 4 }],
+              "visualFlashSeconds": 3,
+              "options": [
+                { "id": "3", "label": "3" },
+                { "id": "4", "label": "4" },
+                { "id": "5", "label": "5" }
+              ],
+              "correctOptionId": "4",
+              "feedbackCorrect": "4 个水壶，你看一眼就记住了。",
+              "feedbackRetry": "刚才图里有几个？慢慢想一想。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "sr-count-supplies-3-1",
+              "prompt": "有几支铅笔？",
+              "visual": [
+                { "icon": "pencil", "count": 5 },
+                { "icon": "ball", "count": 2 }
+              ],
+              "options": [
+                { "id": "5", "label": "5" },
+                { "id": "7", "label": "7" },
+                { "id": "4", "label": "4" }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "你只数了铅笔，没把球数进去。",
+              "feedbackRetry": "这次只数铅笔。"
+            },
+            {
+              "id": "sr-count-supplies-3-2",
+              "prompt": "有几个苹果？",
+              "visual": [
+                { "icon": "apple", "count": 4 },
+                { "icon": "balloon", "count": 3 }
+              ],
+              "options": [
+                { "id": "4", "label": "4" },
+                { "id": "7", "label": "7" },
+                { "id": "3", "label": "3" }
+              ],
+              "correctOptionId": "4",
+              "feedbackCorrect": "你只数了苹果，气球没被你算进来。",
+              "feedbackRetry": "这次只数苹果。"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            {
+              "id": "sr-count-supplies-4-1",
+              "prompt": "桌上有 5 支铅笔，老师又放来 1 支。现在有几支？",
+              "options": [
+                { "id": "5", "label": "5" },
+                { "id": "6", "label": "6" },
+                { "id": "7", "label": "7" }
+              ],
+              "correctOptionId": "6",
+              "feedbackCorrect": "5 支再加 1 支，是 6 支。",
+              "feedbackRetry": "先记住 5 支，再多 1 支。"
+            },
+            {
+              "id": "sr-count-supplies-4-2",
+              "prompt": "你有 6 支铅笔，送给同桌 1 支。还剩几支？",
+              "options": [
+                { "id": "5", "label": "5" },
+                { "id": "6", "label": "6" },
+                { "id": "7", "label": "7" }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "6 支送走 1 支，剩下 5 支。",
+              "feedbackRetry": "送走一支，比 6 少一支。"
+            }
+          ]
         }
       ],
       "reward": {
@@ -97,30 +294,36 @@
       "intro": "小勇士，我们看看校门口的字。",
       "estimatedSeconds": 150,
       "tags": { "primary": "language", "secondary": ["listening"] },
-      "steps": [
+      "kind": "literacy",
+      "levels": [
         {
-          "id": "sr-read-gate-1",
-          "prompt": "听一听：小学。哪个是小学？",
-          "options": [
-            { "id": "primary", "label": "小学" },
-            { "id": "park", "label": "公园" },
-            { "id": "shop", "label": "商店" }
-          ],
-          "correctOptionId": "primary",
-          "feedbackCorrect": "你认出了小学。",
-          "feedbackRetry": "再试一次，找找小学。"
-        },
-        {
-          "id": "sr-read-gate-2",
-          "prompt": "听一听：门口。哪个是门口？",
-          "options": [
-            { "id": "gate", "label": "门口" },
-            { "id": "window", "label": "窗口" },
-            { "id": "road", "label": "路口" }
-          ],
-          "correctOptionId": "gate",
-          "feedbackCorrect": "门口找到了。",
-          "feedbackRetry": "再试一次，找找门口。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "sr-read-gate-1-1",
+              "prompt": "听一听：小学。哪个是小学？",
+              "options": [
+                { "id": "primary", "label": "小学" },
+                { "id": "park", "label": "公园" },
+                { "id": "shop", "label": "商店" }
+              ],
+              "correctOptionId": "primary",
+              "feedbackCorrect": "你认出了「小学」，这两个字在校门口最常见。",
+              "feedbackRetry": "再看看，两个字的是「小学」。"
+            },
+            {
+              "id": "sr-read-gate-1-2",
+              "prompt": "听一听：门口。哪个是门口？",
+              "options": [
+                { "id": "gate", "label": "门口" },
+                { "id": "window", "label": "窗口" },
+                { "id": "road", "label": "路口" }
+              ],
+              "correctOptionId": "gate",
+              "feedbackCorrect": "「门口」找到了，它和「窗」「路」各有一个字不一样。",
+              "feedbackRetry": "看看哪个词的第二个字是「口」。"
+            }
+          ]
         }
       ],
       "reward": {

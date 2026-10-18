@@ -1,112 +1,93 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Buddy } from '@/components/Buddy/Buddy';
 import { Button } from '@/components/common/Button';
 import { MuteToggle } from '@/components/common/MuteToggle';
-import { SessionWrapUp } from '@/components/common/SessionWrapUp';
-import {
-  closeSession,
-  getSessionPhase,
-  type SessionPhase,
-} from '@/engine/session';
+import { Icon } from '@/components/Icon/Icon';
+import { TodayPage } from '@/components/TodayPlan/TodayPage';
+import { speak } from '@/speech/tts';
+import type { MicroTask, Settings, TodayPlan } from '@/types';
 
 type Props = {
   name: string;
-  muted: boolean;
-  todayCompleted: number;
-  remaining: number;
-  hasNext: boolean;
+  plan: TodayPlan;
+  tasks: MicroTask[];
+  settings: Settings;
+  stickerCount: number;
   onToggleMute: () => void;
-  onStartTask: () => void;
+  onPlay: (taskId: string) => void;
+  onChoose: (taskId: string) => void;
+  onWrapUp: () => void;
   onOpenParent: () => void;
+  onOpenAlbum: () => void;
 };
+
+function headlineFor(plan: TodayPlan): string {
+  if (plan.mode === 'free') return '想重温哪一件？';
+  const slots =
+    (plan.familiarTaskId ? 1 : 0) +
+    (plan.newTaskId ? 1 : 0) +
+    (plan.chosenTaskId || plan.choices.length ? 1 : 0);
+  if (slots <= 1) return '今天有一件事';
+  return `今天有${['', '一', '两', '三'][slots] ?? slots}件事`;
+}
 
 export function Home({
   name,
-  muted,
-  todayCompleted,
-  remaining,
-  hasNext,
+  plan,
+  tasks,
+  settings,
+  stickerCount,
   onToggleMute,
-  onStartTask,
+  onPlay,
+  onChoose,
+  onWrapUp,
   onOpenParent,
+  onOpenAlbum,
 }: Props) {
-  const [phase, setPhase] = useState<SessionPhase>(() => getSessionPhase());
-  const [wrapped, setWrapped] = useState(false);
+  const spokenRef = useRef('');
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setPhase(getSessionPhase());
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  if (wrapped) {
-    return (
-      <SessionWrapUp
-        completedToday={todayCompleted}
-        onHome={() => {
-          closeSession();
-          setPhase('free');
-          setWrapped(false);
-        }}
-      />
-    );
-  }
-
-  const closed = phase === 'closed';
-  const wrapUp = phase === 'wrap-up';
-
-  const headline = closed
-    ? '今天准备到这里，明天再见。'
-    : wrapUp
-      ? '今天已经准备了很多，要休息一下吗？'
-      : !hasNext
-        ? '今天的任务都完成啦。'
-        : todayCompleted > 0
-          ? '今天已经准备了一点，还要再来一个吗？'
-          : '今天有一件小事，你愿意来试试吗？';
-
-  const primaryLabel =
-    closed || !hasNext
-      ? '今天到这里'
-      : todayCompleted > 0
-        ? '再来一个'
-        : '开始准备';
+    const key = `${plan.date}:${plan.mode}`;
+    if (spokenRef.current === key) return;
+    spokenRef.current = key;
+    const text =
+      plan.mode === 'free'
+        ? '今天的事都做完了。想重温哪一件？'
+        : `你好，${name}。${headlineFor(plan)}，挑一件开始吧。`;
+    const timer = window.setTimeout(() => speak(text, settings), 400);
+    return () => window.clearTimeout(timer);
+  }, [plan, name, settings]);
 
   return (
     <>
       <div className="top-bar">
-        <MuteToggle muted={muted} onToggle={onToggleMute} />
-        <Button variant="ghost" onClick={onOpenParent}>
-          家长入口
-        </Button>
-      </div>
-      <div className="screen">
-        <Buddy mood="happy" size={160} />
-        <h1 className="headline">{headline}</h1>
-        <p className="note">给 {name} 的小任务</p>
-
-        {wrapUp && hasNext ? (
-          <div className="stack">
-            <Button onClick={() => setWrapped(true)}>今天到这里</Button>
-            <Button variant="secondary" onClick={onStartTask}>
-              再来一个
-            </Button>
-          </div>
-        ) : (
-          <Button
-            className={!closed && hasNext ? 'pulse' : undefined}
-            onClick={
-              closed || !hasNext ? () => setWrapped(true) : onStartTask
-            }
+        <MuteToggle muted={settings.muted} onToggle={onToggleMute} />
+        <div className="top-bar__right">
+          <button
+            type="button"
+            className="album-entry"
+            onClick={onOpenAlbum}
+            aria-label="贴纸册"
           >
-            {primaryLabel}
+            <Icon name="sticker" size={24} />
+            <span>{stickerCount}</span>
+          </button>
+          <Button variant="ghost" onClick={onOpenParent}>
+            家长入口
           </Button>
-        )}
+        </div>
+      </div>
 
-        <p className="note">
-          今天 {todayCompleted} 个 · 还剩 {remaining} 个
-        </p>
+      <div className="screen">
+        <Buddy mood="happy" size={120} />
+        <h1 className="headline">{headlineFor(plan)}</h1>
+        <TodayPage
+          plan={plan}
+          tasks={tasks}
+          onPlay={onPlay}
+          onChoose={onChoose}
+          onWrapUp={onWrapUp}
+        />
       </div>
     </>
   );

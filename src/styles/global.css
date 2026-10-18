@@ -463,3 +463,282 @@ button {
   font-size: var(--font-xs);
   resize: vertical;
 }
+
+/* ── 今天这一页 ─────────────────────────────── */
+
+.top-bar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.album-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+.today-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.today-cards {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.today-card {
+  position: relative;
+  min-height: 196px;
+  padding: var(--space-4);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+  transition:
+    transform var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-base) ease;
+}
+
+.today-card:active {
+  transform: scale(0.97);
+}
+
+.today-card:disabled {
+  cursor: default;
+}
+
+.today-card--familiar {
+  border-color: var(--color-primary);
+}
+
+.today-card--new {
+  border-color: var(--color-accent);
+}
+
+.today-card--pending {
+  border-style: dashed;
+}
+
+.today-card--done {
+  background: rgba(109, 211, 176, 0.12);
+  border-color: var(--color-accent);
+}
+
+.today-card__badge {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+  font-size: var(--font-md);
+  line-height: 1;
+}
+
+.today-card__icon {
+  color: var(--color-primary-strong);
+}
+
+.today-card__mini {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-primary-strong);
+}
+
+.today-card__label {
+  font-size: var(--font-sm);
+  color: var(--color-text-muted);
+}
+
+.today-card--pending .today-card__label {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.today-count {
+  margin: 0;
+  font-size: var(--font-sm);
+  color: var(--color-text-muted);
+}
+
+/* ── 自选浮层 ─────────────────────────────── */
+
+.choice-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(61, 50, 38, 0.32);
+}
+
+.choice-sheet__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(620px, 92vw);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.choice-sheet__title {
+  margin: 0;
+  font-size: var(--font-lg);
+  text-align: center;
+}
+
+.choice-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.choice-sheet__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 128px;
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-sm);
+  font-weight: 700;
+}
+
+/* ── 步骤页的原地反馈 ───────────────────────── */
+
+.step-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.step-prompt .btn--secondary {
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-sm);
+}
+
+.visual-slot {
+  width: 100%;
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.option-card--wrong {
+  opacity: 0.42;
+  filter: grayscale(0.7);
+  border-style: dashed;
+}
+
+.option-card--solved {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(109, 211, 176, 0.28);
+}
+
+.option-card--hint {
+  border-color: var(--color-primary-strong);
+  box-shadow: 0 0 0 6px rgba(255, 184, 77, 0.32);
+}
+
+.option-card:disabled {
+  cursor: default;
+}
+
+.step-feedback {
+  min-height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.step-feedback__text {
+  margin: 0;
+  font-size: var(--font-md);
+}
+
+/* ── 完成 / 填满 ───────────────────────────── */
+
+.reward-sticker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: rgba(109, 211, 176, 0.16);
+  color: var(--color-text);
+  font-weight: 700;
+  animation: pop 320ms ease-out;
+}
+
+.finish-stickers {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.finish-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255, 184, 77, 0.2);
+  color: var(--color-primary-strong);
+  animation: pop 380ms ease-out;
+}
+
+/* ── 贴纸册 ───────────────────────────────── */
+
+.album__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-3);
+}
+
+.album__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-primary-strong);
+}
+
+.album__name {
+  font-size: var(--font-sm);
+  color: var(--color-text);
+  text-align: center;
+}

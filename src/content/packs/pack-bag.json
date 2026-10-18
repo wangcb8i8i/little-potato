@@ -8,33 +8,125 @@
       "packId": "pack-bag",
       "title": "分一分：书本和文具",
       "order": 1,
-      "intro": "小勇士，帮书包分一分。",
+      "intro": "小勇士，我们来把东西分一分。",
       "estimatedSeconds": 150,
-      "tags": { "primary": "math", "secondary": ["focus"] },
-      "steps": [
+      "tags": { "primary": "focus", "secondary": ["language"] },
+      "levels": [
         {
-          "id": "pb-sort-items-1",
-          "prompt": "把书本放到书本这一边。哪个是书本？",
-          "options": [
-            { "id": "book", "label": "书本", "icon": "book" },
-            { "id": "pencil", "label": "铅笔", "icon": "pencil" },
-            { "id": "apple", "label": "苹果", "icon": "apple" }
-          ],
-          "correctOptionId": "book",
-          "feedbackCorrect": "书本找对了。",
-          "feedbackRetry": "再试一次，找找书本。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "pb-sort-items-1-1",
+              "prompt": "把书本放到书本这一边。哪个是书本？",
+              "options": [
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "apple", "label": "苹果", "icon": "apple" }
+              ],
+              "correctOptionId": "book",
+              "feedbackCorrect": "书本是一页一页的，你找对了。",
+              "feedbackRetry": "再看看，书本是一页一页的。"
+            },
+            {
+              "id": "pb-sort-items-1-2",
+              "prompt": "把铅笔放到文具这一边。哪个是铅笔？",
+              "options": [
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "cup", "label": "杯子", "icon": "cup" }
+              ],
+              "correctOptionId": "pencil",
+              "feedbackCorrect": "铅笔是文具，杯子不是。",
+              "feedbackRetry": "再看看，铅笔是细细长长的。"
+            }
+          ]
         },
         {
-          "id": "pb-sort-items-2",
-          "prompt": "把铅笔放到文具这一边。哪个是铅笔？",
-          "options": [
-            { "id": "pencil", "label": "铅笔", "icon": "pencil" },
-            { "id": "book", "label": "书本", "icon": "book" },
-            { "id": "cup", "label": "杯子", "icon": "cup" }
-          ],
-          "correctOptionId": "pencil",
-          "feedbackCorrect": "铅笔也找对了。",
-          "feedbackRetry": "再试一次，找找铅笔。"
+          "level": 2,
+          "steps": [
+            {
+              "id": "pb-sort-items-2-1",
+              "prompt": "刚才说的第一样是什么？",
+              "options": [
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" }
+              ],
+              "correctOptionId": "book",
+              "feedbackCorrect": "第一样是书本，你记住了开头。",
+              "feedbackRetry": "先想一想，我最先说的是哪一样。"
+            },
+            {
+              "id": "pb-sort-items-2-2",
+              "prompt": "说的三样里，哪个是文具？",
+              "options": [
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "book", "label": "书本", "icon": "book" }
+              ],
+              "correctOptionId": "pencil",
+              "feedbackCorrect": "三样都想起来了，还认出了铅笔是文具。",
+              "feedbackRetry": "想一想，三样里面哪一样能写字。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "pb-sort-items-3-1",
+              "prompt": "下面哪个不用放进书包？",
+              "options": [
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "ball", "label": "球", "icon": "ball" }
+              ],
+              "correctOptionId": "ball",
+              "feedbackCorrect": "书本和铅笔要带，球留在家。",
+              "feedbackRetry": "想一想，哪一样是玩的。"
+            },
+            {
+              "id": "pb-sort-items-3-2",
+              "prompt": "哪一样能放进文具盒？",
+              "options": [
+                { "id": "apple", "label": "苹果", "icon": "apple" },
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "cup", "label": "杯子", "icon": "cup" }
+              ],
+              "correctOptionId": "pencil",
+              "feedbackCorrect": "铅笔能放进文具盒，苹果和杯子不算。",
+              "feedbackRetry": "想一想，哪一样能拿来写字。"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            {
+              "id": "pb-sort-items-4-1",
+              "prompt": "明天要带三样：书本、铅笔、水壶。第三样是什么？",
+              "options": [
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "ball", "label": "球", "icon": "ball" }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "第三样是水壶，三样你都记住了。",
+              "feedbackRetry": "再数一遍，三样里的最后一样。"
+            },
+            {
+              "id": "pb-sort-items-4-2",
+              "prompt": "先放书本，再放铅笔。现在该放什么？",
+              "options": [
+                { "id": "pencil", "label": "铅笔", "icon": "pencil" },
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "cup", "label": "杯子", "icon": "cup" }
+              ],
+              "correctOptionId": "pencil",
+              "feedbackCorrect": "书本放好了，接下来是铅笔。",
+              "feedbackRetry": "书本已经放了，下一步放什么。"
+            }
+          ]
         }
       ],
       "reward": {
@@ -52,36 +144,42 @@
       "intro": "小勇士，听一听开头的声音。",
       "estimatedSeconds": 150,
       "tags": { "primary": "language", "secondary": ["listening"] },
-      "steps": [
+      "kind": "literacy",
+      "levels": [
         {
-          "id": "pb-pinyin-initial-1",
-          "prompt": "听：玻。哪个字母是 b？",
-          "options": [
-            { "id": "b", "label": "b" },
-            { "id": "p", "label": "p" },
-            { "id": "d", "label": "d" }
-          ],
-          "correctOptionId": "b",
-          "feedbackCorrect": "你听清楚了。",
-          "feedbackRetry": "再试一次，听听开头的声音。"
-        },
-        {
-          "id": "pb-pinyin-initial-2",
-          "prompt": "听：诗。哪个是 sh？",
-          "options": [
-            { "id": "sh", "label": "sh" },
-            { "id": "s", "label": "s" },
-            { "id": "ch", "label": "ch" }
-          ],
-          "correctOptionId": "sh",
-          "feedbackCorrect": "sh 找对了。",
-          "feedbackRetry": "再试一次，听听 sh。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "pb-pinyin-initial-1-1",
+              "prompt": "听：玻。哪个字母是 b？",
+              "options": [
+                { "id": "b", "label": "b" },
+                { "id": "p", "label": "p" },
+                { "id": "d", "label": "d" }
+              ],
+              "correctOptionId": "b",
+              "feedbackCorrect": "你听出了开头是 b。",
+              "feedbackRetry": "再听一遍开头的声音。"
+            },
+            {
+              "id": "pb-pinyin-initial-1-2",
+              "prompt": "听：诗。哪个是 sh？",
+              "options": [
+                { "id": "sh", "label": "sh" },
+                { "id": "s", "label": "s" },
+                { "id": "ch", "label": "ch" }
+              ],
+              "correctOptionId": "sh",
+              "feedbackCorrect": "sh 有两个字母，你找对了。",
+              "feedbackRetry": "再听一遍，开头有几个音。"
+            }
+          ]
         }
       ],
       "reward": {
         "type": "sticker",
-        "id": "sticker-pinyin",
-        "name": "拼音贴纸",
+        "id": "sticker-sound",
+        "name": "听音贴纸",
         "icon": "sticker"
       }
     },
@@ -93,30 +191,35 @@
       "intro": "小勇士，说一说书包里有什么。",
       "estimatedSeconds": 150,
       "tags": { "primary": "language", "secondary": ["social"] },
-      "steps": [
+      "levels": [
         {
-          "id": "pb-tell-bag-1",
-          "prompt": "听：书包里有什么？哪个是学习用的？",
-          "options": [
-            { "id": "book", "label": "书本", "icon": "book" },
-            { "id": "apple", "label": "苹果", "icon": "apple" },
-            { "id": "ball", "label": "球", "icon": "ball" }
-          ],
-          "correctOptionId": "book",
-          "feedbackCorrect": "书本是学习用的。",
-          "feedbackRetry": "再试一次，想想学习用什么。"
-        },
-        {
-          "id": "pb-tell-bag-2",
-          "prompt": "听：先放书本，再放水壶。先放什么？",
-          "options": [
-            { "id": "book", "label": "书本", "icon": "book" },
-            { "id": "bottle", "label": "水壶", "icon": "bottle" },
-            { "id": "hat", "label": "帽子", "icon": "hat" }
-          ],
-          "correctOptionId": "book",
-          "feedbackCorrect": "你记住了顺序。",
-          "feedbackRetry": "再试一次，听听先放什么。"
+          "level": 1,
+          "steps": [
+            {
+              "id": "pb-tell-bag-1-1",
+              "prompt": "听：书包里有什么？哪个是学习用的？",
+              "options": [
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "apple", "label": "苹果", "icon": "apple" },
+                { "id": "ball", "label": "球", "icon": "ball" }
+              ],
+              "correctOptionId": "book",
+              "feedbackCorrect": "书本是学习用的，你分得很清楚。",
+              "feedbackRetry": "想一想，哪一样学习的时候要用。"
+            },
+            {
+              "id": "pb-tell-bag-1-2",
+              "prompt": "听：先放书本，再放水壶。先放什么？",
+              "options": [
+                { "id": "book", "label": "书本", "icon": "book" },
+                { "id": "bottle", "label": "水壶", "icon": "bottle" },
+                { "id": "hat", "label": "帽子", "icon": "hat" }
+              ],
+              "correctOptionId": "book",
+              "feedbackCorrect": "你先放的是书本，顺序记住了。",
+              "feedbackRetry": "再听一遍，先放的是哪一样。"
+            }
+          ]
         }
       ],
       "reward": {
