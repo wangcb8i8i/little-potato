@@ -13,8 +13,18 @@
       "order": 1,
       "intro": "小勇士，看看这里有几个苹果。",
       "estimatedSeconds": 90,
-      "tags": { "primary": "math", "secondary": ["focus"] },
-      "reward": { "type": "sticker", "id": "st-demo-choice", "name": "数数星", "icon": "apple" },
+      "tags": {
+        "primary": "math",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "reward": {
+        "type": "sticker",
+        "id": "st-demo-choice",
+        "name": "数数星",
+        "icon": "apple"
+      },
       "levels": [
         {
           "level": 1,
@@ -22,11 +32,25 @@
             {
               "id": "demo-choice-1-1",
               "prompt": "有几个苹果？",
-              "visual": [{ "icon": "apple", "count": 3 }],
+              "visual": [
+                {
+                  "icon": "apple",
+                  "count": 3
+                }
+              ],
               "options": [
-                { "id": "2", "label": "2" },
-                { "id": "3", "label": "3" },
-                { "id": "4", "label": "4" }
+                {
+                  "id": "2",
+                  "label": "2"
+                },
+                {
+                  "id": "3",
+                  "label": "3"
+                },
+                {
+                  "id": "4",
+                  "label": "4"
+                }
               ],
               "correctOptionId": "3",
               "feedbackCorrect": "你一个一个数过去，正好 3 个。",
@@ -40,12 +64,26 @@
             {
               "id": "demo-choice-2-1",
               "prompt": "刚才有几个苹果？",
-              "visual": [{ "icon": "apple", "count": 3 }],
+              "visual": [
+                {
+                  "icon": "apple",
+                  "count": 3
+                }
+              ],
               "visualFlashSeconds": 3,
               "options": [
-                { "id": "2", "label": "2" },
-                { "id": "3", "label": "3" },
-                { "id": "4", "label": "4" }
+                {
+                  "id": "2",
+                  "label": "2"
+                },
+                {
+                  "id": "3",
+                  "label": "3"
+                },
+                {
+                  "id": "4",
+                  "label": "4"
+                }
               ],
               "correctOptionId": "3",
               "feedbackCorrect": "图消失以后你还记得是 3 个。",
@@ -63,8 +101,18 @@
       "order": 2,
       "intro": "小勇士，把书包里的东西分一分。",
       "estimatedSeconds": 120,
-      "tags": { "primary": "focus", "secondary": ["language"] },
-      "reward": { "type": "sticker", "id": "st-demo-classify", "name": "整理小能手", "icon": "book" },
+      "tags": {
+        "primary": "focus",
+        "secondary": [
+          "language"
+        ]
+      },
+      "reward": {
+        "type": "sticker",
+        "id": "st-demo-classify",
+        "name": "整理小能手",
+        "icon": "book"
+      },
       "levels": [
         {
           "level": 1,
@@ -74,14 +122,42 @@
               "kind": "classify",
               "prompt": "书本放这边，文具放那边。",
               "bins": [
-                { "id": "books", "label": "书本", "icon": "book" },
-                { "id": "tools", "label": "文具", "icon": "pencil" }
+                {
+                  "id": "books",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "tools",
+                  "label": "文具",
+                  "icon": "pencil"
+                }
               ],
               "cards": [
-                { "id": "c-story", "label": "故事书", "icon": "book", "binId": "books" },
-                { "id": "c-math", "label": "数学本", "icon": "notebook", "binId": "books" },
-                { "id": "c-pencil", "label": "铅笔", "icon": "pencil", "binId": "tools" },
-                { "id": "c-eraser", "label": "橡皮", "icon": "eraser", "binId": "tools" }
+                {
+                  "id": "c-story",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "books"
+                },
+                {
+                  "id": "c-math",
+                  "label": "数学本",
+                  "icon": "notebook",
+                  "binId": "books"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil",
+                  "binId": "tools"
+                },
+                {
+                  "id": "c-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser",
+                  "binId": "tools"
+                }
               ],
               "feedbackCorrect": "你按用途分开了：书归书，文具归文具。",
               "feedbackRetry": "摸一摸看：它是用来读的，还是用来写的。"
@@ -96,14 +172,42 @@
               "kind": "classify",
               "prompt": "这次不看名字，只看它是什么。书本放这边，文具放那边。",
               "bins": [
-                { "id": "books", "label": "书本", "icon": "book" },
-                { "id": "tools", "label": "文具", "icon": "pencil" }
+                {
+                  "id": "books",
+                  "label": "书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "tools",
+                  "label": "文具",
+                  "icon": "pencil"
+                }
               ],
               "cards": [
-                { "id": "c-story", "label": "故事书", "icon": "book", "binId": "books" },
-                { "id": "c-math", "label": "数学本", "icon": "notebook", "binId": "books" },
-                { "id": "c-pencil", "label": "铅笔", "icon": "pencil", "binId": "tools" },
-                { "id": "c-eraser", "label": "橡皮", "icon": "eraser", "binId": "tools" }
+                {
+                  "id": "c-story",
+                  "label": "故事书",
+                  "icon": "book",
+                  "binId": "books"
+                },
+                {
+                  "id": "c-math",
+                  "label": "数学本",
+                  "icon": "notebook",
+                  "binId": "books"
+                },
+                {
+                  "id": "c-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil",
+                  "binId": "tools"
+                },
+                {
+                  "id": "c-eraser",
+                  "label": "橡皮",
+                  "icon": "eraser",
+                  "binId": "tools"
+                }
               ],
               "feedbackCorrect": "没看名字也分对了，你是看它长什么样。",
               "feedbackRetry": "再看看形状：能翻页的放书本这边。"
@@ -120,8 +224,18 @@
       "order": 3,
       "intro": "小勇士，早上出门要做三件事，排排看。",
       "estimatedSeconds": 100,
-      "tags": { "primary": "listening", "secondary": ["focus"] },
-      "reward": { "type": "sticker", "id": "st-demo-order", "name": "顺序卡", "icon": "shoe" },
+      "tags": {
+        "primary": "listening",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "reward": {
+        "type": "sticker",
+        "id": "st-demo-order",
+        "name": "顺序卡",
+        "icon": "shoe"
+      },
       "levels": [
         {
           "level": 1,
@@ -131,11 +245,27 @@
               "kind": "order",
               "prompt": "先穿鞋，再背书包，最后出门。排一排。",
               "cards": [
-                { "id": "o-shoe", "label": "穿鞋", "icon": "shoe" },
-                { "id": "o-bag", "label": "背书包", "icon": "bag" },
-                { "id": "o-door", "label": "出门", "icon": "door" }
+                {
+                  "id": "o-shoe",
+                  "label": "穿鞋",
+                  "icon": "shoe"
+                },
+                {
+                  "id": "o-bag",
+                  "label": "背书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "o-door",
+                  "label": "出门",
+                  "icon": "door"
+                }
               ],
-              "correctOrder": ["o-shoe", "o-bag", "o-door"],
+              "correctOrder": [
+                "o-shoe",
+                "o-bag",
+                "o-door"
+              ],
               "feedbackCorrect": "顺序对了：先穿鞋，再背书包，最后出门。",
               "feedbackRetry": "想一想，脚上还没穿好，能先出门吗？"
             }
@@ -149,11 +279,27 @@
               "kind": "order",
               "prompt": "按早上的先后排一排。",
               "cards": [
-                { "id": "o-shoe", "label": "穿鞋", "icon": "shoe" },
-                { "id": "o-bag", "label": "背书包", "icon": "bag" },
-                { "id": "o-door", "label": "出门", "icon": "door" }
+                {
+                  "id": "o-shoe",
+                  "label": "穿鞋",
+                  "icon": "shoe"
+                },
+                {
+                  "id": "o-bag",
+                  "label": "背书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "o-door",
+                  "label": "出门",
+                  "icon": "door"
+                }
               ],
-              "correctOrder": ["o-shoe", "o-bag", "o-door"],
+              "correctOrder": [
+                "o-shoe",
+                "o-bag",
+                "o-door"
+              ],
               "feedbackCorrect": "你自己想出了先做什么、后做什么。",
               "feedbackRetry": "从最早要做的那件事开始想。"
             }
@@ -169,8 +315,18 @@
       "order": 4,
       "intro": "小勇士，把东西和它的用处配成一对。",
       "estimatedSeconds": 110,
-      "tags": { "primary": "language", "secondary": ["focus"] },
-      "reward": { "type": "sticker", "id": "st-demo-pair", "name": "配对星", "icon": "star" },
+      "tags": {
+        "primary": "language",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "reward": {
+        "type": "sticker",
+        "id": "st-demo-pair",
+        "name": "配对星",
+        "icon": "star"
+      },
       "levels": [
         {
           "level": 1,
@@ -180,19 +336,52 @@
               "kind": "pair",
               "prompt": "把东西和它的用处配成一对。",
               "left": [
-                { "id": "p-bag", "label": "书包", "icon": "bag" },
-                { "id": "p-bottle", "label": "水壶", "icon": "bottle" },
-                { "id": "p-pencil", "label": "铅笔", "icon": "pencil" }
+                {
+                  "id": "p-bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "p-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "p-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                }
               ],
               "right": [
-                { "id": "r-read", "label": "装书本", "icon": "book" },
-                { "id": "r-drink", "label": "喝水", "icon": "cup" },
-                { "id": "r-write", "label": "写字", "icon": "notebook" }
+                {
+                  "id": "r-read",
+                  "label": "装书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "r-drink",
+                  "label": "喝水",
+                  "icon": "cup"
+                },
+                {
+                  "id": "r-write",
+                  "label": "写字",
+                  "icon": "notebook"
+                }
               ],
               "pairs": [
-                { "leftId": "p-bag", "rightId": "r-read" },
-                { "leftId": "p-bottle", "rightId": "r-drink" },
-                { "leftId": "p-pencil", "rightId": "r-write" }
+                {
+                  "leftId": "p-bag",
+                  "rightId": "r-read"
+                },
+                {
+                  "leftId": "p-bottle",
+                  "rightId": "r-drink"
+                },
+                {
+                  "leftId": "p-pencil",
+                  "rightId": "r-write"
+                }
               ],
               "feedbackCorrect": "你知道每样东西是做什么用的。",
               "feedbackRetry": "先想：这样东西拿在手里会怎么用。"
@@ -207,19 +396,52 @@
               "kind": "pair",
               "prompt": "哪样东西用来做什么？配一配。",
               "left": [
-                { "id": "p-bag", "label": "书包", "icon": "bag" },
-                { "id": "p-bottle", "label": "水壶", "icon": "bottle" },
-                { "id": "p-pencil", "label": "铅笔", "icon": "pencil" }
+                {
+                  "id": "p-bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "p-bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "p-pencil",
+                  "label": "铅笔",
+                  "icon": "pencil"
+                }
               ],
               "right": [
-                { "id": "r-read", "label": "装书本", "icon": "book" },
-                { "id": "r-drink", "label": "喝水", "icon": "cup" },
-                { "id": "r-write", "label": "写字", "icon": "notebook" }
+                {
+                  "id": "r-read",
+                  "label": "装书本",
+                  "icon": "book"
+                },
+                {
+                  "id": "r-drink",
+                  "label": "喝水",
+                  "icon": "cup"
+                },
+                {
+                  "id": "r-write",
+                  "label": "写字",
+                  "icon": "notebook"
+                }
               ],
               "pairs": [
-                { "leftId": "p-bag", "rightId": "r-read" },
-                { "leftId": "p-bottle", "rightId": "r-drink" },
-                { "leftId": "p-pencil", "rightId": "r-write" }
+                {
+                  "leftId": "p-bag",
+                  "rightId": "r-read"
+                },
+                {
+                  "leftId": "p-bottle",
+                  "rightId": "r-drink"
+                },
+                {
+                  "leftId": "p-pencil",
+                  "rightId": "r-write"
+                }
               ],
               "feedbackCorrect": "不用图提示，你也配对了。",
               "feedbackRetry": "想一想每样东西的形状和用法。"
@@ -228,5 +450,6 @@
         }
       ]
     }
-  ]
+  ],
+  "debug": true
 }

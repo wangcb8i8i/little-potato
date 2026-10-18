@@ -1041,3 +1041,16 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* 家长页：这阵子在练什么 */
+.unit-route__goal {
+  margin: 0;
+  font-size: var(--font-md);
+  font-weight: 700;
+}
+
+.unit-route__progress {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-sm);
+  color: var(--color-text-muted);
+}

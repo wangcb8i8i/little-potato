@@ -222,11 +222,17 @@ export type MicroTask = {
   debug?: boolean;
 };
 
-export type TaskPack = {
+export type Unit = {
   id: string;
   title: string;
   order: number;
+  /** 给孩子听的一句话 */
+  goalChild: string;
+  /** 给家长看的一句话 */
+  goalParent: string;
   tasks: MicroTask[];
+  /** 开发样板单元：不进儿童队列，也不参与课程推进 */
+  debug?: boolean;
 };
 
 export type TaskPhase =

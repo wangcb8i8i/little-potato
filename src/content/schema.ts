@@ -4,7 +4,7 @@ import type {
   Option,
   Reward,
   TaskLevel,
-  TaskPack,
+  Unit,
   TaskStep,
   VisualGroup,
 } from '@/types';
@@ -193,13 +193,18 @@ export function isMicroTask(value: unknown): value is MicroTask {
   return isReward(task.reward);
 }
 
-export function isTaskPack(value: unknown): value is TaskPack {
+export function isUnit(value: unknown): value is Unit {
   if (!value || typeof value !== 'object') return false;
-  const pack = value as Partial<TaskPack>;
+  const unit = value as Partial<Unit>;
   return (
-    typeof pack.id === 'string' &&
-    typeof pack.title === 'string' &&
-    typeof pack.order === 'number' &&
-    Array.isArray(pack.tasks)
+    typeof unit.id === 'string' &&
+    typeof unit.title === 'string' &&
+    typeof unit.order === 'number' &&
+    typeof unit.goalChild === 'string' &&
+    unit.goalChild.trim().length > 0 &&
+    typeof unit.goalParent === 'string' &&
+    unit.goalParent.trim().length > 0 &&
+    (unit.debug === undefined || typeof unit.debug === 'boolean') &&
+    Array.isArray(unit.tasks)
   );
 }

@@ -9,6 +9,7 @@ import {
 } from '@/storage/progress';
 import { speak, stopSpeaking } from '@/speech/tts';
 import { getAllTasks, representativeIcon } from '@/content/queue';
+import { units } from '@/content';
 import { chosenTask, planFor } from '@/engine/todayPlan';
 import { playSfx } from '@/sound/sfx';
 import { ParentSetup } from '@/pages/Onboarding/ParentSetup';
@@ -33,7 +34,7 @@ const rewardOwner = new Map<string, MicroTask>(
 function withTodayPlan(progress: Progress): Progress {
   const today = todayKey();
   if (progress.todayPlan?.date === today) return progress;
-  return { ...progress, todayPlan: planFor(progress, today, library) };
+  return { ...progress, todayPlan: planFor(progress, today, units) };
 }
 
 function collectedStickers(

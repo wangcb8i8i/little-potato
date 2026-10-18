@@ -8,6 +8,8 @@ import { isChoiceStep } from '@/types';
 import { validateTask } from '@/content/validate';
 import { addDays, createTaskState, recordResult } from '@/engine/mastery';
 import { planFor } from '@/engine/todayPlan';
+import { unitProgress } from '@/engine/units';
+import { units } from '@/content';
 import { todayKey } from '@/storage/progress';
 
 type Expect = {
@@ -89,9 +91,8 @@ const scenarios: Scenario[] = [
     label: '3 今天到期',
     build: (today, ids) =>
       sample({
-        ...migrated(ids.slice(1, 4)),
         [ids[0]]: state({ passes: [1], dueAt: today }),
-        ...graduated(ids.slice(4, 7), today),
+        ...graduated(ids.slice(3), today),
       }),
     expect: { mode: 'normal', familiar: '有', fresh: '有', choices: 3 },
   },
@@ -100,9 +101,8 @@ const scenarios: Scenario[] = [
     label: '4 已过期',
     build: (today, ids) =>
       sample({
-        ...migrated(ids.slice(1, 4)),
         [ids[0]]: state({ passes: [1], dueAt: addDays(today, -1) }),
-        ...graduated(ids.slice(4, 7), today),
+        ...graduated(ids.slice(3), today),
       }),
     expect: { mode: 'normal', familiar: '有', fresh: '有', choices: 3 },
   },
@@ -249,6 +249,7 @@ export function PlanInspector({ progress }: { progress: Progress }) {
   const library = getAllTasks();
   const ids = library.map((task) => task.id);
   const today = todayKey();
+  const route = unitProgress(units, progress);
 
   const scenario = scenarios.find((item) => item.key === active);
   let plan: TodayPlan | null = null;
@@ -256,9 +257,9 @@ export function PlanInspector({ progress }: { progress: Progress }) {
 
   if (scenario) {
     const built = scenario.build(today, ids, library);
-    plan = planFor(built, today, library);
+    plan = planFor(built, today, units);
     if (scenario.key === 'stable') {
-      const again = planFor({ ...built, todayPlan: plan }, today, library);
+      const again = planFor({ ...built, todayPlan: plan }, today, units);
       stable = JSON.stringify(again) === JSON.stringify(plan);
     }
   }
@@ -299,7 +300,8 @@ export function PlanInspector({ progress }: { progress: Progress }) {
       }}
     >
       <div style={{ fontWeight: 700, marginBottom: 8 }}>
-        开发自检 · 真实状态：计划 {progress.todayPlan ? '有' : '无'} · 已记录任务{' '}
+        开发自检 · 当前单元 {route ? `${route.unit.title} ${route.done}/${route.total}` : '全部毕业'} ·
+        真实状态：计划 {progress.todayPlan ? '有' : '无'} · 已记录任务{' '}
         {Object.keys(progress.tasks).length} 个 · 内容 error {libraryErrors} / warn{' '}
         {libraryWarns}
         {contentIssues.length > 0 ? '（控制台有详情）' : ''}

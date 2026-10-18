@@ -1,5 +1,5 @@
 import { isChoiceStep } from '@/types';
-import type { MicroTask, TaskStep } from '@/types';
+import type { MicroTask, TaskStep, Unit } from '@/types';
 
 export type IssueLevel = 'error' | 'warn';
 
@@ -180,4 +180,70 @@ export function validateTask(task: MicroTask): Issue[] {
 
 export function validateLibrary(tasks: MicroTask[]): Issue[] {
   return tasks.flatMap((task) => validateTask(task));
+}
+
+export function validateUnits(units: Unit[]): Issue[] {
+  const issues: Issue[] = [];
+  const unitOrders = new Set<number>();
+
+  for (const unit of units) {
+    if (unit.goalChild.trim().length === 0 || unit.goalParent.trim().length === 0) {
+      issues.push({
+        level: 'error',
+        rule: 'E9',
+        taskId: unit.id,
+        detail: '单元缺一句话目标（goalChild / goalParent）',
+      });
+    }
+
+    if (unitOrders.has(unit.order)) {
+      issues.push({
+        level: 'error',
+        rule: 'E10',
+        taskId: unit.id,
+        detail: `单元 order 重复（${unit.order}）`,
+      });
+    }
+    unitOrders.add(unit.order);
+
+    const taskOrders = new Set<number>();
+    for (const task of unit.tasks) {
+      if (taskOrders.has(task.order)) {
+        issues.push({
+          level: 'error',
+          rule: 'E10',
+          taskId: unit.id,
+          detail: `任务 order 重复（${task.order}）`,
+        });
+      }
+      taskOrders.add(task.order);
+    }
+
+    if (unit.tasks.length > 12) {
+      issues.push({
+        level: 'error',
+        rule: 'E11',
+        taskId: unit.id,
+        detail: `单元任务过多（${unit.tasks.length}）`,
+      });
+    }
+
+    if (unit.tasks.length === 0) {
+      issues.push({
+        level: 'warn',
+        rule: 'W3',
+        taskId: unit.id,
+        detail: '单元为空，待填充',
+      });
+    } else if (!unit.debug && unit.tasks.length < 10) {
+      issues.push({
+        level: 'warn',
+        rule: 'W2',
+        taskId: unit.id,
+        detail: `单元只有 ${unit.tasks.length} 件，待扩到 10`,
+      });
+    }
+  }
+
+  return issues;
 }

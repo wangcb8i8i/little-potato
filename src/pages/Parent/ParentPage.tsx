@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Progress, Settings } from '@/types';
 import { getEncouragement } from '@/engine/encouragement';
 import { getStats } from '@/engine/stats';
+import { unitProgress } from '@/engine/units';
+import { units } from '@/content';
 import { ParentDashboard } from './ParentDashboard';
 import { ParentGate } from './ParentGate';
 
@@ -21,11 +23,13 @@ export function ParentPage(props: Props) {
   }
 
   const stats = getStats(props.progress);
+  const route = unitProgress(units, props.progress);
 
   return (
     <ParentDashboard
       progress={props.progress}
       stats={stats}
+      route={route}
       encouragement={getEncouragement(stats)}
       onBack={props.onBack}
       onSettingsChange={props.onSettingsChange}

@@ -1,10 +1,10 @@
 import type { IconName, MicroTask, TaskStep } from '@/types';
 import { isChoiceStep } from '@/types';
-import { taskPacks } from './index';
+import { allUnits, units } from './index';
 
 export function getAllTasks(): MicroTask[] {
-  return taskPacks
-    .flatMap((pack) => pack.tasks)
+  return units
+    .flatMap((unit) => unit.tasks)
     .filter((task) => !task.debug);
 }
 
@@ -14,7 +14,7 @@ export function getTotalCount(): number {
 
 /** 开发样板用：包含 debug 任务 */
 export function findTaskById(taskId: string): MicroTask | undefined {
-  return taskPacks.flatMap((pack) => pack.tasks).find((task) => task.id === taskId);
+  return allUnits.flatMap((unit) => unit.tasks).find((task) => task.id === taskId);
 }
 
 const TAG_ICONS: Record<string, IconName> = {

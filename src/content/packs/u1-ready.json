@@ -1,0 +1,383 @@
+{
+  "id": "u1-ready",
+  "title": "准备出发",
+  "order": 1,
+  "goalChild": "听清先做什么、再做什么",
+  "goalParent": "听清 2–3 步指令，再按顺序做完",
+  "tasks": [
+    {
+      "id": "sr-listen-bag",
+      "packId": "u1-ready",
+      "title": "听指令：找书包",
+      "order": 1,
+      "intro": "小勇士，请听好：先拿书包，再拿水壶。",
+      "estimatedSeconds": 150,
+      "tags": {
+        "primary": "listening",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "sr-listen-bag-1-1",
+              "prompt": "先拿书包。书包在哪里？",
+              "options": [
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "apple",
+                  "label": "苹果",
+                  "icon": "apple"
+                }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "你找到了书包——它有背带，能装东西。",
+              "feedbackRetry": "再看看，书包上有背带。"
+            },
+            {
+              "id": "sr-listen-bag-1-2",
+              "prompt": "再拿水壶。水壶在哪里？",
+              "options": [
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "两样都拿了，顺序也对：书包在前，水壶在后。",
+              "feedbackRetry": "再看看，水壶是长长的。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "sr-listen-bag-2-1",
+              "prompt": "先拿什么？",
+              "options": [
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "apple",
+                  "label": "苹果",
+                  "icon": "apple"
+                }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "你记住了第一样：书包。",
+              "feedbackRetry": "先想一想，我刚才先说的是哪一件。"
+            },
+            {
+              "id": "sr-listen-bag-2-2",
+              "prompt": "再拿什么？",
+              "options": [
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "顺序记住了，第二样是水壶。",
+              "feedbackRetry": "再想一想，书包后面说的是哪一件。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "sr-listen-bag-3-1",
+              "prompt": "现在不能拿水壶，先拿书包。先拿什么？",
+              "options": [
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "apple",
+                  "label": "苹果",
+                  "icon": "apple"
+                }
+              ],
+              "correctOptionId": "bag",
+              "feedbackCorrect": "水壶这次不能拿，你拿的是书包。",
+              "feedbackRetry": "这次要拿的不是水壶，再想想。"
+            },
+            {
+              "id": "sr-listen-bag-3-2",
+              "prompt": "拿完书包，不要拿苹果。再拿什么？",
+              "options": [
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                },
+                {
+                  "id": "apple",
+                  "label": "苹果",
+                  "icon": "apple"
+                },
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                }
+              ],
+              "correctOptionId": "bottle",
+              "feedbackCorrect": "苹果留下了，你拿的是水壶。",
+              "feedbackRetry": "苹果这次不要拿，再想想。"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            {
+              "id": "sr-listen-bag-4-1",
+              "prompt": "出门前先戴帽子，再拿书包。第一件做什么？",
+              "options": [
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "bottle",
+                  "label": "水壶",
+                  "icon": "bottle"
+                }
+              ],
+              "correctOptionId": "hat",
+              "feedbackCorrect": "第一件是戴帽子，你记住了顺序。",
+              "feedbackRetry": "先想一想，出门前第一件做什么。"
+            },
+            {
+              "id": "sr-listen-bag-4-2",
+              "prompt": "戴帽子、拿书包、关上门。哪件是最后做的？",
+              "options": [
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "bag",
+                  "label": "书包",
+                  "icon": "bag"
+                },
+                {
+                  "id": "door",
+                  "label": "门",
+                  "icon": "door"
+                }
+              ],
+              "correctOptionId": "door",
+              "feedbackCorrect": "最后是关上门，三件事你都记住了。",
+              "feedbackRetry": "再数一遍，最后一件是什么。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "sticker-school",
+        "name": "准备上学贴纸",
+        "icon": "sticker"
+      }
+    },
+    {
+      "id": "sr-read-gate",
+      "packId": "u1-ready",
+      "title": "认一认：校门口的字",
+      "order": 2,
+      "intro": "小勇士，我们看看校门口的字。",
+      "estimatedSeconds": 150,
+      "tags": {
+        "primary": "language",
+        "secondary": [
+          "listening"
+        ]
+      },
+      "kind": "literacy",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "sr-read-gate-1-1",
+              "prompt": "听一听：小学。哪个是小学？",
+              "options": [
+                {
+                  "id": "primary",
+                  "label": "小学"
+                },
+                {
+                  "id": "park",
+                  "label": "公园"
+                },
+                {
+                  "id": "shop",
+                  "label": "商店"
+                }
+              ],
+              "correctOptionId": "primary",
+              "feedbackCorrect": "你认出了「小学」，这两个字在校门口最常见。",
+              "feedbackRetry": "再看看，两个字的是「小学」。"
+            },
+            {
+              "id": "sr-read-gate-1-2",
+              "prompt": "听一听：门口。哪个是门口？",
+              "options": [
+                {
+                  "id": "gate",
+                  "label": "门口"
+                },
+                {
+                  "id": "window",
+                  "label": "窗口"
+                },
+                {
+                  "id": "road",
+                  "label": "路口"
+                }
+              ],
+              "correctOptionId": "gate",
+              "feedbackCorrect": "「门口」找到了，它和「窗」「路」各有一个字不一样。",
+              "feedbackRetry": "看看哪个词的第二个字是「口」。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "sticker-read",
+        "name": "认字贴纸",
+        "icon": "sticker"
+      }
+    },
+    {
+      "id": "pb-pinyin-initial",
+      "packId": "u1-ready",
+      "title": "听一听：拼音首音",
+      "order": 3,
+      "intro": "小勇士，听一听开头的声音。",
+      "estimatedSeconds": 150,
+      "tags": {
+        "primary": "language",
+        "secondary": [
+          "listening"
+        ]
+      },
+      "kind": "literacy",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "pb-pinyin-initial-1-1",
+              "prompt": "听：玻。哪个字母是 b？",
+              "options": [
+                {
+                  "id": "b",
+                  "label": "b"
+                },
+                {
+                  "id": "p",
+                  "label": "p"
+                },
+                {
+                  "id": "d",
+                  "label": "d"
+                }
+              ],
+              "correctOptionId": "b",
+              "feedbackCorrect": "你听出了开头是 b。",
+              "feedbackRetry": "再听一遍开头的声音。"
+            },
+            {
+              "id": "pb-pinyin-initial-1-2",
+              "prompt": "听：诗。哪个是 sh？",
+              "options": [
+                {
+                  "id": "sh",
+                  "label": "sh"
+                },
+                {
+                  "id": "s",
+                  "label": "s"
+                },
+                {
+                  "id": "ch",
+                  "label": "ch"
+                }
+              ],
+              "correctOptionId": "sh",
+              "feedbackCorrect": "sh 有两个字母，你找对了。",
+              "feedbackRetry": "再听一遍，开头有几个音。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "sticker-sound",
+        "name": "听音贴纸",
+        "icon": "sticker"
+      }
+    }
+  ]
+}

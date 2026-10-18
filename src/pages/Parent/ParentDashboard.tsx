@@ -1,14 +1,17 @@
 import { Button } from '@/components/common/Button';
 import type { Progress, Settings, StatsSummary } from '@/types';
+import type { UnitProgress } from '@/engine/units';
 import { AbilityProgress } from './AbilityProgress';
 import { DataSection } from './DataSection';
 import { EncouragementCard } from './EncouragementCard';
 import { PrivacyNote } from './PrivacyNote';
+import { UnitRoute } from './UnitRoute';
 import { SettingsSection } from './SettingsSection';
 
 type Props = {
   progress: Progress;
   stats: StatsSummary;
+  route: UnitProgress | null;
   encouragement: string;
   onBack: () => void;
   onSettingsChange: (settings: Settings) => void;
@@ -19,6 +22,7 @@ type Props = {
 export function ParentDashboard({
   progress,
   stats,
+  route,
   encouragement,
   onBack,
   onSettingsChange,
@@ -48,6 +52,8 @@ export function ParentDashboard({
           <span className="summary-label">剩余任务</span>
         </div>
       </div>
+
+      {route && <UnitRoute route={route} />}
 
       <section className="parent-card">
         <h2 className="parent-card__title">能力准备</h2>
