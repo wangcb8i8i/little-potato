@@ -57,6 +57,11 @@ export default function App() {
     return initial;
   });
   const [demo] = useState(() => demoTask());
+  const [showInspector] = useState(
+    () =>
+      import.meta.env.DEV &&
+      new URLSearchParams(window.location.search).has('dev')
+  );
   const [view, setView] = useState<AppView>(() =>
     demo ? 'task' : loadProgress().onboarded ? 'home' : 'onboarding-parent'
   );
@@ -242,7 +247,9 @@ export default function App() {
         />
       )}
 
-      {import.meta.env.DEV && <PlanInspector progress={progress} />}
+      {import.meta.env.DEV && showInspector && (
+        <PlanInspector progress={progress} />
+      )}
     </div>
   );
 }
