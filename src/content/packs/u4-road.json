@@ -4,5 +4,1324 @@
   "order": 4,
   "goalChild": "知道先后，说得出心情",
   "goalParent": "知道一天的先后与规则，说得出自己的感受",
-  "tasks": []
+  "tasks": [
+    {
+      "id": "u4-01",
+      "packId": "u4-road",
+      "title": "看一看：上学路上有什么",
+      "order": 1,
+      "intro": "小勇士，上学路上会看到什么。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "language",
+        "secondary": [
+          "social"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-01-1-1",
+              "prompt": "上学路上能看到什么？",
+              "options": [
+                {
+                  "id": "bus",
+                  "label": "公交车",
+                  "icon": "bus"
+                },
+                {
+                  "id": "cookie",
+                  "label": "饼干",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "ball",
+                  "label": "球",
+                  "icon": "ball"
+                }
+              ],
+              "correctOptionId": "bus",
+              "feedbackCorrect": "路上能看到公交车，它是送人上学的。",
+              "feedbackRetry": "想一想：哪一样会在马路上跑。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-01-2-1",
+              "prompt": "下雨天，路上的人会撑什么？",
+              "options": [
+                {
+                  "id": "umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella"
+                },
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "ball",
+                  "label": "球",
+                  "icon": "ball"
+                }
+              ],
+              "correctOptionId": "umbrella",
+              "feedbackCorrect": "下雨天撑雨伞，就不会淋湿。",
+              "feedbackRetry": "想一想：哪一样能挡雨。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-01-3-1",
+              "prompt": "路边高高的、有叶子的是什么？",
+              "options": [
+                {
+                  "id": "tree",
+                  "label": "树",
+                  "icon": "tree"
+                },
+                {
+                  "id": "bus",
+                  "label": "公交车",
+                  "icon": "bus"
+                },
+                {
+                  "id": "cookie",
+                  "label": "饼干",
+                  "icon": "cookie"
+                }
+              ],
+              "correctOptionId": "tree",
+              "feedbackCorrect": "高高的、有叶子的是树。",
+              "feedbackRetry": "想一想：哪一样长在路边。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-road-see",
+        "name": "路上贴纸",
+        "icon": "bus"
+      }
+    },
+    {
+      "id": "u4-02",
+      "packId": "u4-road",
+      "title": "排一排：一天的顺序",
+      "order": 2,
+      "intro": "小勇士，把一天的事排一排。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "math",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-02-1-1",
+              "kind": "order",
+              "prompt": "早上起床，中午吃饭，晚上睡觉。排一排。",
+              "cards": [
+                {
+                  "id": "o-wake",
+                  "label": "起床",
+                  "icon": "sun"
+                },
+                {
+                  "id": "o-eat",
+                  "label": "吃饭",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "o-sleep",
+                  "label": "睡觉",
+                  "icon": "clock"
+                }
+              ],
+              "correctOrder": [
+                "o-wake",
+                "o-eat",
+                "o-sleep"
+              ],
+              "feedbackCorrect": "早上起床、中午吃饭、晚上睡觉。",
+              "feedbackRetry": "再听一遍，哪件事在早上。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-02-2-1",
+              "kind": "order",
+              "prompt": "按一天的先后排一排。",
+              "cards": [
+                {
+                  "id": "o-wake",
+                  "label": "起床",
+                  "icon": "sun"
+                },
+                {
+                  "id": "o-eat",
+                  "label": "吃饭",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "o-sleep",
+                  "label": "睡觉",
+                  "icon": "clock"
+                }
+              ],
+              "correctOrder": [
+                "o-wake",
+                "o-eat",
+                "o-sleep"
+              ],
+              "feedbackCorrect": "你自己排出了一天的顺序。",
+              "feedbackRetry": "从最早的那件事开始。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-02-3-1",
+              "kind": "order",
+              "prompt": "按时间从早到晚排一排。",
+              "cards": [
+                {
+                  "id": "o-wake",
+                  "label": "起床",
+                  "icon": "sun"
+                },
+                {
+                  "id": "o-eat",
+                  "label": "吃饭",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "o-sleep",
+                  "label": "睡觉",
+                  "icon": "clock"
+                }
+              ],
+              "correctOrder": [
+                "o-wake",
+                "o-eat",
+                "o-sleep"
+              ],
+              "feedbackCorrect": "早、中、晚，顺序排对了。",
+              "feedbackRetry": "先想早上做什么。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-day-order",
+        "name": "一天贴纸",
+        "icon": "clock"
+      }
+    },
+    {
+      "id": "u4-03",
+      "packId": "u4-road",
+      "title": "认一认：几点做什么",
+      "order": 3,
+      "intro": "小勇士，看看几点该做什么。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "math",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-03-1-1",
+              "prompt": "早上 7 点，该做什么？",
+              "options": [
+                {
+                  "id": "wake",
+                  "label": "起床",
+                  "icon": "sun"
+                },
+                {
+                  "id": "eat",
+                  "label": "吃饭",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "sleep",
+                  "label": "睡觉",
+                  "icon": "clock"
+                }
+              ],
+              "correctOptionId": "wake",
+              "feedbackCorrect": "早上 7 点起床，准备去上学。",
+              "feedbackRetry": "想一想：早上刚醒来会做什么。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-03-2-1",
+              "prompt": "中午 12 点，该做什么？",
+              "options": [
+                {
+                  "id": "eat",
+                  "label": "吃饭",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "wake",
+                  "label": "起床",
+                  "icon": "sun"
+                },
+                {
+                  "id": "sleep",
+                  "label": "睡觉",
+                  "icon": "clock"
+                }
+              ],
+              "correctOptionId": "eat",
+              "feedbackCorrect": "中午 12 点吃饭，肚子正好饿。",
+              "feedbackRetry": "想一想：中午大家会做什么。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-03-3-1",
+              "prompt": "晚上 9 点，该做什么？",
+              "options": [
+                {
+                  "id": "sleep",
+                  "label": "睡觉",
+                  "icon": "clock"
+                },
+                {
+                  "id": "eat",
+                  "label": "吃饭",
+                  "icon": "cookie"
+                },
+                {
+                  "id": "wake",
+                  "label": "起床",
+                  "icon": "sun"
+                }
+              ],
+              "correctOptionId": "sleep",
+              "feedbackCorrect": "晚上 9 点睡觉，第二天才有精神。",
+              "feedbackRetry": "想一想：天黑了会做什么。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-clock-action",
+        "name": "时间贴纸",
+        "icon": "clock"
+      }
+    },
+    {
+      "id": "u4-04",
+      "packId": "u4-road",
+      "title": "分一分：晴天用 / 雨天用",
+      "order": 4,
+      "intro": "小勇士，看看晴天和雨天各用什么。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "focus",
+        "secondary": [
+          "math"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-04-1-1",
+              "kind": "classify",
+              "prompt": "晴天用的放这边，雨天用的放那边。",
+              "bins": [
+                {
+                  "id": "b-sun",
+                  "label": "晴天用",
+                  "icon": "sun"
+                },
+                {
+                  "id": "b-rain",
+                  "label": "雨天用",
+                  "icon": "umbrella"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-hat",
+                  "label": "帽子",
+                  "icon": "hat",
+                  "binId": "b-sun"
+                },
+                {
+                  "id": "c-ball",
+                  "label": "球",
+                  "icon": "ball",
+                  "binId": "b-sun"
+                },
+                {
+                  "id": "c-umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella",
+                  "binId": "b-rain"
+                },
+                {
+                  "id": "c-shoe",
+                  "label": "雨鞋",
+                  "icon": "shoe",
+                  "binId": "b-rain"
+                }
+              ],
+              "feedbackCorrect": "晴天戴帽子、带球，雨天打伞、穿雨鞋。",
+              "feedbackRetry": "想一想：这样东西是挡雨的吗。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-04-2-1",
+              "kind": "classify",
+              "prompt": "按天气分一分。",
+              "bins": [
+                {
+                  "id": "b-sun",
+                  "label": "晴天用",
+                  "icon": "sun"
+                },
+                {
+                  "id": "b-rain",
+                  "label": "雨天用",
+                  "icon": "umbrella"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-hat",
+                  "label": "帽子",
+                  "icon": "hat",
+                  "binId": "b-sun"
+                },
+                {
+                  "id": "c-ball",
+                  "label": "球",
+                  "icon": "ball",
+                  "binId": "b-sun"
+                },
+                {
+                  "id": "c-umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella",
+                  "binId": "b-rain"
+                },
+                {
+                  "id": "c-shoe",
+                  "label": "雨鞋",
+                  "icon": "shoe",
+                  "binId": "b-rain"
+                }
+              ],
+              "feedbackCorrect": "天气不同，带的东西也不同。",
+              "feedbackRetry": "先看天气，再看东西。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-04-3-1",
+              "kind": "classify",
+              "prompt": "先看天气，再分。",
+              "bins": [
+                {
+                  "id": "b-sun",
+                  "label": "晴天用",
+                  "icon": "sun"
+                },
+                {
+                  "id": "b-rain",
+                  "label": "雨天用",
+                  "icon": "umbrella"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-hat",
+                  "label": "帽子",
+                  "icon": "hat",
+                  "binId": "b-sun"
+                },
+                {
+                  "id": "c-ball",
+                  "label": "球",
+                  "icon": "ball",
+                  "binId": "b-sun"
+                },
+                {
+                  "id": "c-umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella",
+                  "binId": "b-rain"
+                },
+                {
+                  "id": "c-shoe",
+                  "label": "雨鞋",
+                  "icon": "shoe",
+                  "binId": "b-rain"
+                }
+              ],
+              "feedbackCorrect": "晴天的一堆、雨天的一堆，都对了。",
+              "feedbackRetry": "想一想：哪样能挡雨。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-weather",
+        "name": "天气贴纸",
+        "icon": "sun"
+      }
+    },
+    {
+      "id": "u4-05",
+      "packId": "u4-road",
+      "title": "配一配：表情和心情",
+      "order": 5,
+      "intro": "小勇士，看看心情和遇到的事。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "social",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-05-1-1",
+              "kind": "pair",
+              "prompt": "开心配过生日，难过配下雨天，生气配球被抢走。",
+              "left": [
+                {
+                  "id": "l-happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "l-sad",
+                  "label": "难过",
+                  "icon": "face-sad"
+                },
+                {
+                  "id": "l-angry",
+                  "label": "生气",
+                  "icon": "face-angry"
+                }
+              ],
+              "right": [
+                {
+                  "id": "r-birthday",
+                  "label": "过生日",
+                  "icon": "balloon"
+                },
+                {
+                  "id": "r-rain",
+                  "label": "下雨天",
+                  "icon": "cloud"
+                },
+                {
+                  "id": "r-snatch",
+                  "label": "球被抢走",
+                  "icon": "ball"
+                }
+              ],
+              "pairs": [
+                {
+                  "leftId": "l-happy",
+                  "rightId": "r-birthday"
+                },
+                {
+                  "leftId": "l-sad",
+                  "rightId": "r-rain"
+                },
+                {
+                  "leftId": "l-angry",
+                  "rightId": "r-snatch"
+                }
+              ],
+              "feedbackCorrect": "过生日会开心，下雨不能出去玩会难过，球被抢走会生气。",
+              "feedbackRetry": "想一想：遇到这件事，心里是什么感觉。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-05-2-1",
+              "kind": "pair",
+              "prompt": "把心情和遇到的事配成一对。",
+              "left": [
+                {
+                  "id": "l-happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "l-sad",
+                  "label": "难过",
+                  "icon": "face-sad"
+                },
+                {
+                  "id": "l-angry",
+                  "label": "生气",
+                  "icon": "face-angry"
+                }
+              ],
+              "right": [
+                {
+                  "id": "r-birthday",
+                  "label": "过生日",
+                  "icon": "balloon"
+                },
+                {
+                  "id": "r-rain",
+                  "label": "下雨天",
+                  "icon": "cloud"
+                },
+                {
+                  "id": "r-snatch",
+                  "label": "球被抢走",
+                  "icon": "ball"
+                }
+              ],
+              "pairs": [
+                {
+                  "leftId": "l-happy",
+                  "rightId": "r-birthday"
+                },
+                {
+                  "leftId": "l-sad",
+                  "rightId": "r-rain"
+                },
+                {
+                  "leftId": "l-angry",
+                  "rightId": "r-snatch"
+                }
+              ],
+              "feedbackCorrect": "三种心情都配对了。",
+              "feedbackRetry": "先想事情，再想心情。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-05-3-1",
+              "kind": "pair",
+              "prompt": "先想他遇到了什么，再配心情。",
+              "left": [
+                {
+                  "id": "l-happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "l-sad",
+                  "label": "难过",
+                  "icon": "face-sad"
+                },
+                {
+                  "id": "l-angry",
+                  "label": "生气",
+                  "icon": "face-angry"
+                }
+              ],
+              "right": [
+                {
+                  "id": "r-birthday",
+                  "label": "过生日",
+                  "icon": "balloon"
+                },
+                {
+                  "id": "r-rain",
+                  "label": "下雨天",
+                  "icon": "cloud"
+                },
+                {
+                  "id": "r-snatch",
+                  "label": "球被抢走",
+                  "icon": "ball"
+                }
+              ],
+              "pairs": [
+                {
+                  "leftId": "l-happy",
+                  "rightId": "r-birthday"
+                },
+                {
+                  "leftId": "l-sad",
+                  "rightId": "r-rain"
+                },
+                {
+                  "leftId": "l-angry",
+                  "rightId": "r-snatch"
+                }
+              ],
+              "feedbackCorrect": "不用提示，你也读懂了心情。",
+              "feedbackRetry": "把表情和事情连起来想。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-feelings",
+        "name": "心情贴纸",
+        "icon": "face-happy"
+      }
+    },
+    {
+      "id": "u4-06",
+      "packId": "u4-road",
+      "title": "说一说：他怎么了",
+      "order": 6,
+      "intro": "小勇士，看看他是什么心情。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "social",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-06-1-1",
+              "prompt": "他笑了，可能是什么心情？",
+              "options": [
+                {
+                  "id": "happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "sad",
+                  "label": "难过",
+                  "icon": "face-sad"
+                },
+                {
+                  "id": "angry",
+                  "label": "生气",
+                  "icon": "face-angry"
+                }
+              ],
+              "correctOptionId": "happy",
+              "feedbackCorrect": "笑了多半是开心，你读懂了表情。",
+              "feedbackRetry": "看看他的嘴巴是往上还是往下。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-06-2-1",
+              "prompt": "他低着头，眼泪要掉下来。可能是什么心情？",
+              "options": [
+                {
+                  "id": "sad",
+                  "label": "难过",
+                  "icon": "face-sad"
+                },
+                {
+                  "id": "happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "angry",
+                  "label": "生气",
+                  "icon": "face-angry"
+                }
+              ],
+              "correctOptionId": "sad",
+              "feedbackCorrect": "低着头、掉眼泪，多半是难过。",
+              "feedbackRetry": "想一想：这时候他心里舒服吗。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-emotion",
+        "name": "心情贴纸",
+        "icon": "face-sad"
+      }
+    },
+    {
+      "id": "u4-07",
+      "packId": "u4-road",
+      "title": "听指令：上学路上",
+      "order": 7,
+      "intro": "小勇士，听清楚要用哪一样。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "listening",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-07-1-1",
+              "prompt": "听：坐这个去学校。",
+              "options": [
+                {
+                  "id": "bus",
+                  "label": "公交车",
+                  "icon": "bus"
+                },
+                {
+                  "id": "tree",
+                  "label": "树",
+                  "icon": "tree"
+                },
+                {
+                  "id": "door",
+                  "label": "校门",
+                  "icon": "door"
+                }
+              ],
+              "correctOptionId": "bus",
+              "feedbackCorrect": "坐公交车去学校，你听清楚了。",
+              "feedbackRetry": "再听一遍：去学校坐哪个。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-07-2-1",
+              "prompt": "听：下雨了，出门要带这个。",
+              "options": [
+                {
+                  "id": "umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella"
+                },
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "ball",
+                  "label": "球",
+                  "icon": "ball"
+                }
+              ],
+              "correctOptionId": "umbrella",
+              "feedbackCorrect": "下雨带雨伞，不会被淋湿。",
+              "feedbackRetry": "想一想：哪一样能挡雨。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-07-3-1",
+              "prompt": "听：太阳很大，头上要戴这个。",
+              "options": [
+                {
+                  "id": "hat",
+                  "label": "帽子",
+                  "icon": "hat"
+                },
+                {
+                  "id": "umbrella",
+                  "label": "雨伞",
+                  "icon": "umbrella"
+                },
+                {
+                  "id": "cookie",
+                  "label": "饼干",
+                  "icon": "cookie"
+                }
+              ],
+              "correctOptionId": "hat",
+              "feedbackCorrect": "太阳大，戴帽子遮一遮。",
+              "feedbackRetry": "想一想：哪一样戴在头上。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-road-listen",
+        "name": "倾听贴纸",
+        "icon": "bus"
+      }
+    },
+    {
+      "id": "u4-08",
+      "packId": "u4-road",
+      "title": "数一数：书包里的东西",
+      "order": 8,
+      "intro": "小勇士，数数书包里一共有几样。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "math",
+        "secondary": [
+          "focus"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-08-1-1",
+              "prompt": "一共有几样？",
+              "options": [
+                {
+                  "id": "4",
+                  "label": "4"
+                },
+                {
+                  "id": "5",
+                  "label": "5"
+                },
+                {
+                  "id": "6",
+                  "label": "6"
+                }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "2 本书加 3 支笔，一共 5 样。",
+              "feedbackRetry": "把两部分合起来数。",
+              "visual": [
+                {
+                  "icon": "book",
+                  "count": 2
+                },
+                {
+                  "icon": "pencil",
+                  "count": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-08-2-1",
+              "prompt": "刚才一共有几样？",
+              "options": [
+                {
+                  "id": "4",
+                  "label": "4"
+                },
+                {
+                  "id": "5",
+                  "label": "5"
+                },
+                {
+                  "id": "6",
+                  "label": "6"
+                }
+              ],
+              "correctOptionId": "5",
+              "feedbackCorrect": "图消失后你还记得是 5 样。",
+              "feedbackRetry": "先在心里数一遍。",
+              "visual": [
+                {
+                  "icon": "apple",
+                  "count": 3
+                },
+                {
+                  "icon": "cookie",
+                  "count": 2
+                }
+              ],
+              "visualFlashSeconds": 3
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-08-3-1",
+              "prompt": "一共有几样？",
+              "options": [
+                {
+                  "id": "2",
+                  "label": "2"
+                },
+                {
+                  "id": "3",
+                  "label": "3"
+                },
+                {
+                  "id": "4",
+                  "label": "4"
+                }
+              ],
+              "correctOptionId": "3",
+              "feedbackCorrect": "书、笔、苹果，各一样，一共 3 样。",
+              "feedbackRetry": "一样一样数过去。",
+              "visual": [
+                {
+                  "icon": "book",
+                  "count": 1
+                },
+                {
+                  "icon": "pencil",
+                  "count": 1
+                },
+                {
+                  "icon": "apple",
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            {
+              "id": "u4-08-4-1",
+              "prompt": "包里原来有 4 样，又放进 2 样，一共几样？",
+              "options": [
+                {
+                  "id": "5",
+                  "label": "5"
+                },
+                {
+                  "id": "6",
+                  "label": "6"
+                },
+                {
+                  "id": "7",
+                  "label": "7"
+                }
+              ],
+              "correctOptionId": "6",
+              "feedbackCorrect": "4 样再加 2 样，一共 6 样。",
+              "feedbackRetry": "先记住 4 样，再多 2 样。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-count-bag",
+        "name": "数数贴纸",
+        "icon": "bag"
+      }
+    },
+    {
+      "id": "u4-09",
+      "packId": "u4-road",
+      "title": "分一分：开心的事 / 不开心的事",
+      "order": 9,
+      "intro": "小勇士，哪些事让人开心，哪些不让人开心。",
+      "estimatedSeconds": 110,
+      "tags": {
+        "primary": "social",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-09-1-1",
+              "kind": "classify",
+              "prompt": "开心的事放这边，不开心的事放那边。",
+              "bins": [
+                {
+                  "id": "b-happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "b-sad",
+                  "label": "不开心",
+                  "icon": "face-sad"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-birthday",
+                  "label": "过生日",
+                  "icon": "balloon",
+                  "binId": "b-happy"
+                },
+                {
+                  "id": "c-play",
+                  "label": "一起玩",
+                  "icon": "ball",
+                  "binId": "b-happy"
+                },
+                {
+                  "id": "c-rain",
+                  "label": "下雨不能出去玩",
+                  "icon": "cloud",
+                  "binId": "b-sad"
+                },
+                {
+                  "id": "c-snatch",
+                  "label": "玩具被抢走",
+                  "icon": "face-sad",
+                  "binId": "b-sad"
+                }
+              ],
+              "feedbackCorrect": "过生日和一起玩让人开心，下雨和被抢玩具让人不开心。",
+              "feedbackRetry": "想一想：遇到这件事，心里舒服吗。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-09-2-1",
+              "kind": "classify",
+              "prompt": "哪些事让人开心，哪些不让人开心？分一分。",
+              "bins": [
+                {
+                  "id": "b-happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "b-sad",
+                  "label": "不开心",
+                  "icon": "face-sad"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-birthday",
+                  "label": "过生日",
+                  "icon": "balloon",
+                  "binId": "b-happy"
+                },
+                {
+                  "id": "c-play",
+                  "label": "一起玩",
+                  "icon": "ball",
+                  "binId": "b-happy"
+                },
+                {
+                  "id": "c-rain",
+                  "label": "下雨不能出去玩",
+                  "icon": "cloud",
+                  "binId": "b-sad"
+                },
+                {
+                  "id": "c-snatch",
+                  "label": "玩具被抢走",
+                  "icon": "face-sad",
+                  "binId": "b-sad"
+                }
+              ],
+              "feedbackCorrect": "心情不同，事情也分开了。",
+              "feedbackRetry": "先想心情，再放卡片。"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "id": "u4-09-3-1",
+              "kind": "classify",
+              "prompt": "先想这件事让人开心还是不开心，再分。",
+              "bins": [
+                {
+                  "id": "b-happy",
+                  "label": "开心",
+                  "icon": "face-happy"
+                },
+                {
+                  "id": "b-sad",
+                  "label": "不开心",
+                  "icon": "face-sad"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c-birthday",
+                  "label": "过生日",
+                  "icon": "balloon",
+                  "binId": "b-happy"
+                },
+                {
+                  "id": "c-play",
+                  "label": "一起玩",
+                  "icon": "ball",
+                  "binId": "b-happy"
+                },
+                {
+                  "id": "c-rain",
+                  "label": "下雨不能出去玩",
+                  "icon": "cloud",
+                  "binId": "b-sad"
+                },
+                {
+                  "id": "c-snatch",
+                  "label": "玩具被抢走",
+                  "icon": "face-sad",
+                  "binId": "b-sad"
+                }
+              ],
+              "feedbackCorrect": "每一张都放对了，你能看出心情。",
+              "feedbackRetry": "遇到事情，先想想心里的感觉。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-happy-things",
+        "name": "心情贴纸",
+        "icon": "face-happy"
+      }
+    },
+    {
+      "id": "u4-10",
+      "packId": "u4-road",
+      "title": "说一说：遇到困难怎么办",
+      "order": 10,
+      "intro": "小勇士，遇到困难可以怎么说。",
+      "estimatedSeconds": 100,
+      "tags": {
+        "primary": "social",
+        "secondary": [
+          "language"
+        ]
+      },
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "id": "u4-10-1-1",
+              "prompt": "积木倒了，他可以说什么？",
+              "options": [
+                {
+                  "id": "again",
+                  "label": "我再试一次",
+                  "icon": "star"
+                },
+                {
+                  "id": "blame",
+                  "label": "都怪你",
+                  "icon": "face-angry"
+                },
+                {
+                  "id": "quit",
+                  "label": "我不玩了",
+                  "icon": "cloud"
+                }
+              ],
+              "correctOptionId": "again",
+              "feedbackCorrect": "说「我再试一次」，就有机会搭得更好。",
+              "feedbackRetry": "想一想：哪句话能让事情继续。"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "id": "u4-10-2-1",
+              "prompt": "他想玩别人的玩具，可以说什么？",
+              "options": [
+                {
+                  "id": "ask",
+                  "label": "我可以和你一起玩吗",
+                  "icon": "balloon"
+                },
+                {
+                  "id": "grab",
+                  "label": "快给我",
+                  "icon": "ball"
+                },
+                {
+                  "id": "threat",
+                  "label": "不给我就抢",
+                  "icon": "face-angry"
+                }
+              ],
+              "correctOptionId": "ask",
+              "feedbackCorrect": "先问一句「我可以和你一起玩吗」，别人更愿意答应。",
+              "feedbackRetry": "想一想：哪句话听起来有礼貌。"
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "type": "sticker",
+        "id": "st-try-again",
+        "name": "勇气贴纸",
+        "icon": "star"
+      }
+    }
+  ]
 }

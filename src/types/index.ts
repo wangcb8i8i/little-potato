@@ -112,7 +112,10 @@ export type IconName =
   | 'sun'
   | 'cloud'
   | 'tree'
-  | 'leaf';
+  | 'leaf'
+  | 'face-happy'
+  | 'face-sad'
+  | 'face-angry';
 
 export type Option = {
   id: string;

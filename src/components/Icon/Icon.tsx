@@ -414,6 +414,55 @@ const icons: Record<IconName, ReactNode> = {
       />
     </>
   ),
+  'face-happy': (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="9" cy="10" r="1.2" fill="var(--color-bg)" />
+      <circle cx="15" cy="10" r="1.2" fill="var(--color-bg)" />
+      <path
+        d="M8 14a4.5 4.5 0 0 0 8 0"
+        fill="none"
+        stroke="var(--color-bg)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  'face-sad': (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="9" cy="10" r="1.2" fill="var(--color-bg)" />
+      <circle cx="15" cy="10" r="1.2" fill="var(--color-bg)" />
+      <path
+        d="M8 16a4.5 4.5 0 0 1 8 0"
+        fill="none"
+        stroke="var(--color-bg)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  'face-angry': (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="9" cy="10.5" r="1.2" fill="var(--color-bg)" />
+      <circle cx="15" cy="10.5" r="1.2" fill="var(--color-bg)" />
+      <path
+        d="M6.8 7.6 10 9M17.2 7.6 14 9"
+        fill="none"
+        stroke="var(--color-bg)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9 16h6"
+        fill="none"
+        stroke="var(--color-bg)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 24 }: Props) {
