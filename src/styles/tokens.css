@@ -1,0 +1,59 @@
+:root {
+  --color-bg: #fff8ec;
+  --color-surface: #ffffff;
+  --color-primary: #ffb84d;
+  --color-primary-strong: #f59e0b;
+  --color-accent: #6dd3b0;
+  --color-text: #3d3226;
+  --color-text-muted: #8a7b68;
+  --color-border: #f0dfc4;
+
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  --font-xs: 0.875rem;
+  --font-sm: 1rem;
+  --font-md: 1.25rem;
+  --font-lg: 1.75rem;
+  --font-xl: 2.25rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --tap-min: 64px;
+  --shadow-soft: 0 12px 32px rgba(61, 50, 38, 0.12);
+
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+}
+
+[data-contrast='high'] {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-text: #1a1a1a;
+  --color-text-muted: #444444;
+  --color-border: #333333;
+}
+
+[data-font-size='large'] {
+  --font-xs: 1rem;
+  --font-sm: 1.125rem;
+  --font-md: 1.4rem;
+  --font-lg: 2rem;
+  --font-xl: 2.5rem;
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

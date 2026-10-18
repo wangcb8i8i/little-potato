@@ -1,0 +1,51 @@
+import type { Progress } from '@/types';
+
+const STORAGE_KEY = 'child-learning.progress.v1';
+
+function createDefault(): Progress {
+  return {
+    version: 1,
+    onboarded: false,
+    child: { name: '小勇士' },
+    settings: { muted: false, voiceUri: null, rate: 0.9 },
+    lastActiveDate: null,
+    completedTaskIds: [],
+  };
+}
+
+export function loadProgress(): Progress {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefault();
+
+    const parsed = JSON.parse(raw) as Partial<Progress>;
+    if (parsed.version !== 1) return createDefault();
+
+    const fallback = createDefault();
+    return {
+      ...fallback,
+      ...parsed,
+      child: { ...fallback.child, ...parsed.child },
+      settings: { ...fallback.settings, ...parsed.settings },
+      completedTaskIds: Array.isArray(parsed.completedTaskIds)
+        ? parsed.completedTaskIds
+        : [],
+    };
+  } catch {
+    return createDefault();
+  }
+}
+
+export function saveProgress(progress: Progress): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // 存储不可用时静默失败，页面仍可继续使用
+  }
+}
+
+export function resetProgress(): Progress {
+  const fresh = createDefault();
+  saveProgress(fresh);
+  return fresh;
+}
