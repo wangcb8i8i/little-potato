@@ -90,17 +90,47 @@ export function daysSince(date: string): number {
   return Math.max(0, Math.round((now.getTime() - then) / 86400000));
 }
 
-/** 本周（周一起）已完成的次数与目标：节奏按周算，不按天 */
-export function weekProgress(history: SessionRecord[]): { done: number; target: number } {
-  const today = new Date();
-  today.setHours(12, 0, 0, 0);
-  const sinceMonday = (today.getDay() + 6) % 7;
-  const monday = new Date(today);
-  monday.setDate(monday.getDate() - sinceMonday);
+/** 那一天所在周的周一 */
+function mondayOf(date: Date): Date {
+  const monday = new Date(date);
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return monday;
+}
+
+/**
+ * 节奏按周算，不按天：排期是每周 3 次，用隔天来的家庭不该被「连续天数」判成失败。
+ * streak 是「连着几周都够了」，本周还没够不归零——周中看它没有意义。
+ */
+export function weekProgress(history: SessionRecord[]): {
+  done: number;
+  target: number;
+  met: boolean;
+  streak: number;
+} {
+  const target = 3;
+  const monday = mondayOf(new Date());
   const from = todayKey(monday);
-  const to = todayKey(today);
+  const to = todayKey(new Date());
   const done = history.filter((h) => !h.partial && h.date >= from && h.date <= to).length;
-  return { done, target: 3 };
+
+  const perWeek = new Map<string, number>();
+  for (const h of history) {
+    if (h.partial) continue;
+    const [y, m, d] = h.date.split('-').map(Number);
+    const key = todayKey(mondayOf(new Date(y, m - 1, d)));
+    perWeek.set(key, (perWeek.get(key) ?? 0) + 1);
+  }
+
+  const cursor = mondayOf(new Date());
+  if ((perWeek.get(todayKey(cursor)) ?? 0) < target) cursor.setDate(cursor.getDate() - 7);
+  let streak = 0;
+  while ((perWeek.get(todayKey(cursor)) ?? 0) >= target) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+
+  return { done, target, met: done >= target, streak };
 }
 
 export function completeSession(

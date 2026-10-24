@@ -15,6 +15,7 @@ import {
   recordPartial,
   resetLearning,
   saveState,
+  weekProgress,
   type LearnState,
 } from '@/learn/state';
 import { sessionAt } from '@/learn/content';
@@ -85,6 +86,8 @@ export default function App() {
   function handleExit(stats: SessionStats) {
     // 答过至少 3 题才记一次「部分完成」，否则滑一下退出也算来过就太轻了
     if ((stats.answered ?? 0) >= 3) commit(recordPartial(state, lastSession, stats));
+    // 中途离开不算一次，得当场告诉孩子，否则他以为自己做完了
+    playOrSpeak('这次先到这里，明天接着来', { voiceUri: state.voiceUri, muted: state.muted, rate: 0.9 });
     setView('start');
   }
 
@@ -116,6 +119,9 @@ export default function App() {
         <DonePage
           sessionNo={lastSession}
           collected={lastStats.collected}
+          week={weekProgress(state.history)}
+          voiceUri={state.voiceUri}
+          muted={state.muted}
           onHome={() => setView('start')}
         />
       )}

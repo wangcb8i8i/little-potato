@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { buildSession } from '@/learn/quiz';
 import { groupById, sessionAt, stationById, TOTAL_SESSIONS } from '@/learn/content';
 import type { LearnState } from '@/learn/state';
-import { todayKey } from '@/learn/state';
-import { recentDays, streakOf } from '@/learn/streak';
+import { todayKey, weekProgress } from '@/learn/state';
+import { cnNumber } from '@/speech/numbers';
 import { ensureVoices, speechHasChinese } from '@/speech/tts';
 import { playOrSpeak } from '@/speech/clips';
 import { Bean } from '@/components/Bean';
@@ -54,8 +54,8 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
   const lastDone = [...state.history].filter((h) => !h.partial).pop();
   const [holding, setHolding] = useState(false);
 
-  const streak = streakOf(state.history);
-  const cells = recentDays(streak.days, 28);
+  const week = weekProgress(state.history);
+  const finished = state.history.filter((record) => !record.partial).length;
   const doneToday = state.history.some((h) => h.date === todayKey() && !h.partial);
 
   const [voiceState, setVoiceState] = useState<'loading' | 'ready' | 'none'>('loading');
@@ -74,8 +74,17 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
   function beanLine(): string {
     if (doneToday) return '今天做过啦，明天再来';
     if (n === 1) return '我叫小豆，我们一起做三件事';
-    if (streak.current >= 3) return '我们已经连着来了好几天，今天再来一次吧';
+    if (week.met) return '这周已经够了，想再来一次也很好';
+    if (week.done > 0) return `这周还差${cnNumber(week.target - week.done)}次，我们一起做`;
     return '今天也一起做三件事吧';
+  }
+
+  /** 周目标达成前不给“失败”的说法，只说还差几次 */
+  function weekLine(): string {
+    if (week.met && week.streak >= 2) return `这周够了 · 连着 ${week.streak} 周都够了`;
+    if (week.met) return '这周够了';
+    if (week.done === 0) return '这周还没开始 · 做一次就算数';
+    return `这周 ${week.done}/${week.target} · 再来 ${week.target - week.done} 次就够`;
   }
 
   return (
@@ -120,18 +129,16 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
         <PlayGlyph size={72} />
       </button>
 
-      <section className="home__growth" aria-label="来过的时间">
-        <div className="home__grid">
-          {cells.map((cell) => (
+      <section className="home__week" aria-label="这周的次数">
+        <div className="week-bar">
+          {Array.from({ length: week.target }).map((_, i) => (
             <i
-              key={cell.key}
-              className={cell.done ? 'is-done' : cell.isToday ? 'is-today' : ''}
+              key={i}
+              className={i < week.done ? 'is-done' : i === week.done ? 'is-next' : ''}
             />
           ))}
         </div>
-        <p className="home__stats">
-          连续 {streak.current} 天 · 最长 {streak.longest} 天 · 完成 {streak.totalSessions} 次
-        </p>
+        <p className="home__stats">{weekLine()}</p>
       </section>
 
       {lastDone && (
@@ -141,7 +148,8 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
         下次：{lineFor(n)}
       </p>
       <p className="home__small">
-        第 {n} 次 · 第 {row.week} 周{state.sessionNo > TOTAL_SESSIONS ? ' · 已进入复习' : ''}
+        第 {n} 次 · 第 {row.week} 周 · 共完成 {finished} 次
+        {state.sessionNo > TOTAL_SESSIONS ? ' · 已进入复习' : ''}
       </p>
 
       <footer className="home__foot">
