@@ -54,6 +54,13 @@ export const content: ContentData = {
 
 export const charByChar = new Map<string, CharEntry>(content.chars.map((c) => [c.ch, c]));
 export const groupById = new Map<string, Group>(content.groups.map((g) => [g.id, g]));
+
+/** 排期里真正会上的新字：进度的分母用它，不是内容库里的字总数 */
+export const PLANNED_CHARS = new Set(
+  content.schedule.flatMap((row) => row.newGroups).flatMap((id) => groupById.get(id)?.chars ?? []),
+).size;
+/** 拼音站总数（进度分母） */
+export const PLANNED_STATIONS = content.stations.length;
 export const stationById = new Map<string, Station>(content.stations.map((s) => [s.id, s]));
 export const sessionAt = (n: number): SessionRow =>
   content.schedule[Math.min(Math.max(n, 1), content.schedule.length) - 1];

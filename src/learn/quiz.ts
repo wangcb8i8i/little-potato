@@ -284,7 +284,46 @@ function pinyinQuestions(n: number, rng: () => number): Question[] {
   return out;
 }
 
-function charQuestions(n: number, rng: () => number): Question[] {
+/** 一个字的题：有图且抽中就先看图选义，否则听音认字 */
+function charQuestionFor(ch: string, n: number, rng: () => number, id: string): Question | null {
+  const entry = charByChar.get(ch);
+  if (!entry) return null;
+  const hasIcon = Boolean(charIcons[ch]);
+  const wantIcon = hasIcon && hash(`${n}:${ch}`) > 0.34;
+
+  if (wantIcon) {
+    const opts = charOptions(entry, true, rng);
+    if (opts.length === 4) {
+      const ordered = shuffle(opts, rng);
+      return {
+        kind: 'char-icon',
+        id,
+        block: 'char',
+        char: ch,
+        options: ordered.map((c) => ({ ch: c, paths: charIcons[c] })),
+        answer: ordered.indexOf(ch),
+      };
+    }
+  }
+
+  const opts = charOptions(entry, false, rng);
+  if (opts.length !== 4) return null;
+  const ordered = shuffle(opts, rng);
+  return {
+    kind: 'char-sound',
+    id,
+    block: 'char',
+    char: ch,
+    speak: entry.speak,
+    options: ordered,
+    answer: ordered.indexOf(ch),
+  };
+}
+
+/** 一次课最多让几个错字抢复习位：多了就变成错题集中营，五岁的孩子会怕 */
+const MISSED_PER_SESSION = 2;
+
+function charQuestions(n: number, rng: () => number, missed: string[]): Question[] {
   const row = sessionAt(n);
   const used = new Set<string>([...row.newGroups, ...row.reviews]);
   const groupIds = [...row.newGroups, ...row.reviews];
@@ -303,6 +342,8 @@ function charQuestions(n: number, rng: () => number): Question[] {
   }
 
   const out: Question[] = [];
+  /** 复习字在 out 里的位置：错字只能占这些位 */
+  const reviewSlots: number[] = [];
 
   // 先看一遍：新字第一次露面不进考题，只看形、听音，不判分
   for (const gid of row.newGroups) {
@@ -325,49 +366,41 @@ function charQuestions(n: number, rng: () => number): Question[] {
   for (const gid of groupIds) {
     const group = content.groups.find((g) => g.id === gid);
     if (!group) continue;
+    const isReview = !row.newGroups.includes(gid);
     for (const ch of group.chars) {
-      const entry = charByChar.get(ch);
-      if (!entry) continue;
-      const hasIcon = Boolean(charIcons[ch]);
-      const wantIcon = hasIcon && hash(`${n}:${ch}`) > 0.34;
-
-      if (wantIcon) {
-        const opts = charOptions(entry, true, rng);
-        if (opts.length === 4) {
-          const ordered = shuffle(opts, rng);
-          out.push({
-            kind: 'char-icon',
-            id: `n${n}-ci-${ch}`,
-            block: 'char',
-            char: ch,
-            options: ordered.map((c) => ({ ch: c, paths: charIcons[c] })),
-            answer: ordered.indexOf(ch),
-          });
-          continue;
-        }
-      }
-
-      const opts = charOptions(entry, false, rng);
-      if (opts.length !== 4) continue;
-      const ordered = shuffle(opts, rng);
-      out.push({
-        kind: 'char-sound',
-        id: `n${n}-cs-${ch}`,
-        block: 'char',
-        char: ch,
-        speak: entry.speak,
-        options: ordered,
-        answer: ordered.indexOf(ch),
-      });
+      const question = charQuestionFor(ch, n, rng, `n${n}-${isReview ? 'rv' : 'nw'}-${ch}`);
+      if (!question) continue;
+      if (isReview) reviewSlots.push(out.length);
+      out.push(question);
     }
+  }
+
+  // 错字挤进复习位：只换复习字，不碰当天的新字，也不多出题
+  const asked = new Set(
+    out.flatMap((q) => (q.kind === 'char-sound' || q.kind === 'char-icon' ? [q.char] : [])),
+  );
+  const todayNew = new Set(
+    row.newGroups.flatMap((id) => content.groups.find((g) => g.id === id)?.chars ?? []),
+  );
+  let taken = 0;
+  for (const ch of missed) {
+    if (taken >= MISSED_PER_SESSION) break;
+    if (asked.has(ch) || todayNew.has(ch)) continue;
+    const slot = reviewSlots.pop();
+    if (slot === undefined) break;
+    const question = charQuestionFor(ch, n, rng, `n${n}-miss-${ch}`);
+    if (!question) continue;
+    out[slot] = question;
+    asked.add(ch);
+    taken += 1;
   }
 
   return out;
 }
 
-export function buildSession(n: number): Question[] {
+export function buildSession(n: number, missed: string[] = []): Question[] {
   const rng = rngFor(n);
-  return [...mathQuestions(n, rng), ...pinyinQuestions(n, rng), ...charQuestions(n, rng)];
+  return [...mathQuestions(n, rng), ...pinyinQuestions(n, rng), ...charQuestions(n, rng, missed)];
 }
 
 export const BLOCK_LABEL: Record<string, string> = {

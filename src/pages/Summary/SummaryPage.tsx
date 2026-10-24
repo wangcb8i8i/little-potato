@@ -2,8 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ensureVoices, getVoiceOptions, resetSpeechEngine, speechReport } from '@/speech/tts';
 import { hasClip, playSequence } from '@/speech/clips';
 import { speak } from '@/speech/tts';
-import { learnedUpTo, daysSince, missedChars, summary, todayKey, type LearnState } from '@/learn/state';
-import { TOTAL_SESSIONS, groupById, sessionAt, stationById } from '@/learn/content';
+import { daysSince, learnedUpTo, missedChars, summary, todayKey, type LearnState } from '@/learn/state';
+import {
+  PLANNED_CHARS,
+  PLANNED_STATIONS,
+  groupById,
+  sessionAt,
+  stationById,
+} from '@/learn/content';
 import { CHECK_NODES, type CheckNodeId } from '@/learn/checks';
 
 type Props = {
@@ -43,6 +49,8 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
   const speech = speechReport();
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  /** 节点 0 的摸底是内容量的唯一取数依据，没做过就先把这张卡放在最上面 */
+  const hasBaseline = state.checks.some((check) => check.node === 0);
 
   function exportJson() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -67,6 +75,8 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
     reader.readAsText(file);
   }
 
+  const leftChars = Math.max(0, PLANNED_CHARS - info.charCount);
+
   return (
     <div className="summary">
       <header className="summary__head">
@@ -76,36 +86,58 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
         <h1 className="summary__title">家长</h1>
       </header>
 
-      <section className="summary__stats">
+      {!hasBaseline && (
+        <section className="summary__card summary__start">
+          <h2>第一次用：先做一次摸底</h2>
+          <p className="summary__line">
+            约 5 分钟，家长念题、孩子口答、家长点过或再练。摸底结果决定后面 {info.leftSessions}{' '}
+            次课的内容量。
+          </p>
+          <button type="button" className="summary__primary" onClick={() => onStartCheck(0)}>
+            开始摸底
+          </button>
+        </section>
+      )}
+
+      <section className="summary__stats">        <div>
+          <span>
+            {info.charCount}
+            <em>/{PLANNED_CHARS}</em>
+          </span>
+          <small>已上学过的字</small>
+        </div>
         <div>
           <span>
-            {info.doneSessions}/{info.visits}
+            {info.stationCount}
+            <em>/{PLANNED_STATIONS}</em>
           </span>
-          <small>完成 / 来过</small>
-        </div>
-        <div>
-          <span>{info.charCount}</span>
-          <small>已上新的字</small>
-        </div>
-        <div>
-          <span>{info.stationCount}</span>
           <small>拼音站</small>
         </div>
         <div>
-          <span>{info.totalMinutes}</span>
-          <small>累计分钟</small>
+          <span>
+            {info.week.done}
+            <em>次</em>
+          </span>
+          <small>
+            这周 · 目标 {info.week.target} 次
+            {info.week.met ? '（已达标）' : ''}
+          </small>
         </div>
       </section>
 
       <p className="summary__line">
-        下一次：第 {state.sessionNo} 次（共 {TOTAL_SESSIONS} 次）· 口算阶段 {info.nextNode}
+        还剩 {info.leftSessions} 次（约 {Math.ceil(info.leftSessions / 3)} 周）· 还有 {leftChars} 字没上 ·
+        口算在「{info.nextNode}」
       </p>
       <p className="summary__line summary__preview">
         {(() => {
           const row = sessionAt(state.sessionNo);
           const py =
             row.py.kind === 'station'
-              ? [row.py.newStation && `新 ${stationById.get(row.py.newStation)?.title ?? ''}`, row.py.reviewStation && `回顾 ${row.py.reviewStation}`]
+              ? [
+                  row.py.newStation && `新 ${stationById.get(row.py.newStation)?.title ?? ''}`,
+                  row.py.reviewStation && `回顾 ${stationById.get(row.py.reviewStation)?.title ?? ''}`,
+                ]
                   .filter(Boolean)
                   .join(' · ')
               : row.py.tier === 'two'
@@ -116,19 +148,21 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
           const chars = [...row.newGroups, ...row.reviews]
             .map((id) => groupById.get(id)?.chars.join('') ?? '')
             .join(' ');
-          return `拼音：${py || '—'}　识字：${chars || '—'}`;
+          return `下一次 拼音：${py || '—'}　识字：${chars || '—'}`;
         })()}
       </p>
 
       <section className="summary__card">
-        <h2>要多念的字</h2>
+        <h2>要多念的字{missed.length > 0 && <em className="summary__count">{missed.length}</em>}</h2>
         {missed.length === 0 ? (
-          <p className="summary__note">还没有答错的字。</p>
+          <p className="summary__note">还没有答错的字。答错的字会自动挤进下一次的识字题里。</p>
         ) : (
           <>
-            <p className="summary__line">{missed.length} 个字答错过，开始前陪他念一遍：</p>
+            <p className="summary__line">
+              答错了 {missed.length} 个字，每次课最多挑 2 个挤进复习位。下面这些陪他念一遍：
+            </p>
             <ul className="summary__missed-list">
-              {missed.slice(0, 6).map((item) => (
+              {missed.slice(0, 12).map((item) => (
                 <li key={item.ch}>
                   <b>{item.ch}</b>
                   <small>
@@ -137,6 +171,9 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
                 </li>
               ))}
             </ul>
+            {missed.length > 12 && (
+              <p className="summary__note">还有 {missed.length - 12} 个，按错次排在后面。</p>
+            )}
           </>
         )}
       </section>
@@ -146,8 +183,13 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
         <ul className="summary__nodes">
           {CHECK_NODES.map((node) => {
             const record = state.checks.find((check) => check.node === node.id);
+            const locked = node.at > learned;
+            const armed = earlyNode === node.id;
             return (
-              <li key={node.id} className={record ? 'is-past' : ''}>
+              <li
+                key={node.id}
+                className={[record ? 'is-past' : '', locked ? 'is-locked' : ''].filter(Boolean).join(' ')}
+              >
                 <span className="summary__node-at">
                   {node.at === 0 ? '开始前' : `第 ${node.at} 次后`}
                 </span>
@@ -160,22 +202,16 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
                 </span>
                 <button
                   type="button"
-                  className="summary__check-btn"
+                  className={armed ? 'summary__check-btn is-armed' : 'summary__check-btn'}
                   onClick={() => {
-                    if (node.at > learned && earlyNode !== node.id) {
+                    if (locked && !armed) {
                       setEarlyNode(node.id);
                       return;
                     }
                     onStartCheck(node.id);
                   }}
                 >
-                  {node.at > learned
-                    ? earlyNode === node.id
-                      ? '确认提前验收'
-                      : `第 ${node.at} 次后开放`
-                    : record
-                      ? '再验一次'
-                      : '开始验收'}
+                  {locked ? (armed ? '确认提前验收' : '还没到，提前验') : record ? '再验一次' : '开始验收'}
                 </button>
               </li>
             );
@@ -185,7 +221,38 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
       </section>
 
       <section className="summary__card">
-        <h2>声音自检</h2>
+        <h2>设置</h2>
+        <div className="summary__row">
+          <button type="button" onClick={onExtra} disabled={!doneTodayFull}>
+            {doneTodayFull ? '今天再加练一次' : '今天还没做过'}
+          </button>
+        </div>
+        <label className="summary__field">
+          <span>朗读声音</span>
+          <select
+            value={state.voiceUri ?? ''}
+            onChange={(event) => onChange({ ...state, voiceUri: event.target.value || null })}
+          >
+            <option value="">自动</option>
+            {voices.map((voice) => (
+              <option key={voice.uri} value={voice.uri}>
+                {voice.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="summary__field summary__field--row">
+          <span>提示音</span>
+          <input
+            type="checkbox"
+            checked={!state.muted}
+            onChange={(event) => onChange({ ...state, muted: !event.target.checked })}
+          />
+        </label>
+      </section>
+
+      <details className="summary__card summary__details">
+        <summary>声音自检（点开）</summary>
         <ul className="summary__check">
           <li>
             内容的读音：<strong>预生成音频</strong>（拼音、汉字、固定句式都不依赖浏览器语音引擎）
@@ -242,45 +309,7 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
         <p className="summary__note">
           括号里是「应该听到什么」。点按钮仍然没声音，请打开 <code>/speech-test.html</code>（独立诊断页，不走 React），它能区分是系统问题还是应用问题。
         </p>
-      </section>
-
-      <section className="summary__card">
-        <h2>设置</h2>
-        <div className="summary__row">
-          <button type="button" onClick={onExtra} disabled={!doneTodayFull}>
-            {doneTodayFull ? '今天再加练一次' : '今天还没做过'}
-          </button>
-        </div>
-        <label className="summary__field">
-          <span>称呼</span>
-          <input
-            value={state.name}
-            onChange={(event) => onChange({ ...state, name: event.target.value })}
-          />
-        </label>
-        <label className="summary__field">
-          <span>朗读声音</span>
-          <select
-            value={state.voiceUri ?? ''}
-            onChange={(event) => onChange({ ...state, voiceUri: event.target.value || null })}
-          >
-            <option value="">自动</option>
-            {voices.map((voice) => (
-              <option key={voice.uri} value={voice.uri}>
-                {voice.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="summary__field summary__field--row">
-          <span>提示音</span>
-          <input
-            type="checkbox"
-            checked={!state.muted}
-            onChange={(event) => onChange({ ...state, muted: !event.target.checked })}
-          />
-        </label>
-      </section>
+      </details>
 
       <section className="summary__card">
         <h2>进度数据</h2>
@@ -332,6 +361,7 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
                 <li key={h.n}>
                   第 {h.n} 次 · {h.date} · {Math.max(1, Math.round(h.seconds / 60))} 分钟 · 对 {h.correct}
                   {h.wrong > 0 ? ` · 重试 ${h.wrong}` : ''}
+                  {h.partial ? ' · 中途退出' : ''}
                 </li>
               ))}
           </ul>

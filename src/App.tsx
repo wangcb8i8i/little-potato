@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LessonPage } from '@/pages/Lesson/LessonPage';
 import { StartPage } from '@/pages/Start/StartPage';
 import { DonePage } from '@/pages/Done/DonePage';
@@ -11,6 +11,7 @@ import {
   doneToday,
   learnedUpTo,
   loadState,
+  missedChars,
   recordCheck,
   recordPartial,
   resetLearning,
@@ -92,6 +93,7 @@ export default function App() {
   }
 
   const row = sessionAt(state.sessionNo);
+  const missed = useMemo(() => missedChars(state).map((item) => item.ch), [state]);
 
   return (
     <div className="app-shell">
@@ -110,6 +112,7 @@ export default function App() {
           sessionNo={lastSession}
           voiceUri={state.voiceUri}
           muted={state.muted}
+          missed={missed}
           onFinish={handleFinish}
           onExit={handleExit}
         />

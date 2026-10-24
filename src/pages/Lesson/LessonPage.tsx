@@ -16,6 +16,8 @@ type Props = {
   sessionNo: number;
   voiceUri: string | null;
   muted: boolean;
+  /** 答错过的字，按错次排序：它们会挤进今天的复习位 */
+  missed: string[];
   onFinish: (stats: SessionStats) => void;
   onExit: (stats: SessionStats) => void;
 };
@@ -52,8 +54,8 @@ const INSTRUCTION: Record<string, string> = {
   'py-teach': '先看一遍，跟着读',
 };
 
-export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Props) {
-  const questions = useMemo(() => buildSession(sessionNo), [sessionNo]);
+export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExit }: Props) {
+  const questions = useMemo(() => buildSession(sessionNo, missed), [sessionNo, missed]);
   const [queue] = useState<Question[]>(questions);
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<'idle' | 'right' | 'wrong' | 'reveal'>('idle');

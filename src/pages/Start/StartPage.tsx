@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { buildSession } from '@/learn/quiz';
 import { groupById, sessionAt, stationById, TOTAL_SESSIONS } from '@/learn/content';
 import type { LearnState } from '@/learn/state';
-import { todayKey, weekProgress } from '@/learn/state';
-import { cnNumber } from '@/speech/numbers';
+import { missedChars, todayKey, weekProgress } from '@/learn/state';import { cnNumber } from '@/speech/numbers';
 import { ensureVoices, speechHasChinese } from '@/speech/tts';
 import { playOrSpeak } from '@/speech/clips';
 import { Bean } from '@/components/Bean';
@@ -21,7 +20,7 @@ function pinyinLabel(n: number): string {
   if (row.py.kind === 'station') {
     return [
       row.py.newStation && `新 ${stationById.get(row.py.newStation)?.title ?? ''}`,
-      row.py.reviewStation && `回顾 ${row.py.reviewStation}`,
+      row.py.reviewStation && `回顾 ${stationById.get(row.py.reviewStation)?.title ?? row.py.reviewStation}`,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -44,7 +43,7 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
   /** 「先看一遍」的卡片不是题，不计入家长看的题量 */
   function lineFor(sessionNo: number): string {
     const counts: Record<string, number> = { math: 0, pinyin: 0, char: 0 };
-    for (const q of buildSession(sessionNo)) {
+    for (const q of buildSession(sessionNo, missed)) {
       if (q.kind === 'py-teach' || q.kind === 'char-teach') continue;
       counts[q.block] += 1;
     }
@@ -55,6 +54,7 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
   const [holding, setHolding] = useState(false);
 
   const week = weekProgress(state.history);
+  const missed = useMemo(() => missedChars(state).map((item) => item.ch), [state]);
   const finished = state.history.filter((record) => !record.partial).length;
   const doneToday = state.history.some((h) => h.date === todayKey() && !h.partial);
 

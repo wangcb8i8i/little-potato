@@ -7,8 +7,6 @@ export type SessionRecord = SessionStats & { n: number; date: string };
 
 export type LearnState = {
   version: 3;
-  onboarded: boolean;
-  name: string;
   voiceUri: string | null;
   muted: boolean;
   /** 下一次要做的第几次（1 起） */
@@ -22,8 +20,6 @@ export type LearnState = {
 export function defaultState(): LearnState {
   return {
     version: 3,
-    onboarded: false,
-    name: '小朋友',
     voiceUri: null,
     muted: false,
     sessionNo: 1,
@@ -198,8 +194,6 @@ export function summary(state: LearnState) {
   const minutes = state.history.reduce((sum, h) => sum + h.seconds, 0) / 60;
   const missed = missedChars(state);
   return {
-    doneSessions: state.history.filter((h) => !h.partial).length,
-    visits: state.history.length,
     lastSession: last,
     charCount: chars.size,
     groupCount: groups.length,
@@ -208,5 +202,6 @@ export function summary(state: LearnState) {
     totalMinutes: Math.round(minutes),
     week: weekProgress(state.history),
     missedCount: missed.length,
+    leftSessions: Math.max(0, TOTAL_SESSIONS - state.sessionNo + 1),
   };
 }
