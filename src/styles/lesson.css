@@ -104,13 +104,128 @@
   font-weight: 400;
 }
 
-.lesson__listen {
-  border: 2px solid var(--color-border);
-  background: var(--color-surface);
-  border-radius: var(--radius-pill);
-  padding: var(--space-3) var(--space-5);
+/* 题面的听筒：音频题的锚点。它不是「再听一遍」的小按钮，它就是这一题的题面 */
+.dial {
+  position: relative;
+  flex: none;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #3d3226;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 14px 32px rgba(245, 158, 11, 0.28);
+  transition: transform var(--motion-fast) ease;
+}
+
+.dial::before,
+.dial::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--color-primary) 34%, white);
+  pointer-events: none;
+}
+
+.dial::before {
+  inset: -9px;
+}
+
+.dial::after {
+  inset: -18px;
+  border-color: color-mix(in srgb, var(--color-primary) 18%, white);
+}
+
+.dial:active {
+  transform: scale(0.96);
+}
+
+/* 识字听音题：听筒装在一张盖着的字卡里，与下面四张字卡同一套语言 */
+.soundcard {
+  position: relative;
+  width: 156px;
+  height: 180px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  border: 3px solid color-mix(in srgb, var(--color-primary) 42%, white);
+  background: color-mix(in srgb, var(--color-primary) 12%, white);
+  box-shadow: var(--shadow-soft);
+}
+
+.soundcard::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: var(--radius-md);
+  border: 2px solid color-mix(in srgb, var(--color-primary) 22%, white);
+  pointer-events: none;
+}
+
+/* 拼合题的空牌：说明「这几个字母要拼成一个音」，不透露是哪几个 */
+.slots {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.slots__part {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.slots__plus {
+  font-style: normal;
   font-size: var(--font-md);
-  color: var(--color-text);
+  color: var(--color-text-muted);
+}
+
+.slots__card {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-md);
+  border: 3px dashed var(--color-border);
+  background: color-mix(in srgb, var(--color-border) 16%, white);
+}
+
+/* 声调题：把抽象调号变成看得见的走向，选项贴在各自的走向下面 */
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  width: min(760px, 100%);
+}
+
+.ladder__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  transition: opacity var(--motion-fast) ease;
+}
+
+.ladder__col.is-dim {
+  opacity: 0.35;
+}
+
+.ladder__curve {
+  display: block;
+  width: 100%;
+  height: 46px;
+}
+
+.ladder__curve path {
+  fill: none;
+  stroke: var(--color-primary-strong);
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ladder__col .lesson__option {
+  width: 100%;
+  min-height: 88px;
 }
 
 .lesson__options {
@@ -521,11 +636,6 @@
 
 .summary__error {
   color: #c0392b;
-}
-
-.lesson__listen--small {
-  font-size: var(--font-sm);
-  padding: var(--space-2) var(--space-4);
 }
 
 .speech-debug {

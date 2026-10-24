@@ -5,7 +5,8 @@ import { stopSpeaking } from '@/speech/tts';
 import { playOrSpeak, playSequence } from '@/speech/clips';
 import { playSfx } from '@/sound/sfx';
 import { cnNumber, localizeNumbers } from '@/speech/numbers';
-import { ExitGlyph, PlayGlyph, SpeakerGlyph } from '@/components/Glyph';
+import { ExitGlyph, PlayGlyph } from '@/components/Glyph';
+import { Dial, PairSlots, ToneCurve, toneOf } from '@/components/Stage';
 import { Bean } from '@/components/Bean';
 import { groupById, sessionAt } from '@/learn/content';
 import { todayKey } from '@/learn/state';
@@ -252,6 +253,11 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
   const blockCount = queue.filter((q) => q.block === current.block).length;
   const blockIndex = queue.slice(0, idx + 1).filter((q) => q.block === current.block).length;
   const progress = Math.round((idx / Math.max(queue.length, 1)) * 100);
+  // 空牌只在所有选项字母数相同时才画：否则牌数本身就等于答案的形状
+  const pairArity =
+    current.kind === 'py-form' && new Set(current.options.map((part) => part.split('+').length)).size === 1
+      ? current.options[0].split('+').length
+      : 0;
   const mood = status === 'right' ? 'happy' : status === 'wrong' || status === 'reveal' ? 'oops' : 'calm';
 
   return (
@@ -292,35 +298,30 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
             <p className="lesson__equation">
               {current.a} {current.op === '+' ? '+' : '−'} {current.b} = ?
             </p>
-            <button
-              type="button"
-              className="lesson__listen"
-              aria-label="听题"
-              onClick={() =>
+            <Dial
+              size={68}
+              onTap={() =>
                 playSequence(
                   [cnNumber(current.a), current.op === '+' ? '加' : '减', cnNumber(current.b)],
                   { voiceUri, muted, rate: 0.85 },
                 )
               }
-            >
-              <SpeakerGlyph size={34} />
-            </button>
+            />
           </div>
         )}
 
-        {(current.kind === 'char-sound' ||
-          current.kind === 'py-form' ||
-          current.kind === 'py-pick' ||
-          current.kind === 'py-tone') && (
+        {current.kind === 'char-sound' && (
           <div className="lesson__prompt">
-            <button
-              type="button"
-              className="lesson__listen"
-              onClick={() => sayQuestion(current.speak)}
-              aria-label="再听一遍"
-            >
-              <SpeakerGlyph size={34} />
-            </button>
+            <div className="soundcard">
+              <Dial size={84} onTap={() => sayQuestion(current.speak)} />
+            </div>
+          </div>
+        )}
+
+        {(current.kind === 'py-form' || current.kind === 'py-pick' || current.kind === 'py-tone') && (
+          <div className="lesson__prompt">
+            <Dial onTap={() => sayQuestion(current.speak)} />
+            {current.kind === 'py-form' && pairArity > 0 && <PairSlots count={pairArity} />}
           </div>
         )}
 
@@ -340,14 +341,7 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
               </span>
               <span className="lesson__teach-tip">点一下，看下一个</span>
             </button>
-            <button
-              type="button"
-              className="lesson__listen"
-              onClick={() => sayQuestion(current.speak)}
-              aria-label="再听一遍"
-            >
-              <SpeakerGlyph size={34} />
-            </button>
+            <Dial size={52} onTap={() => sayQuestion(current.speak)} />
           </div>
         )}
 
@@ -358,18 +352,32 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
               <span className="lesson__char">{current.char}</span>
               <span className="lesson__teach-tip">点一下，看下一个</span>
             </button>
-            <button
-              type="button"
-              className="lesson__listen"
-              onClick={() => sayQuestion(current.speak)}
-              aria-label="再听一遍"
-            >
-              <SpeakerGlyph size={34} />
-            </button>
+            <Dial size={52} onTap={() => sayQuestion(current.speak)} />
           </div>
         )}
 
-        {current.kind !== 'py-teach' && current.kind !== 'char-teach' && (
+        {current.kind === 'py-tone' && (
+          <div className="ladder">
+            {current.options.map((opt, i) => (
+              <div
+                key={`${opt}-${i}`}
+                className={status === 'reveal' && i !== current.answer ? 'ladder__col is-dim' : 'ladder__col'}
+              >
+                <ToneCurve tone={toneOf(current.speak, opt)} />
+                <button
+                  type="button"
+                  className={optionClassFor(i)}
+                  onClick={() => handlePick(i)}
+                  disabled={status !== 'idle' || wrongPicks.includes(i)}
+                >
+                  {opt}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {current.kind !== 'py-teach' && current.kind !== 'char-teach' && current.kind !== 'py-tone' && (
           <div className={current.kind === 'char-icon' ? 'lesson__options lesson__options--icons' : 'lesson__options'}>
             {current.kind === 'char-icon'
               ? current.options.map((opt, i) => (
