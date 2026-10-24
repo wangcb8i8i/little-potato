@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ensureVoices, getVoiceOptions, resetSpeechEngine, speechReport } from '@/speech/tts';
 import { hasClip, playSequence } from '@/speech/clips';
 import { speak } from '@/speech/tts';
-import { learnedUpTo, summary, todayKey, type LearnState } from '@/learn/state';
+import { learnedUpTo, daysSince, missedChars, summary, todayKey, type LearnState } from '@/learn/state';
 import { TOTAL_SESSIONS, groupById, sessionAt, stationById } from '@/learn/content';
 import { CHECK_NODES, type CheckNodeId } from '@/learn/checks';
 
@@ -23,8 +23,15 @@ const VOICE_TESTS: { label: string; clips: string[]; hint: string }[] = [
   { label: '声母', clips: ['bo1', 'po1', 'mo1'], hint: '应读成音节' },
 ];
 
+function when(date: string): string {
+  if (!date) return '—';
+  const days = daysSince(date);
+  return days === 0 ? '今天' : days === 1 ? '昨天' : `${days} 天前`;
+}
+
 export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, onExtra }: Props) {
   const info = summary(state);
+  const missed = missedChars(state);
   const doneTodayFull = state.history.some((h) => h.date === todayKey() && !h.partial);
   const learned = learnedUpTo(state);
   const [earlyNode, setEarlyNode] = useState<CheckNodeId | null>(null);
@@ -112,6 +119,27 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
           return `拼音：${py || '—'}　识字：${chars || '—'}`;
         })()}
       </p>
+
+      <section className="summary__card">
+        <h2>要多念的字</h2>
+        {missed.length === 0 ? (
+          <p className="summary__note">还没有答错的字。</p>
+        ) : (
+          <>
+            <p className="summary__line">{missed.length} 个字答错过，开始前陪他念一遍：</p>
+            <ul className="summary__missed-list">
+              {missed.slice(0, 6).map((item) => (
+                <li key={item.ch}>
+                  <b>{item.ch}</b>
+                  <small>
+                    错 {item.miss} 次 · {when(item.last)}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section className="summary__card">
         <h2>阶段验收</h2>

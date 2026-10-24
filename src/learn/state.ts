@@ -1,5 +1,5 @@
 import { TOTAL_SESSIONS, content, groupsIntroducedBy, phaseFor, stationsIntroducedBy } from './content';
-import type { CheckRecord, SessionStats } from './types';
+import type { CharTally, CheckRecord, SessionStats } from './types';
 
 const KEY = 'child-learning.learn.v3';
 
@@ -15,6 +15,8 @@ export type LearnState = {
   sessionNo: number;
   history: SessionRecord[];
   checks: CheckRecord[];
+  /** 每个字的档案：见过的次数、认准的次数、错过的次数 */
+  memory: Record<string, CharTally>;
 };
 
 export function defaultState(): LearnState {
@@ -27,6 +29,7 @@ export function defaultState(): LearnState {
     sessionNo: 1,
     history: [],
     checks: [],
+    memory: {},
   };
 }
 
@@ -59,6 +62,47 @@ export function saveState(state: LearnState): void {
   localStorage.setItem(KEY, JSON.stringify(state));
 }
 
+/** 把一次会话里每个字的结果并进已有档案：次数相加，日期取最新的那次 */
+function mergeTally(
+  memory: Record<string, CharTally>,
+  tally: Record<string, CharTally> | undefined,
+): Record<string, CharTally> {
+  if (!tally) return memory;
+  const next = { ...memory };
+  for (const [ch, add] of Object.entries(tally)) {
+    const prev = next[ch] ?? { seen: 0, hit: 0, miss: 0, last: '' };
+    next[ch] = {
+      seen: prev.seen + add.seen,
+      hit: prev.hit + add.hit,
+      miss: prev.miss + add.miss,
+      last: add.last > prev.last ? add.last : prev.last,
+    };
+  }
+  return next;
+}
+
+/** 距今天几天（今天 = 0） */
+export function daysSince(date: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const then = new Date(y, m - 1, d, 12).getTime();
+  const now = new Date();
+  now.setHours(12, 0, 0, 0);
+  return Math.max(0, Math.round((now.getTime() - then) / 86400000));
+}
+
+/** 本周（周一起）已完成的次数与目标：节奏按周算，不按天 */
+export function weekProgress(history: SessionRecord[]): { done: number; target: number } {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const sinceMonday = (today.getDay() + 6) % 7;
+  const monday = new Date(today);
+  monday.setDate(monday.getDate() - sinceMonday);
+  const from = todayKey(monday);
+  const to = todayKey(today);
+  const done = history.filter((h) => !h.partial && h.date >= from && h.date <= to).length;
+  return { done, target: 3 };
+}
+
 export function completeSession(
   state: LearnState,
   n: number,
@@ -68,16 +112,19 @@ export function completeSession(
   return {
     ...state,
     sessionNo: Math.min(n + 1, TOTAL_SESSIONS),
+    memory: mergeTally(state.memory, stats.tally),
     history: [...state.history.filter((h) => h.n !== n), record].sort((a, b) => a.n - b.n),
   };
 }
 
-/** 中途退出：点亮今天、记一次「来过」，但不推进第 N 次 */
+/** 中途退出：记一次「来过」，但不推进第 N 次 */
 export function recordPartial(state: LearnState, n: number, stats: SessionStats): LearnState {
-  if (state.history.some((h) => h.n === n && !h.partial)) return state;
+  const memory = mergeTally(state.memory, stats.tally);
+  if (state.history.some((h) => h.n === n && !h.partial)) return { ...state, memory };
   const record: SessionRecord = { n, date: todayKey(), ...stats, partial: true };
   return {
     ...state,
+    memory,
     history: [...state.history.filter((h) => !(h.n === n && h.partial)), record].sort((a, b) => a.n - b.n),
   };
 }
@@ -88,8 +135,7 @@ export function doneToday(state: LearnState): boolean {
   return state.history.some((h) => h.date === today && !h.partial);
 }
 
-export function resetLearning(state: LearnState): LearnState {
-  return { ...state, sessionNo: 1, history: [], checks: [] };
+export function resetLearning(state: LearnState): LearnState {  return { ...state, sessionNo: 1, history: [], checks: [], memory: {} };
 }
 
 export function recordCheck(state: LearnState, record: CheckRecord): LearnState {
@@ -104,6 +150,14 @@ export function learnedUpTo(state: LearnState): number {
   return state.history.length ? Math.max(...state.history.map((h) => h.n)) : 0;
 }
 
+/** 错过至少一次的字，按错得多少排；家长页与复习取位都用它 */
+export function missedChars(state: LearnState): { ch: string; miss: number; last: string }[] {
+  return Object.entries(state.memory)
+    .filter(([, tally]) => tally.miss > 0)
+    .sort((a, b) => b[1].miss - a[1].miss || b[1].last.localeCompare(a[1].last))
+    .map(([ch, tally]) => ({ ch, miss: tally.miss, last: tally.last }));
+}
+
 export function summary(state: LearnState) {
   const last = state.history.length ? Math.max(...state.history.map((h) => h.n)) : 0;
   const groups = groupsIntroducedBy(last);
@@ -112,6 +166,7 @@ export function summary(state: LearnState) {
   const phase = phaseFor(Math.min(state.sessionNo, TOTAL_SESSIONS));
   const nodeTitle = content.arithmetic.nodes.find((node) => node.id === phase.id)?.title ?? phase.id;
   const minutes = state.history.reduce((sum, h) => sum + h.seconds, 0) / 60;
+  const missed = missedChars(state);
   return {
     doneSessions: state.history.filter((h) => !h.partial).length,
     visits: state.history.length,
@@ -121,5 +176,7 @@ export function summary(state: LearnState) {
     stationCount: stations.length,
     nextNode: nodeTitle,
     totalMinutes: Math.round(minutes),
+    week: weekProgress(state.history),
+    missedCount: missed.length,
   };
 }

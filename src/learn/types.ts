@@ -88,6 +88,9 @@ export type Question =
       answer: number;
     };
 
+/** 一个字过手过几次、认准过几回、错过几回；last 是最近一次出现的那天 */
+export type CharTally = { seen: number; hit: number; miss: number; last: string };
+
 export type SessionStats = {
   correct: number;
   wrong: number;
@@ -98,6 +101,8 @@ export type SessionStats = {
   answered?: number;
   /** 本次点亮的新字，顺序即认一认的顺序；完成页直接接着展示 */
   collected?: string[];
+  /** 本次每个字的结果，落库后并进 memory */
+  tally?: Record<string, CharTally>;
 };
 
 /** 阶段验收的一道题：家长念/出示，孩子口头作答，家长勾结果 */

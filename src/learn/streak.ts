@@ -20,11 +20,14 @@ export type Streak = {
   /** 连续到今天的天数；今天还没做就从昨天往前数 */
   current: number;
   longest: number;
+  /** 完整做完的次数（中途退出不算） */
   totalSessions: number;
 };
 
 export function streakOf(history: SessionRecord[]): Streak {
-  const days = new Set(history.map((h) => h.date));
+  // 只算完整做完的那次：中途退出不计入格子、连续与完成次数，三个地方同口径
+  const done = history.filter((h) => !h.partial);
+  const days = new Set(done.map((h) => h.date));
   const today = todayKey();
 
   let cursor = days.has(today) ? today : shiftDay(today, -1);
@@ -43,7 +46,7 @@ export function streakOf(history: SessionRecord[]): Streak {
     prev = key;
   }
 
-  return { days, current, longest: Math.max(longest, current), totalSessions: history.length };
+  return { days, current, longest: Math.max(longest, current), totalSessions: done.length };
 }
 
 export type DayCell = { key: string; done: boolean; isToday: boolean };

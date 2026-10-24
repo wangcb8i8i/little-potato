@@ -8,6 +8,8 @@ import { cnNumber, localizeNumbers } from '@/speech/numbers';
 import { ExitGlyph, PlayGlyph, SpeakerGlyph } from '@/components/Glyph';
 import { Bean } from '@/components/Bean';
 import { groupById, sessionAt } from '@/learn/content';
+import { todayKey } from '@/learn/state';
+import type { CharTally } from '@/learn/types';
 
 type Props = {
   sessionNo: number;
@@ -72,6 +74,14 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
   const firstBlock = useRef(true);
   const taught = useRef(new Set<string>());
   const timer = useRef<number | null>(null);
+  /** 本次每个字的结果：这一次课里先攒在内存，结束或退出时交给 state 合进档案 */
+  const tally = useRef<Record<string, CharTally>>({});
+
+  const bumpTally = useCallback((ch: string, what: 'seen' | 'hit' | 'miss') => {
+    const day = todayKey();
+    const prev = tally.current[ch] ?? { seen: 0, hit: 0, miss: 0, last: day };
+    tally.current = { ...tally.current, [ch]: { ...prev, [what]: prev[what] + 1, last: day } };
+  }, []);
 
   const current: Question | undefined = queue[idx];
 
@@ -139,6 +149,13 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
     speakQuestion(current);
   }, [current, sayQuestion]);
 
+  useEffect(() => {
+    if (!current) return;
+    if (current.kind === 'char-teach' || current.kind === 'char-sound' || current.kind === 'char-icon') {
+      bumpTally(current.char, 'seen');
+    }
+  }, [current, bumpTally]);
+
   useEffect(() => () => {
     if (timer.current) window.clearTimeout(timer.current);
     stopSpeaking();
@@ -151,6 +168,7 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
       answered: stats.correct + stats.wrong,
       collected: collectedRef.current,
+      tally: tally.current,
     });
   }
 
@@ -162,6 +180,7 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
       answered: stats.correct + stats.wrong,
       partial: true,
+      tally: tally.current,
     });
   }
 
@@ -182,6 +201,10 @@ export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Pro
 
     const right = optionIndex === current.answer;
     playSfx(right ? 'correct' : 'retry', { muted, reducedSound: false });
+
+    if (current.kind === 'char-sound' || current.kind === 'char-icon') {
+      bumpTally(current.char, right ? 'hit' : 'miss');
+    }
 
     if (right) {
       setStatus('right');

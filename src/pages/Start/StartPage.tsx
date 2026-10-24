@@ -130,7 +130,7 @@ export function StartPage({ state, locked, onStart, onParent }: Props) {
           ))}
         </div>
         <p className="home__stats">
-          连续 {streak.current} 天 · 最长 {streak.longest} 天 · 来过 {streak.totalSessions} 次
+          连续 {streak.current} 天 · 最长 {streak.longest} 天 · 完成 {streak.totalSessions} 次
         </p>
       </section>
 
