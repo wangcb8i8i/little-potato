@@ -1,254 +1,161 @@
-import { useState } from 'react';
-import type { AppView, MicroTask, Progress, Settings } from '@/types';
+import { useEffect, useState } from 'react';
+import { LessonPage } from '@/pages/Lesson/LessonPage';
+import { StartPage } from '@/pages/Start/StartPage';
+import { DonePage } from '@/pages/Done/DonePage';
+import { SummaryPage } from '@/pages/Summary/SummaryPage';
+import { CheckPage } from '@/pages/Check/CheckPage';
+import type { CheckNodeId } from '@/learn/checks';
+import type { SessionStats } from '@/learn/types';
 import {
-  commitTaskResult,
-  loadProgress,
-  resetLearningProgress,
-  saveProgress,
-  todayKey,
-} from '@/storage/progress';
-import { speak, stopSpeaking } from '@/speech/tts';
-import { getAllTasks, representativeIcon } from '@/content/queue';
-import { units } from '@/content';
-import { chosenTask, planFor } from '@/engine/todayPlan';
-import { playSfx } from '@/sound/sfx';
-import { ParentSetup } from '@/pages/Onboarding/ParentSetup';
-import { ChildDemo } from '@/pages/Onboarding/ChildDemo';
-import { Home } from '@/pages/Home/Home';
-import { TaskRunner } from '@/pages/TaskRunner/TaskRunner';
-import type { TaskResult } from '@/pages/TaskRunner/TaskRunner';
-import { FinishScreen } from '@/pages/TaskRunner/FinishScreen';
-import { ParentPage } from '@/pages/Parent/ParentPage';
-import { StickerAlbum } from '@/components/Reward/StickerAlbum';
-import { SessionWrapUp } from '@/components/common/SessionWrapUp';
-import { PlanInspector } from '@/dev/PlanInspector';
-import { forcedLevel } from '@/dev/forceLevel';
-import { demoTask } from '@/dev/demoLaunch';
+  completeSession,
+  doneToday,
+  learnedUpTo,
+  loadState,
+  recordCheck,
+  recordPartial,
+  resetLearning,
+  saveState,
+  type LearnState,
+} from '@/learn/state';
+import { sessionAt } from '@/learn/content';
+import { ensureVoices } from '@/speech/tts';
+import { playOrSpeak } from '@/speech/clips';
+import { cnNumber } from '@/speech/numbers';
+import { SpeechDebug } from '@/dev/SpeechDebug';
 
-const library = getAllTasks();
+type View = 'start' | 'lesson' | 'done' | 'summary' | 'check';
 
-const rewardOwner = new Map<string, MicroTask>(
-  library.map((task) => [task.reward.id, task])
-);
-
-function withTodayPlan(progress: Progress): Progress {
-  const today = todayKey();
-  if (progress.todayPlan?.date === today) return progress;
-  return { ...progress, todayPlan: planFor(progress, today, units) };
-}
-
-function collectedStickers(
-  progress: Progress
-): { id: string; name: string; icon: ReturnType<typeof representativeIcon> }[] {
-  return progress.collectedRewardIds
-    .map((id) => rewardOwner.get(id))
-    .filter((task): task is MicroTask => Boolean(task))
-    .map((task) => ({
-      id: task.reward.id,
-      name: task.reward.name,
-      icon: representativeIcon(task),
-    }));
+function initialState(): LearnState {
+  const state = loadState();
+  if (!import.meta.env.DEV) return state;
+  const forced = new URLSearchParams(window.location.search).get('s');
+  if (forced) {
+    const n = Number(forced);
+    if (Number.isFinite(n) && n >= 1) return { ...state, sessionNo: n };
+  }
+  return state;
 }
 
 export default function App() {
-  const [progress, setProgress] = useState<Progress>(() => {
-    const initial = withTodayPlan(loadProgress());
-    saveProgress(initial);
-    return initial;
-  });
-  const [demo] = useState(() => demoTask());
-  const [showInspector] = useState(
-    () =>
-      import.meta.env.DEV &&
-      new URLSearchParams(window.location.search).has('dev')
-  );
-  const [view, setView] = useState<AppView>(() =>
-    demo ? 'task' : loadProgress().onboarded ? 'home' : 'onboarding-parent'
-  );
-  const [activeTask, setActiveTask] = useState<MicroTask | null>(demo);
+  const [state, setState] = useState<LearnState>(initialState);
 
-  const today = todayKey();
-  const plan = withTodayPlan(progress).todayPlan!;
-  const stickers = collectedStickers(progress);
+  // 语音列表在部分浏览器里异步到达，启动就先要一次
+  useEffect(() => {
+    void ensureVoices();
+  }, []);
+  const [view, setView] = useState<View>('start');
+  const [lastStats, setLastStats] = useState<SessionStats | null>(null);
+  const [lastSession, setLastSession] = useState(1);
+  const [checkNode, setCheckNode] = useState<CheckNodeId>(0);
+  /** 家长页开的「今天再加练一次」，只在本次会话内有效 */
+  const [extraToday, setExtraToday] = useState(false);
 
-  function commit(next: Progress) {
-    const settled = withTodayPlan(next);
-    setProgress(settled);
-    saveProgress(settled);
+  const lockedToday = doneToday(state) && !extraToday;
+
+  function commit(next: LearnState) {
+    setState(next);
+    saveState(next);
   }
 
-  function planCardCount(): number {
-    if (plan.mode === 'free') return plan.choices.length;
-    return (
-      (plan.familiarTaskId ? 1 : 0) +
-      (plan.newTaskId ? 1 : 0) +
-      (plan.chosenTaskId || plan.choices.length ? 1 : 0)
-    );
+  function handleStart() {
+    if (lockedToday) return;
+    // iPad Safari 要求第一次朗读由点击触发，否则后面自动朗读会被静音
+    playOrSpeak(`第${cnNumber(state.sessionNo)}次`, {
+      voiceUri: state.voiceUri,
+      muted: state.muted,
+      rate: 0.9,
+    });
+    setLastSession(state.sessionNo);
+    setView('lesson');
   }
 
-  const plannedTaskIds = new Set(
-    [plan.familiarTaskId, plan.newTaskId, plan.chosenTaskId].filter(
-      (id): id is string => Boolean(id)
-    )
-  );
-  const plannedDone = plan.completed.filter((id) => plannedTaskIds.has(id)).length;
-  const dayComplete =
-    plan.mode !== 'free' && planCardCount() > 0 && plannedDone >= planCardCount();
-
-  function handleParentComplete(name: string) {
-    const next: Progress = {
-      ...progress,
-      onboarded: true,
-      child: { name },
-    };
+  function handleFinish(stats: SessionStats) {
+    const next = completeSession(state, lastSession, stats);
     commit(next);
-    speak(
-      `你好，${name}。我是你的小勇士伙伴。点一下这里，我们就出发。`,
-      {
-        muted: next.settings.muted,
-        voiceUri: next.settings.voiceUri,
-        rate: next.settings.rate,
-      }
-    );
-    setView('onboarding-child');
-  }
-
-  function handleToggleMute() {
-    const muted = !progress.settings.muted;
-    if (muted) stopSpeaking();
-    commit({ ...progress, settings: { ...progress.settings, muted } });
-  }
-
-  function handleTaskFinish(task: MicroTask, result: TaskResult) {
-    commit(commitTaskResult(progress, task, today, result));
-  }
-
-  function handlePlay(taskId: string) {
-    const next = library.find((task) => task.id === taskId);
-    if (!next) return;
-    setActiveTask(next);
-    setView('task');
-  }
-
-  function handleChoose(taskId: string) {
-    commit({ ...progress, todayPlan: chosenTask(plan, taskId) });
-  }
-
-  function handleCompleteHome() {
-    setActiveTask(null);
-    if (dayComplete) {
-      playSfx('filled', progress.settings);
-      setView('finish');
-      return;
-    }
-    setView('home');
-  }
-
-  function handleSettingsChange(settings: Settings) {
-    commit({ ...progress, settings });
-  }
-
-  function handleImport(imported: Progress) {
-    commit(imported);
+    setLastStats(stats);
+    setView('done');
   }
 
   function handleReset() {
-    commit(resetLearningProgress(progress));
-    setActiveTask(null);
-    setView('home');
+    commit(resetLearning(state));
+    setExtraToday(false);
+    setView('start');
   }
 
-  const completedTodayTasks = plan.completed
-    .map((taskId) => library.find((task) => task.id === taskId))
-    .filter((task): task is MicroTask => Boolean(task));
+  function handleExit(stats: SessionStats) {
+    // 答过至少 3 题才记一次「部分完成」，否则滑一下退出也算来过就太轻了
+    if ((stats.answered ?? 0) >= 3) commit(recordPartial(state, lastSession, stats));
+    setView('start');
+  }
+
+  const row = sessionAt(state.sessionNo);
 
   return (
-    <div
-      className="app-shell"
-      data-reduced-motion={
-        progress.settings.reducedMotion ? 'true' : undefined
-      }
-      data-contrast={progress.settings.highContrast ? 'high' : undefined}
-      data-font-size={progress.settings.largeText ? 'large' : undefined}
-    >
-      {view === 'onboarding-parent' && (
-        <ParentSetup
-          initialName={progress.child.name}
-          muted={progress.settings.muted}
-          voiceUri={progress.settings.voiceUri}
-          rate={progress.settings.rate}
-          onComplete={handleParentComplete}
+    <div className="app-shell">
+      {view === 'start' && (
+        <StartPage
+          state={state}
+          locked={lockedToday}
+          onStart={handleStart}
+          onParent={() => setView('summary')}
         />
       )}
 
-      {view === 'onboarding-child' && (
-        <ChildDemo
-          name={progress.child.name}
-          muted={progress.settings.muted}
-          voiceUri={progress.settings.voiceUri}
-          rate={progress.settings.rate}
-          onComplete={() => setView('home')}
+      {view === 'lesson' && (
+        <LessonPage
+          key={lastSession}
+          sessionNo={lastSession}
+          voiceUri={state.voiceUri}
+          muted={state.muted}
+          onFinish={handleFinish}
+          onExit={handleExit}
         />
       )}
 
-      {view === 'home' && (
-        <Home
-          name={progress.child.name}
-          plan={plan}
-          tasks={library}
-          settings={progress.settings}
-          stickerCount={stickers.length}
-          onToggleMute={handleToggleMute}
-          onPlay={handlePlay}
-          onChoose={handleChoose}
-          onWrapUp={() => setView('wrapup')}
-          onOpenParent={() => setView('parent')}
-          onOpenAlbum={() => setView('album')}
+      {view === 'done' && lastStats && (
+        <DonePage
+          sessionNo={lastSession}
+          collected={lastStats.collected}
+          onHome={() => setView('start')}
         />
       )}
 
-      {view === 'task' && activeTask && (
-        <TaskRunner
-          task={activeTask}
-          level={forcedLevel() ?? progress.tasks[activeTask.id]?.level ?? 1}
-          settings={progress.settings}
-          onFinish={handleTaskFinish}
-          onHome={handleCompleteHome}
-        />
-      )}
-
-      {view === 'finish' && (
-        <FinishScreen
-          completedCount={plan.completed.length}
-          tasks={completedTodayTasks}
-          onHome={() => setView('home')}
-        />
-      )}
-
-      {view === 'wrapup' && (
-        <SessionWrapUp
-          completedToday={plan.completed.length}
-          stickerCount={stickers.length}
-          onHome={() => setView('home')}
-        />
-      )}
-
-      {view === 'album' && (
-        <StickerAlbum collected={stickers} onBack={() => setView('home')} />
-      )}
-
-      {view === 'parent' && (
-        <ParentPage
-          progress={progress}
-          onBack={() => setView('home')}
-          onSettingsChange={handleSettingsChange}
-          onImport={handleImport}
+      {view === 'summary' && (
+        <SummaryPage
+          state={state}
+          onBack={() => setView('start')}
+          onChange={commit}
           onReset={handleReset}
+          onStartCheck={(node) => {
+            setCheckNode(node);
+            setView('check');
+          }}
+          onExtra={() => {
+            setExtraToday(true);
+            setLastSession(state.sessionNo);
+            setView('lesson');
+          }}
         />
       )}
 
-      {import.meta.env.DEV && showInspector && (
-        <PlanInspector progress={progress} />
+      {view === 'check' && (
+        <CheckPage
+          node={checkNode}
+          learnedBy={learnedUpTo(state)}
+          onDone={(record) => {
+            commit(recordCheck(state, record));
+            setView('summary');
+          }}
+          onExit={() => setView('summary')}
+        />
+      )}
+
+      {new URLSearchParams(window.location.search).has('debug') && <SpeechDebug muted={state.muted} />}
+
+      {import.meta.env.DEV && view === 'start' && (
+        <p className="dev-hint">
+          第 {state.sessionNo} 次 · 周 {row.week} · {row.py.kind === 'station' ? '拼音站' : '拼音巩固'}
+        </p>
       )}
     </div>
   );

@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "audio": "node tools/audio.mjs",
+    "audit": "node tools/quiz-audit.mjs",
+    "font": "node tools/font.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

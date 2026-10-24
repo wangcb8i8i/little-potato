@@ -1,0 +1,445 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BLOCK_LABEL, buildSession } from '@/learn/quiz';
+import type { Question, SessionStats } from '@/learn/types';
+import { stopSpeaking } from '@/speech/tts';
+import { playOrSpeak, playSequence } from '@/speech/clips';
+import { playSfx } from '@/sound/sfx';
+import { cnNumber, localizeNumbers } from '@/speech/numbers';
+import { ExitGlyph, PlayGlyph, SpeakerGlyph } from '@/components/Glyph';
+import { Bean } from '@/components/Bean';
+import { groupById, sessionAt } from '@/learn/content';
+
+type Props = {
+  sessionNo: number;
+  voiceUri: string | null;
+  muted: boolean;
+  onFinish: (stats: SessionStats) => void;
+  onExit: (stats: SessionStats) => void;
+};
+
+export function CharIcon({ paths, size = 72 }: { paths: string[]; size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {paths.map((d, i) => (
+        <path key={i} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+const PRAISE = ['对了', '真棒', '答对了', '好厉害'];
+
+const INSTRUCTION: Record<string, string> = {
+  'char-sound': '听一听，是哪一个字',
+  'char-icon': '看这个字，选一张图',
+  'char-teach': '先看一遍，跟着读',
+  'py-form': '听一听，是哪一组字母',
+  'py-pick': '听一听，是哪一个',
+  'py-tone': '听一听，是第几声',
+  'py-teach': '先看一遍，跟着读',
+};
+
+export function LessonPage({ sessionNo, voiceUri, muted, onFinish, onExit }: Props) {
+  const questions = useMemo(() => buildSession(sessionNo), [sessionNo]);
+  const [queue] = useState<Question[]>(questions);
+  const [idx, setIdx] = useState(0);
+  const [status, setStatus] = useState<'idle' | 'right' | 'wrong' | 'reveal'>('idle');
+  const [attempts, setAttempts] = useState(0);
+  const [wrongPicks, setWrongPicks] = useState<number[]>([]);
+  const [stats, setStats] = useState({ correct: 0, wrong: 0 });
+  const [praise, setPraise] = useState('对了');
+  /** 今天的收获：过手一个新字点亮一格（认一认不点亮，答题才点） */
+  const [collected, setCollected] = useState<string[]>([]);
+  /** advance 在定时器里执行，闭包拿不到最新 state；收进 ref 才不会丢最后一格 */
+  const collectedRef = useRef<string[]>([]);
+  const todayChars = useMemo(
+    () => sessionAt(sessionNo).newGroups.flatMap((id) => groupById.get(id)?.chars ?? []),
+    [sessionNo],
+  );
+  const [confirmExit, setConfirmExit] = useState(false);
+  const startedAt = useRef(Date.now());
+  const announced = useRef<string | null>(null);
+  const firstBlock = useRef(true);
+  const taught = useRef(new Set<string>());
+  const timer = useRef<number | null>(null);
+
+  const current: Question | undefined = queue[idx];
+
+  // 题目朗读永不被「提示音」设置静掉；夸奖、音效、小豆说话才走 muted
+  const sayQuestion = useCallback(
+    (text: string) => playOrSpeak(text, { voiceUri, muted: false, rate: 0.85 }),
+    [voiceUri],
+  );
+  const sayPraise = useCallback(
+    (text: string) => playOrSpeak(text, { voiceUri, muted, rate: 0.9 }),
+    [voiceUri, muted],
+  );
+
+  /** 这一题过手的是否是今天的新字：答对、或第二次错被放过，都算认识过了 */
+  const collectTarget = useCallback(
+    (q: Question) => {
+      const target = q.kind === 'char-sound' || q.kind === 'char-icon' ? q.char : null;
+      if (!target || !todayChars.includes(target)) return;
+      if (collectedRef.current.includes(target)) return;
+      collectedRef.current = [...collectedRef.current, target];
+      setCollected(collectedRef.current);
+    },
+    [todayChars],
+  );
+
+  useEffect(() => {
+    if (!current) return;
+
+    const speakQuestion = (q: Question) => {
+      if (q.kind === 'math') {
+        // 数字必须自己转成中文：TTS 会把 2 读成「两」、8 读成「bā」
+        if (q.text) sayQuestion(localizeNumbers(q.text));
+        return;
+      }
+      // 看图选字没有读音，其余题型一律把题目读出来：题面不能是哑的
+      if (q.kind === 'char-icon') return;
+      sayQuestion(q.speak);
+    };
+
+    // 每种题型第一次出现时用语音讲一遍做什么，之后不再重复
+    const hint = INSTRUCTION[current.kind];
+    if (hint && !taught.current.has(current.kind)) {
+      taught.current.add(current.kind);
+      sayQuestion(hint);
+      const timerId = window.setTimeout(() => speakQuestion(current), 1700);
+      return () => window.clearTimeout(timerId);
+    }
+
+    // 第一段不报段名：开始页那一下点击已经说过「第 N 次」，不能立刻被顶掉
+    if (firstBlock.current) {
+      firstBlock.current = false;
+      announced.current = current.block;
+      speakQuestion(current);
+      return;
+    }
+
+    // 换段：先报段名，稍等一下再读题，否则报段名会把题目读音顶掉
+    if (announced.current !== current.block) {
+      announced.current = current.block;
+      sayQuestion(BLOCK_LABEL[current.block]);
+      const timerId = window.setTimeout(() => speakQuestion(current), 800);
+      return () => window.clearTimeout(timerId);
+    }
+
+    speakQuestion(current);
+  }, [current, sayQuestion]);
+
+  useEffect(() => () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    stopSpeaking();
+  }, []);
+
+  function finish() {
+    onFinish({
+      correct: stats.correct,
+      wrong: stats.wrong,
+      seconds: Math.round((Date.now() - startedAt.current) / 1000),
+      answered: stats.correct + stats.wrong,
+      collected: collectedRef.current,
+    });
+  }
+
+  function leave() {
+    setConfirmExit(false);
+    onExit({
+      correct: stats.correct,
+      wrong: stats.wrong,
+      seconds: Math.round((Date.now() - startedAt.current) / 1000),
+      answered: stats.correct + stats.wrong,
+      partial: true,
+    });
+  }
+
+  function advance() {
+    setStatus('idle');
+    setAttempts(0);
+    setWrongPicks([]);
+    if (idx + 1 >= queue.length) {
+      finish();
+      return;
+    }
+    setIdx(idx + 1);
+  }
+
+  function handlePick(optionIndex: number) {
+    if (!current || current.kind === 'py-teach' || current.kind === 'char-teach') return;
+    if (status !== 'idle' || wrongPicks.includes(optionIndex)) return;
+
+    const right = optionIndex === current.answer;
+    playSfx(right ? 'correct' : 'retry', { muted, reducedSound: false });
+
+    if (right) {
+      setStatus('right');
+      const word = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      setPraise(word);
+      setStats((s) => ({ ...s, correct: s.correct + 1 }));
+      sayPraise(word);
+      collectTarget(current);
+      timer.current = window.setTimeout(advance, 1200);
+      return;
+    }
+
+    setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
+    setWrongPicks((list) => [...list, optionIndex]);
+
+    // 第一次错：只标出点错的那个，留在原地再试一次
+    if (attempts === 0) {
+      setAttempts(1);
+      setStatus('wrong');
+      sayPraise('再试一次');
+      timer.current = window.setTimeout(() => setStatus('idle'), 1200);
+      return;
+    }
+
+    // 第二次错：亮出正确答案、读一遍，然后放过；不再插回队尾
+    setAttempts(2);
+    setStatus('reveal');
+    collectTarget(current);
+    if (current.kind === 'math') sayQuestion(cnNumber(current.options[current.answer]));
+    else if (current.kind !== 'char-icon') sayQuestion(current.speak);
+    timer.current = window.setTimeout(advance, 1900);
+  }
+
+  function optionClassFor(index: number, kind?: 'icon' | 'char' | 'syllable'): string {
+    const base = kind ? `lesson__option lesson__option--${kind}` : 'lesson__option';
+    const answer = current && 'answer' in current ? current.answer : -1;
+    if (wrongPicks.includes(index)) return `${base} is-wrong`;
+    if (index === answer && (status === 'right' || status === 'reveal')) return `${base} is-right`;
+    if (status === 'reveal') return `${base} is-dim`;
+    return base;
+  }
+
+  if (!current) return null;
+
+  const blockCount = queue.filter((q) => q.block === current.block).length;
+  const blockIndex = queue.slice(0, idx + 1).filter((q) => q.block === current.block).length;
+  const progress = Math.round((idx / Math.max(queue.length, 1)) * 100);
+  const mood = status === 'right' ? 'happy' : status === 'wrong' || status === 'reveal' ? 'oops' : 'calm';
+
+  return (
+    <div className="lesson">
+      <header className="lesson__bar">
+        <span className="lesson__bean">
+          <Bean size={50} mood={mood} />
+        </span>
+        <span className="lesson__segments" aria-label={`${BLOCK_LABEL[current.block]} ${blockIndex}/${blockCount}`}>
+          {(['math', 'pinyin', 'char'] as const).map((block) => (
+            <i
+              key={block}
+              className={
+                block === current.block
+                  ? 'is-current'
+                  : ['math', 'pinyin', 'char'].indexOf(block) < ['math', 'pinyin', 'char'].indexOf(current.block)
+                    ? 'is-done'
+                    : ''
+              }
+            />
+          ))}
+        </span>
+        <span className="lesson__count" aria-label={`第 ${blockIndex} 题，共 ${blockCount} 题`}>
+          {blockIndex}/{blockCount}
+        </span>
+        <button type="button" className="lesson__exit" onClick={() => setConfirmExit(true)} aria-label="今天先到这里">
+          <ExitGlyph />
+        </button>
+      </header>
+      <div className="lesson__progress">
+        <span style={{ width: `${progress}%` }} />
+      </div>
+
+      <main className="lesson__stage">
+        {current.kind === 'math' && (
+          <div className="lesson__prompt">
+            {current.text && <p className="lesson__text">{current.text}</p>}
+            <p className="lesson__equation">
+              {current.a} {current.op === '+' ? '+' : '−'} {current.b} = ?
+            </p>
+            <button
+              type="button"
+              className="lesson__listen"
+              aria-label="听题"
+              onClick={() =>
+                playSequence(
+                  [cnNumber(current.a), current.op === '+' ? '加' : '减', cnNumber(current.b)],
+                  { voiceUri, muted, rate: 0.85 },
+                )
+              }
+            >
+              <SpeakerGlyph size={34} />
+            </button>
+          </div>
+        )}
+
+        {(current.kind === 'char-sound' ||
+          current.kind === 'py-form' ||
+          current.kind === 'py-pick' ||
+          current.kind === 'py-tone') && (
+          <div className="lesson__prompt">
+            <button
+              type="button"
+              className="lesson__listen"
+              onClick={() => sayQuestion(current.speak)}
+              aria-label="再听一遍"
+            >
+              <SpeakerGlyph size={34} />
+            </button>
+          </div>
+        )}
+
+        {current.kind === 'char-icon' && (
+          <div className="lesson__prompt">
+            <p className="lesson__char">{current.char}</p>
+          </div>
+        )}
+
+        {current.kind === 'py-teach' && (
+          <div className="lesson__prompt">
+            <button type="button" className="lesson__teach" onClick={advance} aria-label="下一个">
+              <span className="lesson__teach-line">
+                {current.parts}
+                <i aria-hidden>→</i>
+                <b>{current.display}</b>
+              </span>
+              <span className="lesson__teach-tip">点一下，看下一个</span>
+            </button>
+            <button
+              type="button"
+              className="lesson__listen"
+              onClick={() => sayQuestion(current.speak)}
+              aria-label="再听一遍"
+            >
+              <SpeakerGlyph size={34} />
+            </button>
+          </div>
+        )}
+
+        {current.kind === 'char-teach' && (
+          <div className="lesson__prompt">
+            <button type="button" className="lesson__teach" onClick={advance} aria-label="下一个">
+              {current.paths && <CharIcon paths={current.paths} size={88} />}
+              <span className="lesson__char">{current.char}</span>
+              <span className="lesson__teach-tip">点一下，看下一个</span>
+            </button>
+            <button
+              type="button"
+              className="lesson__listen"
+              onClick={() => sayQuestion(current.speak)}
+              aria-label="再听一遍"
+            >
+              <SpeakerGlyph size={34} />
+            </button>
+          </div>
+        )}
+
+        {current.kind !== 'py-teach' && current.kind !== 'char-teach' && (
+          <div className={current.kind === 'char-icon' ? 'lesson__options lesson__options--icons' : 'lesson__options'}>
+            {current.kind === 'char-icon'
+              ? current.options.map((opt, i) => (
+                  <button
+                    key={opt.ch}
+                    type="button"
+                    className={optionClassFor(i, 'icon')}
+                    onClick={() => handlePick(i)}
+                    disabled={status !== 'idle' || wrongPicks.includes(i)}
+                  >
+                    <CharIcon paths={opt.paths} />
+                  </button>
+                ))
+              : current.kind === 'char-sound'
+                ? current.options.map((opt, i) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      className={optionClassFor(i, 'char')}
+                      onClick={() => handlePick(i)}
+                      disabled={status !== 'idle' || wrongPicks.includes(i)}
+                    >
+                      {opt}
+                    </button>
+                  ))
+                : current.kind === 'py-pick'
+                  ? current.options.map((opt, i) => (
+                      <button
+                        key={`${opt}-${i}`}
+                        type="button"
+                        className={optionClassFor(i, 'syllable')}
+                        onClick={() => handlePick(i)}
+                        disabled={status !== 'idle' || wrongPicks.includes(i)}
+                      >
+                        {opt}
+                      </button>
+                    ))
+                  : current.options.map((opt, i) => (
+                      <button
+                        key={`${opt}-${i}`}
+                        type="button"
+                        className={optionClassFor(i)}
+                        onClick={() => handlePick(i)}
+                        disabled={status !== 'idle' || wrongPicks.includes(i)}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+          </div>
+        )}
+      </main>
+
+      {todayChars.length > 0 && (
+        <div className="lesson__tray" aria-label="今天的收获">
+          {todayChars.map((ch) =>
+            collected.includes(ch) ? (
+              <span key={ch} className="lesson__slot is-got">
+                {ch}
+              </span>
+            ) : (
+              <span key={ch} className="lesson__slot" />
+            ),
+          )}
+        </div>
+      )}
+
+      {/* 反馈已经长在选项上，这里只留给读屏器；视觉层不再弹底部徽章 */}
+      <p className="lesson__sr" role="status" aria-live="polite">
+        {status === 'right'
+          ? praise
+          : status === 'wrong'
+            ? '再试一次'
+            : status === 'reveal'
+              ? '这是正确答案'
+              : ''}
+      </p>
+
+      {confirmExit && (
+        <div className="lesson__confirm" role="dialog" aria-label="今天先到这里">
+          <button
+            type="button"
+            className="lesson__confirm-stay"
+            onClick={() => setConfirmExit(false)}
+            aria-label="继续做"
+          >
+            <PlayGlyph size={68} />
+          </button>
+          <button type="button" className="lesson__confirm-leave" onClick={leave} aria-label="今天到这里">
+            <ExitGlyph size={30} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
