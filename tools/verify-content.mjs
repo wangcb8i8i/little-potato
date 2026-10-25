@@ -338,6 +338,25 @@ check('题池够三个月不重复', () => {
   return `${mathPool.problems.length} 条 ≥ ${need}（约 ${mathSessions} 次课）`;
 });
 
+// ---------- 字形 ----------
+
+section('字形 fontCoverage.json');
+
+check('字表的每个字都在字体子集里', () => {
+  const covered = new Set(read('src/learn/data/fontCoverage.json'));
+  const missing = chars.filter((c) => !covered.has(c.ch)).map((c) => c.ch);
+  assert(missing.length === 0, `缺 ${missing.length} 个字形：${missing.slice(0, 12).join('')}`);
+  return `${covered.size} 个字形`;
+});
+
+check('归族题的偏旁也在字体子集里', () => {
+  const covered = new Set(read('src/learn/data/fontCoverage.json'));
+  const all = read('src/learn/data/families.json').map((f) => f.component);
+  const missing = all.filter((c) => !covered.has(c));
+  assert(missing.length === 0, `缺偏旁字形：${missing.join(' ')}`);
+  return `${all.length} 个偏旁`;
+});
+
 // ---------- 出题的可答性 ----------
 
 section('出题可答性（每题都必须 puntos 得到答案）');

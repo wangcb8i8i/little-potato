@@ -9,7 +9,7 @@ import { dayKey, recordResult, shiftDay, unitKey, type Book } from '@/learn/prog
 import { playOrSpeak, playSequence, stopAudio } from '@/speech/clips';
 import { cnNumber, localizeNumbers, mathSpeech } from '@/speech/numbers';
 import { Bean } from '@/components/Bean';
-import { FlowerBand, flowerSlots } from '@/pages/Play/formats';
+import { FlowerBand, flowerSlots } from '@/components/Flowers';
 import {
   BlendBoard,
   CharField,

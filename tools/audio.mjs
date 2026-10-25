@@ -35,18 +35,11 @@ try {
   process.exit(1);
 }
 
-const content = JSON.parse(fs.readFileSync(new URL('src/learn/data/content.json', ROOT), 'utf8'));
-
 /** 查找串 → 朗读串。查找串是代码里写的那个（拼音读 speak、汉字读 speak、口算读整句） */
 const texts = new Map();
 const add = (key, said = key) => {
   if (!texts.has(key)) texts.set(key, said);
 };
-
-// 拼音音节：读带调拼音，不读汉字（汉字有多音字风险）
-for (const station of content.stations) {
-  for (const syl of station.syllables) add(syl.speak, spokenSyllable(syl.speak));
-}
 
 // 学习库的识字读音：689 字的朗读串（轻声读汉字本身，见 pinyin.ts spokenChar）
 const libraryChars = JSON.parse(fs.readFileSync(new URL('src/learn/data/chars.json', ROOT), 'utf8'));
@@ -62,9 +55,6 @@ const library = JSON.parse(fs.readFileSync(new URL('src/learn/data/syllables.jso
 for (const syl of library) {
   for (const tone of syl.tones) add(tone, spokenSyllable(tone));
 }
-
-// 识字读音：1–4 声读拼音，轻声只能读汉字
-for (const ch of content.chars) add(ch.speak, spokenChar(ch.ch, ch.speak));
 
 // 固定短语（界面语音）
 for (const phrase of [
@@ -86,19 +76,6 @@ for (const phrase of [
   '我们已经连着来了好几天，今天再来一次吧',
 ]) add(phrase);
 
-// 第 N 次
-for (let n = 1; n <= 71; n++) add(`第${cnNumber(n)}次`);
-
-// 站牌报题量：「口算，五题」——题量跟设置走，不是固定串。
-// 上限 30 与 quiz-audit 的题量断言对得上：真出现 30 题以上的站，审计会报出来。
-for (const label of ['口算', '拼音', '识字']) {
-  for (let n = 1; n <= 30; n++) add(`${label}，${cnNumber(n)}题`);
-}
-
-// 首页小豆的台词按剩余站数变
-for (let n = 1; n <= 3; n++) add(`还剩${cnNumber(n)}件事，我们接着来`);
-add('上次做到一半，我们从中间接着来');
-add('今天走完了，明天再来');
 
 // 学习库的算术池：口算整句 + 情境题干（题干存阿拉伯数字，朗读时转中文）
 const mathPool = JSON.parse(fs.readFileSync(new URL('src/learn/data/mathPool.json', ROOT), 'utf8'));
@@ -107,14 +84,6 @@ for (const p of mathPool.problems) {
   if (p.text) add(localizeNumbers(p.text));
 }
 for (const p of mathPool.place) add(cnNumber(p.value));
-
-// 口算与情境题：整句一条，不走分段拼接
-for (const node of content.arithmetic.nodes) {
-  for (const problem of node.problems) {
-    add(mathSpeech(problem.a, problem.op, problem.b));
-    if (problem.text) add(problem.text, localizeNumbers(problem.text));
-  }
-}
 
 // 哈希带上引擎参数：换音色或语速就会整批重生成，而不是悄悄留下旧声音
 const key = (said) => crypto.createHash('sha1').update(`${VOICE}|${RATE}|${said}`).digest('hex').slice(0, 12);

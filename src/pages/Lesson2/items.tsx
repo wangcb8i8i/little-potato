@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { displaySyllable } from '@/learn/pinyin';
 import type { Item } from '@/learn/lesson';
 import { SpeakerGlyph } from '@/components/Glyph';
-import { ToneCurve } from '@/components/Stage';
+import { ToneCurve } from '@/components/ToneCurve';
 
 /** 题面的听筒：题目靠听，所以它必须一直是最大那个可点物 */
 export function Ear({ onTap }: { onTap: () => void }) {

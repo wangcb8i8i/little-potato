@@ -8,7 +8,6 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "audio": "node tools/audio.mjs",
-    "audit": "node tools/quiz-audit.mjs",
     "verify": "node tools/verify-content.mjs",
     "content": "node tools/build-content.mjs",
     "font": "node tools/font.mjs"

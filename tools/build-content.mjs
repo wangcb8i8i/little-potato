@@ -106,9 +106,12 @@ for (const line of need('ids.txt').split('\n')) {
   if (p.length >= 3) idsMap.set(p[1], p[2]);
 }
 
-// 已有的 259 字是逐个校过的（含朗读串），优先沿用，保证音频 key 不变
-const old = JSON.parse(readFileSync(join(OUT, 'content.json'), 'utf8'));
-const curated = new Map(old.chars.map((c) => [c.ch, c]));
+// 第一批 259 字当时是逐个校过的（含朗读串）。旧内容文件已经删了，
+// 它的读音早就烤进了 chars.json 与 audio.json —— 这里只做「有就沿用」。
+const curatedPath = join(OUT, 'content.json');
+const curated = existsSync(curatedPath)
+  ? new Map(JSON.parse(readFileSync(curatedPath, 'utf8')).chars.map((c) => [c.ch, c]))
+  : new Map();
 
 // ---------- 部件 ----------
 
