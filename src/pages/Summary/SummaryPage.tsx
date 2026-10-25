@@ -3,19 +3,19 @@ import { ensureVoices, getVoiceOptions, resetSpeechEngine, speechReport } from '
 import { hasClip, playSequence } from '@/speech/clips';
 import { speak } from '@/speech/tts';
 import { daysSince, learnedUpTo, missedChars, summary, todayKey, type LearnState } from '@/learn/state';
-import {
-  PLANNED_CHARS,
+import { PLANNED_CHARS,
   PLANNED_STATIONS,
   groupById,
   sessionAt,
   stationById,
 } from '@/learn/content';
 import { CHECK_NODES, type CheckNodeId } from '@/learn/checks';
+import type { KindSwitches, Settings } from '@/learn/settings';
 
 type Props = {
   state: LearnState;
   onBack: () => void;
-  onChange: (next: LearnState) => void;
+  onChange: (next: LearnState | ((prev: LearnState) => LearnState)) => void;
   onReset: () => void;
   onStartCheck: (node: CheckNodeId) => void;
   onExtra: () => void;
@@ -49,6 +49,17 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
   const speech = speechReport();
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  function setSettings(patch: Partial<Settings>) {
+    onChange((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
+  }
+
+  function setKind(key: keyof KindSwitches, value: boolean) {
+    onChange((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, kinds: { ...prev.settings.kinds, [key]: value } },
+    }));
+  }
   /** 节点 0 的摸底是内容量的唯一取数依据，没做过就先把这张卡放在最上面 */
   const hasBaseline = state.checks.some((check) => check.node === 0);
 
@@ -218,6 +229,100 @@ export function SummaryPage({ state, onBack, onChange, onReset, onStartCheck, on
           })}
         </ul>
         <p className="summary__note">平时不验收；孩子做对对错都不打分、不排名。</p>
+      </section>
+
+      <section className="summary__card">
+        <h2>节奏与难度</h2>
+        <p className="summary__note">只改下一次出什么题，不改内容进度；下一次开课生效。</p>
+
+        <div className="summary__knob">
+          <span className="summary__knob-name">难度</span>
+          <div className="summary__seg">
+            {([['normal', '标准'], ['easy', '简单']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={state.settings.level === value ? 'is-on' : ''}
+                onClick={() => setSettings({ level: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small className="summary__knob-hint">
+            {state.settings.level === 'easy'
+              ? '选项少一个；不出拼合题、不出看字选图（这两类要同时想两件事）'
+              : '四项选项，题型全出'}
+          </small>
+        </div>
+
+        <div className="summary__knob">
+          <span className="summary__knob-name">题量</span>
+          <div className="summary__seg">
+            {([['normal', '标准'], ['light', '轻']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={state.settings.load === value ? 'is-on' : ''}
+                onClick={() => setSettings({ load: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small className="summary__knob-hint">
+            {state.settings.load === 'light'
+              ? '口算十题降为六题，拼音八题降为五题，识字只走一半的组'
+              : '口算十题、拼音八题、识字按计划走完当天的组'}
+          </small>
+        </div>
+
+        <div className="summary__knob">
+          <span className="summary__knob-name">复习</span>
+          <div className="summary__seg">
+            {([['normal', '标准'], ['more', '多复习']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={state.settings.review === value ? 'is-on' : ''}
+                onClick={() => setSettings({ review: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small className="summary__knob-hint">
+            {state.settings.review === 'more'
+              ? '识字多带一组旧字；答错的字最多抢四个复习位（标准是两个）'
+              : '识字以新字为主，答错的字最多抢两个复习位'}
+          </small>
+        </div>
+
+        <div className="summary__knob">
+          <span className="summary__knob-name">题型</span>
+          <div className="summary__toggles">
+            {(
+              [
+                ['pyForm', '拼音 · 拼合'],
+                ['pyPick', '拼音 · 听音选形'],
+                ['pyTone', '拼音 · 声调'],
+                ['charIcon', '识字 · 看字选图'],
+              ] as [keyof KindSwitches, string][]
+            ).map(([key, label]) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={state.settings.kinds[key]}
+                  onChange={(event) => setKind(key, event.target.checked)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <small className="summary__knob-hint">
+            拼音三种全关时仍会保留「听音选形」，否则那一站是空的。简单档下拼合与看字选图不出，开关也不生效。
+          </small>
+        </div>
       </section>
 
       <section className="summary__card">

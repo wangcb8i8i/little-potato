@@ -1,0 +1,650 @@
+// 内容自检：数据契约 + 判定内核。
+// 用法：npm run verify
+//
+// 这里断言的是「库能不能用」，不是「代码跑得动」：
+// 一个字缺拼音、一个音节拆不回去、一个族指向不存在的字，都会让孩子做到错题。
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+import { displaySyllable } from '../src/learn/pinyin.ts';
+import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } from '../src/learn/judge/index.ts';
+
+const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
+const chars = read('src/learn/data/chars.json');
+const families = read('src/learn/data/families.json');
+const syllables = read('src/learn/data/syllables.json');
+
+// 内容一改就要同步这里。写死是故意的：悄悄少 20 个字是这类产品最难发现的错。
+const EXPECT = { chars: 689, syllables: 279, volume1a: 296, volume1b: 393 };
+
+let failed = 0;
+let passed = 0;
+const check = (name, fn) => {
+  try {
+    const detail = fn();
+    passed += 1;
+    console.log(`  ✓ ${name}${detail ? ` · ${detail}` : ''}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`  ✗ ${name}\n      ${error.message}`);
+  }
+};
+const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const numberWord = (n) => {
+  if (n < 10) return DIGITS[n];
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  const head = tens === 1 ? '十' : `${DIGITS[tens]}十`;
+  return ones === 0 ? head : `${head}${DIGITS[ones]}`;
+};
+
+const assert = (cond, message) => {
+  if (!cond) throw new Error(message);
+};
+
+const section = (title) => console.log(`\n${title}`);
+
+// ---------- 字 ----------
+
+section('字表 chars.json');
+
+check(`共 ${EXPECT.chars} 个字`, () => {
+  assert(chars.length === EXPECT.chars, `实际 ${chars.length}`);
+  return null;
+});
+
+check('字不重复', () => {
+  const seen = new Set();
+  for (const c of chars) {
+    assert(!seen.has(c.ch), `${c.ch} 出现了两次`);
+    seen.add(c.ch);
+  }
+  return null;
+});
+
+check('一上 296 / 一下 393（表内 300 + 400，去重后）', () => {
+  const a = chars.filter((c) => c.volume === '1a').length;
+  const b = chars.filter((c) => c.volume === '1b').length;
+  assert(a === EXPECT.volume1a, `一上 ${a}`);
+  assert(b === EXPECT.volume1b, `一下 ${b}`);
+  return `${a} + ${b}`;
+});
+
+check('每个字有拼音和朗读串', () => {
+  for (const c of chars) {
+    assert(c.py && c.py.trim(), `${c.ch} 缺拼音`);
+    assert(c.speak && c.speak.trim(), `${c.ch} 缺朗读串`);
+  }
+  return null;
+});
+
+check('朗读串的调号与拼音对得上', () => {
+  const MARK_TONE = new Map();
+  for (const marks of ['āáǎà', 'ōóǒò', 'ēéěè', 'īíǐì', 'ūúǔù', 'ǖǘǚǜ']) {
+    [...marks].forEach((m, i) => MARK_TONE.set(m, i + 1));
+  }
+  let soft = 0;
+  for (const c of chars) {
+    const marked = [...c.py].filter((ch) => MARK_TONE.has(ch));
+    const fromPy = marked.length ? MARK_TONE.get(marked[0]) : 0;
+    const fromSpeak = Number(c.speak.at(-1)) || 0;
+    if (fromPy === 0) {
+      // 轻声：拼音不带调号，朗读串必须走 5 声（引擎读不出中性调，只能喂汉字）
+      assert(fromSpeak === 5, `${c.ch} 是轻声，朗读串 ${c.speak} 却是 ${fromSpeak} 声`);
+      soft += 1;
+      continue;
+    }
+    assert(fromPy === fromSpeak, `${c.ch} 拼音 ${c.py} 是 ${fromPy} 声，朗读串 ${c.speak} 是 ${fromSpeak} 声`);
+  }
+  return `轻声 ${soft} 字`;
+});
+
+check('独体字没有部件，合体字有', () => {
+  for (const c of chars) {
+    assert(Array.isArray(c.parts), `${c.ch} 的 parts 不是数组`);
+    if (c.solid) assert(c.parts.length === 0, `${c.ch} 标了独体却有部件`);
+    else assert(c.parts.length > 0, `${c.ch} 标了合体却没有部件`);
+  }
+  const solid = chars.filter((c) => c.solid).length;
+  return `独体 ${solid} / 合体 ${chars.length - solid}`;
+});
+
+check('族的归属都指得着', () => {
+  const ids = new Set(families.map((f) => f.id));
+  for (const c of chars) {
+    if (c.family !== null) assert(ids.has(c.family), `${c.ch} 的族 ${c.family} 不存在`);
+  }
+  const owned = chars.filter((c) => c.family).length;
+  return `${owned} 字有族，${chars.length - owned} 字无族`;
+});
+
+// ---------- 族 ----------
+
+section('构字族 families.json');
+
+check('族 id 不重复', () => {
+  const seen = new Set();
+  for (const f of families) {
+    assert(!seen.has(f.id), `${f.id} 重复`);
+    seen.add(f.id);
+  }
+  return `${families.length} 族`;
+});
+
+check('每族至少 3 个字', () => {
+  for (const f of families) assert(f.members.length >= 3, `${f.id} 只有 ${f.members.length} 个字`);
+  return null;
+});
+
+check('族的成员都在字表里，且真的含这个部件', () => {
+  const byChar = new Map(chars.map((c) => [c.ch, c]));
+  for (const f of families) {
+    for (const member of f.members) {
+      const c = byChar.get(member);
+      assert(c, `${f.id} 里的 ${member} 不在字表`);
+      assert(c.parts.includes(f.component), `${member} 的部件是 ${c.parts.join('+') || '（独体）'}，不含 ${f.component}`);
+    }
+    assert(['偏旁', '成字', '部件'].includes(f.kind), `${f.id} 的 kind 是 ${f.kind}`);
+  }
+  return null;
+});
+
+// ---------- 音节 ----------
+
+section('音节表 syllables.json');
+
+check(`共 ${EXPECT.syllables} 个音节`, () => {
+  assert(syllables.length === EXPECT.syllables, `实际 ${syllables.length}`);
+  return null;
+});
+
+check('音节不重复', () => {
+  const seen = new Set();
+  for (const s of syllables) {
+    assert(!seen.has(s.base), `${s.base} 重复`);
+    seen.add(s.base);
+  }
+  return null;
+});
+
+check('声母 + 韵母 能拼回原音节', () => {
+  for (const s of syllables) {
+    const rebuilt = s.sm + s.ym;
+    const same = rebuilt === s.base || (['j', 'q', 'x', 'y'].includes(s.sm) && s.ym.startsWith('ü') && rebuilt.replace('ü', 'u') === s.base);
+    assert(same, `${s.base} 拆成 ${s.sm || '∅'} + ${s.ym}，拼不回去`);
+  }
+  return null;
+});
+
+check('每个音节归到四类池之一', () => {
+  const pools = {};
+  for (const s of syllables) {
+    assert(['single', 'compound', 'nasal', 'triple'].includes(s.pool), `${s.base} 落在 ${s.pool}`);
+    pools[s.pool] = (pools[s.pool] ?? 0) + 1;
+  }
+  return `单韵母 ${pools.single} / 复韵母 ${pools.compound} / 鼻韵母 ${pools.nasal} / 三拼 ${pools.triple}`;
+});
+
+check('四个声调的朗读串与字形都对得上', () => {
+  for (const s of syllables) {
+    assert(s.tones.length === 4 && s.display.length === 4, `${s.base} 声调不是四条`);
+    for (let t = 1; t <= 4; t++) {
+      assert(s.tones[t - 1] === `${s.base}${t}`, `${s.base} 的 ${t} 声朗读串是 ${s.tones[t - 1]}`);
+      const expected = displaySyllable(`${s.base}${t}`);
+      assert(s.display[t - 1] === expected, `${s.base}${t} 写成 ${s.display[t - 1]}，应为 ${expected}`);
+    }
+  }
+  return null;
+});
+
+check('每个字的读音都在音节表里', () => {
+  const bases = new Set(syllables.map((s) => s.base));
+  for (const c of chars) {
+    const tone = Number(c.speak.at(-1)) || 0;
+    const base = tone ? c.speak.slice(0, -1) : c.speak;
+    assert(bases.has(base), `${c.ch} 读 ${c.speak}，但 ${base} 不在音节表`);
+  }
+  return null;
+});
+
+// ---------- 识字关 ----------
+
+section('识字关 charLevels.json / compose.json / words.json');
+
+const charLevels = read('src/learn/data/charLevels.json');
+const compose = read('src/learn/data/compose.json');
+const words = read('src/learn/data/words.json');
+const charSet = new Set(chars.map((c) => c.ch));
+
+check('字关覆盖的字都在字表里且不重复', () => {
+  const seen = new Set();
+  for (const level of charLevels) {
+    for (const ch of level.chars) {
+      assert(charSet.has(ch), `${level.id} 里的 ${ch} 不在字表`);
+      assert(!seen.has(ch), `${ch} 出现在两关里`);
+      seen.add(ch);
+    }
+  }
+  return `${charLevels.length} 关 / ${seen.size} 字`;
+});
+
+check('每关 6–14 个字，题量不超过字数', () => {
+  let small = 0;
+  for (const level of charLevels) {
+    assert(level.chars.length >= 6 && level.chars.length <= 14, `${level.id} 有 ${level.chars.length} 个字`);
+    assert(level.practice <= level.chars.length, `${level.id} 题量比字数还多`);
+    if (level.chars.length < 8) small += 1;
+  }
+  return `${charLevels.length} 关，其中 ${small} 关不到 8 字`;
+});
+
+check('带偏旁的关，偏旁真的出现在成员字里', () => {
+  const byChar = new Map(chars.map((c) => [c.ch, c]));
+  let withRadical = 0;
+  for (const level of charLevels) {
+    if (!level.radical) continue;
+    withRadical += 1;
+    const hit = level.chars.filter((ch) => byChar.get(ch).parts.includes(level.radical));
+    assert(hit.length >= 2, `${level.id} 里带 ${level.radical} 的字只有 ${hit.length} 个`);
+  }
+  return `${withRadical} 关带偏旁`;
+});
+
+check('组字表：两块都是字，结果在表内，拆的不是纯笔画', () => {
+  const STROKE = new Set(['一', '丨', '丿', '丶', '乙', '十', '八', '二', '三']);
+  const NUMERALS = new Set([...'一二三四五六七八九十百千万']);
+  for (const entry of compose) {
+    assert(charSet.has(entry.ch), `${entry.ch} 不在字表`);
+    assert(entry.parts.length === 2, `${entry.ch} 的部件不是两块`);
+    for (const part of entry.parts) assert(charSet.has(part), `${entry.ch} 的部件 ${part} 不在字表`);
+    // 两块都是笔画部件（一+一=二、十+一=土）是笔画级拆分，不能当组字教
+    assert(!entry.parts.every((p) => STROKE.has(p)), `${entry.ch} 是纯笔画拼出来的`);
+    assert(!NUMERALS.has(entry.ch), `${entry.ch} 是数字，拆法不可靠`);
+  }
+  return `${compose.length} 条`;
+});
+
+check('词表：两字词，两个字都在表内', () => {
+  for (const row of words) {
+    assert(charSet.has(row.ch), `词表里的 ${row.ch} 不在字表`);
+    for (const word of row.words) {
+      assert([...word].length === 2, `${word} 不是两字词`);
+      assert([...word].every((ch) => charSet.has(ch)), `${word} 含表外的字`);
+    }
+  }
+  return `${words.length} 字 / ${words.reduce((s, x) => s + x.words.length, 0)} 词`;
+});
+
+// ---------- 算术题池 ----------
+
+section('算术题池 mathPool.json');
+
+const mathPool = read('src/learn/data/mathPool.json');
+
+check('答案与算式对得上', () => {
+  for (const p of mathPool.problems) {
+    const want = p.op === '+' ? p.a + p.b : p.a - p.b;
+    assert(want === p.answer, `${p.id}: ${p.a}${p.op}${p.b} 应为 ${want}，写的是 ${p.answer}`);
+    assert(p.answer >= 0, `${p.id} 答案是负数`);
+  }
+  return `${mathPool.problems.length} 题`;
+});
+
+check('补过程真的能补到 10', () => {
+  let n = 0;
+  for (const p of mathPool.problems) {
+    if (!p.steps) continue;
+    n += 1;
+    const [first, second] = p.steps;
+    const mid = p.op === '+' ? p.a + first : p.a - first;
+    // 20 以内凑到 10，100 以内凑到整十（28+2=30）
+    assert(mid % 10 === 0, `${p.id}: ${p.a}${p.op}${first} 得到 ${mid}，不是整十`);
+    assert(first + second === p.b, `${p.id}: ${first}+${second} 不等于 ${p.b}`);
+    assert(first >= 1 && second >= 1, `${p.id}: 拆出了 0（${first},${second}）`);
+  }
+  return `${n} 题有补过程`;
+});
+
+check('题干的运算词与算式同源', () => {
+  for (const p of mathPool.problems) {
+    if (!p.text) continue;
+    if (p.op === '+') {
+      assert(/一共/.test(p.text), `${p.id}: 加法题干里没有「一共」— ${p.text}`);
+      assert(!/还剩|吃掉|开走|飞走|拿走/.test(p.text), `${p.id}: 加法题干用了减法词 — ${p.text}`);
+    } else {
+      assert(/还剩/.test(p.text), `${p.id}: 减法题干里没有「还剩」— ${p.text}`);
+      assert(!/一共|又放进|又开来|又飞来/.test(p.text), `${p.id}: 减法题干用了加法词 — ${p.text}`);
+    }
+  }
+  return `${mathPool.problems.filter((p) => p.text).length} 条情境`;
+});
+
+check('位值题的十位个位拆得对', () => {
+  for (const p of mathPool.place) {
+    assert(Math.floor(p.value / 10) === p.tens, `${p.id}: 十位错`);
+    assert(p.value % 10 === p.ones, `${p.id}: 个位错`);
+  }
+  return `${mathPool.place.length} 题`;
+});
+
+check('题池够三个月不重复', () => {
+  // 每周 4 次课，三科轮着来 —— 算术大约占三分之一，每次十来题
+  const weeks = 13;
+  const mathSessions = Math.round((4 * weeks) / 3);
+  const itemsPerSession = 12;
+  const need = mathSessions * itemsPerSession;
+  assert(mathPool.problems.length >= need, `题池 ${mathPool.problems.length} 条，三个月算术要 ${need} 条`);
+  return `${mathPool.problems.length} 条 ≥ ${need}（约 ${mathSessions} 次课）`;
+});
+
+// ---------- 出题的可答性 ----------
+
+section('出题可答性（每题都必须 puntos 得到答案）');
+
+// 这几个模块是 TS + 省略扩展名的相对导入，Node 直接加载不了：走 vite 的 ssr 加载
+const { createServer } = await import('vite');
+const vite = await createServer({ root: process.cwd(), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+const { planMathLesson, MATH_LEVELS } = await vite.ssrLoadModule('/src/learn/mathLesson.ts');
+const { planCharLesson, CHAR_LEVELS } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
+const { planLesson: planPy } = await vite.ssrLoadModule('/src/learn/lesson.ts');
+const { PINYIN_LEVELS } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
+
+const EMPTY = { units: {}, retry: [], enteredAt: {} };
+
+check('算术题：要填的每个数都在数字板上', () => {
+  let n = 0;
+  for (const level of MATH_LEVELS) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const plan = planMathLesson(level, EMPTY, '2026-01-01', seed);
+      for (const screen of plan.screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        n += 1;
+        const need =
+          item.kind === 'math-steps'
+            ? item.steps
+            : item.kind === 'math-fill' || item.kind === 'math-model'
+              ? [item.answer]
+              : item.kind === 'math-place'
+                ? [item.tens, item.ones]
+                : [];
+        for (const value of need) {
+          assert(item.options.includes(value), `${item.id}: 数字板没有 ${value}（板上是 ${item.options.join(',')}）`);
+        }
+      }
+    }
+  }
+  return `${n} 道题`;
+});
+
+check('识字题：答案在场上，且选项不重复', () => {
+  let n = 0;
+  for (const level of CHAR_LEVELS) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const plan = planCharLesson(level, EMPTY, '2026-01-01', seed);
+      for (const screen of plan.screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        n += 1;
+        assert(new Set(item.options).size === item.options.length, `${item.id}: 选项重复`);
+        if (item.kind === 'char-family') {
+          for (const ch of item.answer) assert(item.options.includes(ch), `${item.id}: 场上没有 ${ch}`);
+        } else {
+          assert(item.options.includes(item.answer), `${item.id}: 场上没有答案 ${item.answer}`);
+        }
+      }
+    }
+  }
+  return `${n} 道题`;
+});
+
+check('拼音题：答案在选项里', () => {
+  let n = 0;
+  for (const level of PINYIN_LEVELS) {
+    if (level.pool.length === 0) continue;
+    for (let seed = 1; seed <= 6; seed++) {
+      const plan = planPy(level, EMPTY, '2026-01-01', seed);
+      for (const screen of plan.screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        n += 1;
+        if (item.kind === 'pick') {
+          assert(item.options.includes(item.answer), `${item.id}: 选项里没有 ${item.answer}`);
+        } else if (item.kind === 'blend') {
+          assert(item.smPool.includes(item.answerSm), `${item.id}: 声母栏没有 ${item.answerSm}`);
+          assert(item.ymPool.includes(item.answerYm), `${item.id}: 韵母栏没有 ${item.answerYm}`);
+        }
+      }
+    }
+  }
+  return `${n} 道题`;
+});
+
+// ---------- 音频 ----------
+
+section('音频 audio.json');
+
+const audio = read('src/learn/audio.json');
+
+check('每个音节的四个声调都有预生成音频', () => {
+  const missing = [];
+  for (const s of syllables) {
+    for (const tone of s.tones) if (!audio[tone]) missing.push(tone);
+  }
+  assert(missing.length === 0, `缺 ${missing.length} 条：${missing.slice(0, 12).join(' ')}`);
+  return `${syllables.length * 4} 条全覆盖`;
+});
+
+check('每个识字关的字都有读音音频', () => {
+  const missing = [];
+  const inLevels = new Set(charLevels.flatMap((l) => l.chars));
+  for (const c of chars) {
+    if (inLevels.has(c.ch) && !audio[c.speak]) missing.push(c.ch);
+  }
+  assert(missing.length === 0, `缺 ${missing.length} 个：${missing.slice(0, 10).join('')}`);
+  return `${inLevels.size} 字`;
+});
+
+check('偏旁名称都有音频', () => {
+  const families = read('src/learn/data/families.json');
+  const missing = families.filter((f) => f.name && !audio[f.name]).map((f) => f.name);
+  assert(missing.length === 0, `缺：${missing.join('、')}`);
+  return `${families.filter((f) => f.name).length} 个偏旁名`;
+});
+
+check('每道口算题与情境题都有音频', () => {
+  const missing = [];
+  for (const p of mathPool.problems) {
+    const said = p.op === '+' ? `${numberWord(p.a)}加${numberWord(p.b)}` : `${numberWord(p.a)}减${numberWord(p.b)}`;
+    if (!audio[said]) missing.push(said);
+    if (p.text) {
+      const localized = p.text.replace(/\s*\d+\s*/g, (digits) => numberWord(Number(digits.trim())));
+      if (!audio[localized]) missing.push(localized);
+    }
+  }
+  assert(missing.length === 0, `缺 ${missing.length} 条：${missing.slice(0, 5).join(' / ')}`);
+  return `${mathPool.problems.length} 题`;
+});
+
+check('新链路的固定台词都有音频', () => {
+  const lines = [
+    '先看一遍，跟着读',
+    '听一听，把两块推到中间',
+    '听一听，标在哪、是第几声',
+    '听一听，是哪一个',
+    '明天还会见到这几块',
+    '明天还会见到新的音节',
+    '再试一次',
+  ];
+  const missing = lines.filter((line) => !audio[line]);
+  assert(missing.length === 0, `缺：${missing.join('、')}`);
+  return null;
+});
+
+check('音频文件都在目录里', () => {
+  const fs = require('node:fs');
+  const missing = Object.entries(audio).filter(([, id]) => !fs.existsSync(`public/audio/${id}.m4a`));
+  assert(missing.length === 0, `缺 ${missing.length} 个文件：${missing.slice(0, 6).map(([k]) => k).join(' ')}`);
+  return `${Object.keys(audio).length} 条 key`;
+});
+
+// ---------- 判定内核 ----------
+
+section('判定 judge/');
+
+check('指：挑对了通过，挑错了不过', () => {
+  assert(judgePick('日', '日').ok, '挑对却判错');
+  assert(!judgePick('目', '日').ok, '挑错却判对');
+  return null;
+});
+
+check('填：多个等价解都算对', () => {
+  assert(judgeFill([2, 3], [[2, 3]]).ok, '标准解没通过');
+  assert(judgeFill(['2', '3'], [[2, 3]]).ok, '数字写成字符串就判错');
+  assert(!judgeFill([3, 2], [[2, 3]]).ok, '顺序错了却通过');
+  assert(judgeFill([10], [[10], [8 + 2]]).ok, '等价解没通过');
+  return null;
+});
+
+check('接：两块相撞，顺序有意义', () => {
+  assert(judgeConnect(['b', 'a'], 'ba').ok, 'b+a 没拼出 ba');
+  assert(judgeConnect(['j', 'i', 'a'], 'jia').ok, '三拼不成立');
+  assert(judgeConnect(['j', 'ü'], 'ju').ok, 'j+ü 应写作 ju');
+  assert(!judgeConnect(['b', 'i'], 'ba').ok, 'b+i 判成了 ba');
+  // 组字走组字表：拼不成字时 resolve 返回空串，直接判不过
+  const table = { '日+月': '明', '人+木': '休' };
+  const compose = (parts) => table[parts.join('+')];
+  assert(judgeConnect(['日', '月'], '明', compose).ok, '日月不成明');
+  assert(!judgeConnect(['月', '日'], '明', compose).ok, '月日也判成明了');
+  assert(!judgeConnect(['日', '木'], '明', compose).ok, '日+木 判成了明');
+  return null;
+});
+
+check('拖：整张摆放表比对', () => {
+  assert(judgeDrag({ 江: '氵', 河: '氵' }, { 江: '氵', 河: '氵' }).ok, '全对却判错');
+  assert(!judgeDrag({ 江: '氵', 河: '木' }, { 江: '氵', 河: '氵' }).ok, '放错却通过');
+  assert(!judgeDrag({ 江: '氵', 河: '氵', 树: '氵' }, { 江: '氵', 河: '氵' }).ok, '多放一块却通过');
+  return null;
+});
+
+check('选一组：少点一个、多点一个都不过', () => {
+  assert(judgeSet(['江', '河'], ['江', '河']).ok, '全对却判错');
+  assert(!judgeSet(['江'], ['江', '河']).ok, '少点一个却过了');
+  assert(!judgeSet(['江', '河', '树'], ['江', '河']).ok, '多点一个却过了');
+  assert(!judgeSet([], ['江']).ok, '什么都没点却过了');
+  return null;
+});
+
+check('排：顺序全对才过', () => {
+  assert(judgeOrder(['3', '8', '13'], ['3', '8', '13']).ok, '排对却判错');
+  assert(!judgeOrder(['8', '3', '13'], ['3', '8', '13']).ok, '排错却通过');
+  assert(!judgeOrder(['3', '8'], ['3', '8', '13']).ok, '少一个却通过');
+  return null;
+});
+
+// ---------- 进度与状态机 ----------
+
+section('进度 progress.ts');
+
+const { recordResult, standing, pickTargets, shiftDay, daysBetween, EMPTY_BOOK } = await import('../src/learn/progress.ts');
+const K = 'syl:ba';
+const run = (book, correct, day) => recordResult(book, K, correct, day);
+
+check('第一次见只算「在学」，不算已稳', () => {
+  const b = run(EMPTY_BOOK, true, '2026-01-01');
+  const r = b.units[K];
+  assert(r.state === 'learning', `状态是 ${r.state}`);
+  assert(r.due === '2026-01-02', `到期日是 ${r.due}`);
+  return null;
+});
+
+check('同一天再做一次不动状态', () => {
+  const b = run(EMPTY_BOOK, true, '2026-01-01');
+  const again = run(b, true, '2026-01-01');
+  const r = again.units[K];
+  assert(r.state === 'learning', `状态变成了 ${r.state}`);
+  assert(r.seen === 2, `次数是 ${r.seen}`);
+  return null;
+});
+
+check('隔天还认得 → 已稳；再隔 3 天 → 已牢', () => {
+  let b = run(EMPTY_BOOK, true, '2026-01-01');
+  b = run(b, true, '2026-01-02');
+  assert(b.units[K].state === 'solid', `第二天是 ${b.units[K].state}`);
+  assert(b.units[K].due === '2026-01-05', `到期日是 ${b.units[K].due}`);
+  b = run(b, true, '2026-01-05');
+  assert(b.units[K].state === 'held', `第五天是 ${b.units[K].state}`);
+  assert(b.units[K].due === '2026-01-15', `到期日是 ${b.units[K].due}`);
+  return null;
+});
+
+check('当天连刷两遍不能「学会」', () => {
+  let b = EMPTY_BOOK;
+  for (let i = 0; i < 5; i++) b = run(b, true, '2026-01-01');
+  assert(b.units[K].state === 'learning', `刷了五遍变成 ${b.units[K].state}`);
+  return null;
+});
+
+check('答错退一档，明天再见', () => {
+  let b = run(run(EMPTY_BOOK, true, '2026-01-01'), true, '2026-01-02');
+  assert(b.units[K].state === 'solid', '前提不成立');
+  b = run(b, false, '2026-01-05');
+  assert(b.units[K].state === 'learning', `退档后是 ${b.units[K].state}`);
+  assert(b.units[K].due === '2026-01-06', `到期日是 ${b.units[K].due}`);
+  assert(b.retry.includes(K), '没有进待回炉');
+  const fixed = run(b, true, '2026-01-05');
+  assert(!fixed.retry.includes(K), '当天做对了还留在待回炉里');
+  return null;
+});
+
+check('关的状态按池子的八成算', () => {
+  const pool = ['a', 'b', 'c', 'd', 'e'];
+  let b = EMPTY_BOOK;
+  for (const base of pool.slice(0, 2)) {
+    b = recordResult(b, `syl:${base}`, true, '2026-01-01');
+    b = recordResult(b, `syl:${base}`, true, '2026-01-02');
+  }
+  assert(standing(b, pool, 'x', '2026-01-02').state === 'learning', '两个稳就判成已稳');
+  for (const base of pool.slice(2, 4)) {
+    b = recordResult(b, `syl:${base}`, true, '2026-01-01');
+    b = recordResult(b, `syl:${base}`, true, '2026-01-02');
+  }
+  assert(standing(b, pool, 'x', '2026-01-02').state === 'solid', '四个稳（80%）没判成已稳');
+  return null;
+});
+
+check('抽题：到期的排在新内容前面', () => {
+  let b = recordResult(EMPTY_BOOK, 'syl:a', true, '2026-01-01');
+  b = recordResult(b, 'syl:b', true, '2026-01-01');
+  const picked = pickTargets(b, ['c', 'd', 'a', 'b'], '2026-01-02', 2);
+  assert(picked.join(',') === 'a,b', `抽出来是 ${picked.join(',')}`);
+  return null;
+});
+
+check('日期跨度算得对', () => {
+  assert(daysBetween('2026-01-01', '2026-01-02') === 1, '隔一天算错');
+  assert(shiftDay('2026-01-31', 1) === '2026-02-01', '跨月算错');
+  return null;
+});
+
+// ---------- 与原始输入对账 ----------
+
+section('与原始输入对账');
+
+check('字表与教材识字表一致', () => {
+  const raw = '.scratch/教材/shizi.json';
+  if (!existsSync(raw)) return '跳过（原始输入已清理，入库数据为准）';
+  const source = new Set(read(raw).uniq);
+  const missing = chars.filter((c) => !source.has(c.ch)).map((c) => c.ch);
+  assert(missing.length === 0, `字表里有教材没有的字：${missing.join('')}`);
+  const dropped = [...source].filter((ch) => !chars.some((c) => c.ch === ch));
+  assert(dropped.length === 0, `教材里有字表没收录的字：${dropped.join('')}`);
+  return `${source.size} 字逐个对上`;
+});
+
+// ---------- 收尾 ----------
+
+await vite.close();
+console.log(`\n${failed ? '✗' : '✓'} ${passed} 项通过${failed ? `，${failed} 项失败` : ''}`);
+process.exit(failed ? 1 : 0);

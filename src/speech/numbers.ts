@@ -11,6 +11,14 @@ export function cnNumber(value: number): string {
 }
 
 /**
+ * 口算题读出来的整句：「四加五」。
+ * 分段播「四」「加」「五」是三段独立录音，接起来会断成一截一截。
+ */
+export function mathSpeech(a: number, op: '+' | '-', b: number): string {
+  return `${cnNumber(a)}${op === '+' ? '加' : '减'}${cnNumber(b)}`;
+}
+
+/**
  * 把中文句子里夹的阿拉伯数字换成中文读法。
  * 只用于中文文本：拼音朗读串（如 ba1）必须原样保留数字调。
  */

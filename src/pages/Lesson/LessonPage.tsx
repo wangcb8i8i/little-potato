@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BLOCK_LABEL, buildSession } from '@/learn/quiz';
-import type { Question, SessionStats } from '@/learn/types';
+import type { Block, Question, SessionStats } from '@/learn/types';
 import { stopSpeaking } from '@/speech/tts';
-import { playOrSpeak, playSequence } from '@/speech/clips';
+import { playOrSpeak } from '@/speech/clips';
 import { playSfx } from '@/sound/sfx';
-import { cnNumber, localizeNumbers } from '@/speech/numbers';
+import { cnNumber, localizeNumbers, mathSpeech } from '@/speech/numbers';
 import { ExitGlyph, PlayGlyph } from '@/components/Glyph';
 import { Dial, PairSlots, ToneCurve, toneOf } from '@/components/Stage';
+import { StationCard } from '@/components/Station';
 import { Bean } from '@/components/Bean';
 import { groupById, sessionAt } from '@/learn/content';
-import { todayKey } from '@/learn/state';
+import { todayKey, type LessonDraft } from '@/learn/state';
 import type { CharTally } from '@/learn/types';
 
 type Props = {
@@ -18,6 +19,9 @@ type Props = {
   muted: boolean;
   /** 答错过的字，按错次排序：它们会挤进今天的复习位 */
   missed: string[];
+  /** 上一次没做完的现场；次数对不上就忽略 */
+  draft: LessonDraft | null;
+  onDraft: (draft: LessonDraft | null) => void;
   onFinish: (stats: SessionStats) => void;
   onExit: (stats: SessionStats) => void;
 };
@@ -54,31 +58,35 @@ const INSTRUCTION: Record<string, string> = {
   'py-teach': '先看一遍，跟着读',
 };
 
-export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExit }: Props) {
+export function LessonPage({ sessionNo, voiceUri, muted, missed, draft, onDraft, onFinish, onExit }: Props) {
   const questions = useMemo(() => buildSession(sessionNo, missed), [sessionNo, missed]);
   const [queue] = useState<Question[]>(questions);
-  const [idx, setIdx] = useState(0);
+  /** 草稿只接着做自己的那一次：次数对不上就当没有 */
+  const resume = draft && draft.n === sessionNo && draft.idx < questions.length ? draft : null;
+  const [idx, setIdx] = useState(resume?.idx ?? 0);
   const [status, setStatus] = useState<'idle' | 'right' | 'wrong' | 'reveal'>('idle');
   const [attempts, setAttempts] = useState(0);
   const [wrongPicks, setWrongPicks] = useState<number[]>([]);
-  const [stats, setStats] = useState({ correct: 0, wrong: 0 });
+  const [stats, setStats] = useState({ correct: resume?.correct ?? 0, wrong: resume?.wrong ?? 0 });
   const [praise, setPraise] = useState('对了');
   /** 今天的收获：过手一个新字点亮一格（认一认不点亮，答题才点） */
-  const [collected, setCollected] = useState<string[]>([]);
+  const [collected, setCollected] = useState<string[]>(resume?.collected ?? []);
   /** advance 在定时器里执行，闭包拿不到最新 state；收进 ref 才不会丢最后一格 */
-  const collectedRef = useRef<string[]>([]);
+  const collectedRef = useRef<string[]>(resume?.collected ?? []);
   const todayChars = useMemo(
     () => sessionAt(sessionNo).newGroups.flatMap((id) => groupById.get(id)?.chars ?? []),
     [sessionNo],
   );
   const [confirmExit, setConfirmExit] = useState(false);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(Date.now() - (resume?.seconds ?? 0) * 1000);
   const announced = useRef<string | null>(null);
   const firstBlock = useRef(true);
   const taught = useRef(new Set<string>());
   const timer = useRef<number | null>(null);
   /** 本次每个字的结果：这一次课里先攒在内存，结束或退出时交给 state 合进档案 */
-  const tally = useRef<Record<string, CharTally>>({});
+  const tally = useRef<Record<string, CharTally>>(resume?.tally ?? {});
+  /** 已经看过站牌的那几站：每站只在校一次 */
+  const [stationSeen, setStationSeen] = useState<Block[]>([]);
 
   const bumpTally = useCallback((ch: string, what: 'seen' | 'hit' | 'miss') => {
     const day = todayKey();
@@ -87,6 +95,8 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
   }, []);
 
   const current: Question | undefined = queue[idx];
+  /** 当前这一站的站牌还没看过：先给站牌，再给题 */
+  const atStation = Boolean(current) && !stationSeen.includes(current!.block);
 
   // 题目朗读永不被「提示音」设置静掉；夸奖、音效、小豆说话才走 muted
   const sayQuestion = useCallback(
@@ -111,7 +121,7 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
   );
 
   useEffect(() => {
-    if (!current) return;
+    if (!current || atStation) return;
 
     const speakQuestion = (q: Question) => {
       if (q.kind === 'math') {
@@ -150,7 +160,30 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
     }
 
     speakQuestion(current);
-  }, [current, sayQuestion]);
+  }, [current, atStation, sayQuestion]);
+
+  // 站牌自己也说一句：报站名和读第一题由同一次点击接力，不让两段音频抢
+  useEffect(() => {
+    if (!atStation || !current) return;
+    announced.current = current.block;
+    const count = queue.filter((q) => q.block === current.block).length;
+    sayQuestion(`${BLOCK_LABEL[current.block]}，${cnNumber(count)}题`);
+  }, [atStation, current, queue, sayQuestion]);
+
+  // 每推一题就把现场落一次：中途离开不再重做一题
+  useEffect(() => {
+    onDraft({
+      n: sessionNo,
+      block: current?.block ?? 'math',
+      salt: 1,
+      idx,
+      collected: collectedRef.current,
+      correct: stats.correct,
+      wrong: stats.wrong,
+      tally: tally.current,
+      seconds: Math.round((Date.now() - startedAt.current) / 1000),
+    });
+  }, [idx, stats, sessionNo, onDraft]);
 
   useEffect(() => {
     if (!current) return;
@@ -165,6 +198,8 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
   }, []);
 
   function finish() {
+    // 做完了就消草稿：下次是新课
+    onDraft(null);
     onFinish({
       correct: stats.correct,
       wrong: stats.wrong,
@@ -254,7 +289,6 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
 
   const blockCount = queue.filter((q) => q.block === current.block).length;
   const blockIndex = queue.slice(0, idx + 1).filter((q) => q.block === current.block).length;
-  const progress = Math.round((idx / Math.max(queue.length, 1)) * 100);
   // 空牌只在所有选项字母数相同时才画：否则牌数本身就等于答案的形状
   const pairArity =
     current.kind === 'py-form' && new Set(current.options.map((part) => part.split('+').length)).size === 1
@@ -268,7 +302,7 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
         <span className="lesson__bean">
           <Bean size={50} mood={mood} />
         </span>
-        <span className="lesson__segments" aria-label={`${BLOCK_LABEL[current.block]} ${blockIndex}/${blockCount}`}>
+        <span className="lesson__segments" aria-label={BLOCK_LABEL[current.block]}>
           {(['math', 'pinyin', 'char'] as const).map((block) => (
             <i
               key={block}
@@ -282,18 +316,32 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
             />
           ))}
         </span>
-        <span className="lesson__count" aria-label={`第 ${blockIndex} 题，共 ${blockCount} 题`}>
-          {blockIndex}/{blockCount}
+        {/* 剩余量用题点，不用数字：孩子不认字，数字对他只是噪声 */}
+        <span className="lesson__dots" aria-label={`第 ${blockIndex} 题，共 ${blockCount} 题`}>
+          {Array.from({ length: blockCount }).map((_, i) => (
+            <i
+              key={i}
+              className={
+                i + 1 < blockIndex ? 'is-done' : i + 1 === blockIndex ? 'is-now' : ''
+              }
+            />
+          ))}
         </span>
         <button type="button" className="lesson__exit" onClick={() => setConfirmExit(true)} aria-label="今天先到这里">
           <ExitGlyph />
         </button>
       </header>
-      <div className="lesson__progress">
-        <span style={{ width: `${progress}%` }} />
-      </div>
 
-      <main className="lesson__stage">
+      {atStation && (
+        <StationCard
+          block={current.block}
+          count={blockCount}
+          first={stationSeen.length === 0}
+          onGo={() => setStationSeen((seen) => [...seen, current.block])}
+        />
+      )}
+
+      <main className={atStation ? 'lesson__stage is-hidden' : 'lesson__stage'}>
         {current.kind === 'math' && (
           <div className="lesson__prompt">
             {current.text && <p className="lesson__text">{current.text}</p>}
@@ -302,12 +350,7 @@ export function LessonPage({ sessionNo, voiceUri, muted, missed, onFinish, onExi
             </p>
             <Dial
               size={68}
-              onTap={() =>
-                playSequence(
-                  [cnNumber(current.a), current.op === '+' ? '加' : '减', cnNumber(current.b)],
-                  { voiceUri, muted, rate: 0.85 },
-                )
-              }
+              onTap={() => playOrSpeak(mathSpeech(current.a, current.op, current.b), { voiceUri, muted, rate: 0.85 })}
             />
           </div>
         )}

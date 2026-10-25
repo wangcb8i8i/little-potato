@@ -1,9 +1,11 @@
 import { charByChar, content, displaySyllable, phaseFor, sessionAt, stationById, stationsIntroducedBy } from './content';
 import { charIcons } from './icons';
-import type { CharEntry, Question, Station, Syllable } from './types';
+import { DEFAULT_SETTINGS, kindsFor, optionCount, scaleCount, type Settings } from './settings';
+import type { Attempts, Block, CharEntry, Question, Station, Syllable } from './types';
 
 const TONE_STATIONS = new Set(['s01', 's02', 's18']);
 
+/** 种子要小于 3e6：下面这一次乘法再越过 double 的整数精度，两枚相邻种子就会撞成同一条随机流 */
 export function rngFor(seed: number): () => number {
   let a = seed * 2654435761;
   return () => {
@@ -45,6 +47,19 @@ export function reshuffleOptions<Q extends Exclude<Question, { kind: 'py-teach' 
   } as Q;
 }
 
+/** 三科各自的随机流：改一科的遍数不会挪动另外两科的题 */
+const BLOCK_SALT: Record<Block, number> = { math: 0, pinyin: 1, char: 2 };
+
+/** 存档里的遍数可能是脏值：NaN 会让整条随机流废掉，取不到数字就当第一遍 */
+function attemptOf(attempts: Attempts, block: Block): number {
+  const raw = Number(attempts[block]);
+  return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+}
+
+function blockRng(n: number, block: Block, attempt: number): () => number {
+  return rngFor(n * 1013 + BLOCK_SALT[block] * 7919 + attempt);
+}
+
 function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -55,7 +70,7 @@ function hash(text: string): number {
 }
 
 /** 识字选项：同组 → 同课 → 全局，凑满 4 个 */
-function charOptions(target: CharEntry, needIcon: boolean, rng: () => number): string[] {
+function charOptions(target: CharEntry, needIcon: boolean, rng: () => number, count = 4): string[] {
   const ok = (ch: string) => (needIcon ? Boolean(charIcons[ch]) : true);
   const chosen = new Set([target.ch]);
   const result = [target.ch];
@@ -69,20 +84,20 @@ function charOptions(target: CharEntry, needIcon: boolean, rng: () => number): s
   for (const pool of pools) {
     const cands = shuffle(pool, rng).filter((ch) => !chosen.has(ch) && ok(ch));
     for (const ch of cands) {
-      if (result.length >= 4) break;
+      if (result.length >= count) break;
       chosen.add(ch);
       result.push(ch);
     }
-    if (result.length >= 4) break;
+    if (result.length >= count) break;
   }
-  return result.length === 4 ? result : [];
+  return result.length === count ? result : [];
 }
 
-function numberOptions(answer: number, rng: () => number): number[] {
+function numberOptions(answer: number, rng: () => number, count = 4): number[] {
   const set = new Set([answer]);
   const deltas = [1, -1, 2, -2, 3, -3, 4, -4];
   for (const d of shuffle(deltas, rng)) {
-    if (set.size >= 4) break;
+    if (set.size >= count) break;
     const v = answer + d;
     if (v >= 0 && v <= 20) set.add(v);
   }
@@ -90,11 +105,13 @@ function numberOptions(answer: number, rng: () => number): number[] {
   return shuffle(out, rng);
 }
 
-function mathQuestions(n: number, rng: () => number): Question[] {
+function mathQuestions(n: number, rng: () => number, settings: Settings): Question[] {
   const phase = phaseFor(n);
   const node = content.arithmetic.nodes.find((item) => item.id === phase.id)!;
+  const freshCount = settings.load === 'light' ? 4 : 6;
+  const total = freshCount + (settings.load === 'light' ? 2 : 4);
   const offset = (n - phase.start) * 6;
-  const current = node.problems.slice(offset, offset + 6);
+  const current = node.problems.slice(offset, offset + freshCount);
 
   const earlierIds = content.arithmetic.phases
     .filter((p) => p.end < phase.start)
@@ -107,19 +124,23 @@ function mathQuestions(n: number, rng: () => number): Question[] {
   const currentOp = current[0]?.op;
   const opposite = earlier.filter((p) => p.op !== currentOp);
   const same = earlier.filter((p) => p.op === currentOp);
+  const reviewCap = Math.max(0, total - current.length);
   const review = earlier.length
-    ? [...sample(opposite, Math.min(4, opposite.length), rng), ...sample(same, Math.max(0, 4 - Math.min(4, opposite.length)), rng)]
+    ? [
+        ...sample(opposite, Math.min(reviewCap, opposite.length), rng),
+        ...sample(same, Math.max(0, reviewCap - Math.min(reviewCap, opposite.length)), rng),
+      ]
     : [];
   const picks = shuffle([...current, ...review], rng);
-  // 首个节点还没有旧题可抽；用本节点其它题补足 10 题
-  while (picks.length < 10) {
+  // 首个节点还没有旧题可抽；用本节点其它题补足
+  while (picks.length < total) {
     const pool = node.problems.filter((p) => !picks.includes(p));
     if (!pool.length) break;
     picks.push(sample(pool, 1, rng)[0]);
   }
 
   return picks.map((p, i) => {
-    const options = numberOptions(p.answer, rng);
+    const options = numberOptions(p.answer, rng, optionCount(settings));
     return {
       kind: 'math',
       id: `m${n}-${i}`,
@@ -140,12 +161,14 @@ function syllableQuestions(
   seed: string,
   count: number,
   rng: () => number,
+  settings: Settings,
 ): Question[] {
   const picks = sample(syllables, Math.min(count, syllables.length), rng);
   const out: Question[] = [];
   const parts = [...new Set(syllables.map((s) => s.parts))];
   const displays = [...new Set(syllables.map((s) => s.display))];
-  const wantTone = station ? TONE_STATIONS.has(station.id) : false;
+  const wantTone = station ? TONE_STATIONS.has(station.id) && settings.kinds.pyTone : false;
+  const optCount = optionCount(settings);
 
   picks.forEach((syl, i) => {
     // 声调题：同一个音节的四个调号，听哪一个就选哪一个
@@ -167,9 +190,13 @@ function syllableQuestions(
     }
 
     // 听音选形：声音在题面，字母在选项
-    const wantForm = i % 2 === 0 && parts.length >= 4;
+    const wantForm =
+      settings.level === 'normal' && settings.kinds.pyForm && i % 2 === 0 && parts.length >= optCount;
     if (wantForm) {
-      const options = shuffle([syl.parts, ...sample(parts.filter((x) => x !== syl.parts), 3, rng)], rng);
+      const options = shuffle(
+        [syl.parts, ...sample(parts.filter((x) => x !== syl.parts), optCount - 1, rng)],
+        rng,
+      );
       out.push({
         kind: 'py-form',
         id: `${seed}-f${i}`,
@@ -180,9 +207,10 @@ function syllableQuestions(
       });
       return;
     }
-    if (displays.length < 4) return;
+    if (!settings.kinds.pyPick) return;
+    if (displays.length < optCount) return;
     const options = shuffle(
-      [syl.display, ...sample(displays.filter((x) => x !== syl.display), 3, rng)],
+      [syl.display, ...sample(displays.filter((x) => x !== syl.display), optCount - 1, rng)],
       rng,
     );
     out.push({
@@ -220,36 +248,41 @@ function learnedTwoPartPool(n: number): Syllable[] {
     .flatMap((s) => s.syllables.filter((x) => x.parts.includes('+')));
 }
 
-function pinyinQuestions(n: number, rng: () => number): Question[] {
+function pinyinQuestions(n: number, rng: () => number, settings: Settings, attempt: number): Question[] {
   const row = sessionAt(n);
+  const kinds = kindsFor(settings, 'pinyin');
+  const tuned = { ...settings, kinds };
   const out: Question[] = [];
 
   if (row.py.kind === 'station') {
     if (row.py.newStation) {
       const st = stationById.get(row.py.newStation)!;
-      out.push(...teachCards(st, `n${n}-new`));
-      out.push(...syllableQuestions(st.syllables, st, `n${n}-new`, 5, rng));
+      // 示范只给新站第一次露面：重做时已经看过，再摆一遍就是白白占掉复做题的开头
+      if (attempt === 1) out.push(...teachCards(st, `n${n}-new`));
+      out.push(...syllableQuestions(st.syllables, st, `n${n}-new`, scaleCount(5, settings), rng, tuned));
     }
     if (row.py.reviewStation) {
       const st = stationById.get(row.py.reviewStation)!;
-      out.push(...syllableQuestions(st.syllables, st, `n${n}-rev`, 3, rng));
+      out.push(...syllableQuestions(st.syllables, st, `n${n}-rev`, scaleCount(3, settings), rng, tuned));
     }
-    // 第 21 次只有回顾站，用已学的两拼补足
-    if (out.length < 8) {
-      out.push(...syllableQuestions(learnedTwoPartPool(n), null, `n${n}-fill`, 8 - out.length, rng));
+    // 第 21 次只有回顾站，用已学的两拼补足。演示卡不算在内：重做时没有演示卡，题量不能跟着缩
+    const want = scaleCount(8, settings);
+    const judged = out.filter((q) => q.kind !== 'py-teach').length;
+    if (judged < want) {
+      out.push(...syllableQuestions(learnedTwoPartPool(n), null, `n${n}-fill`, want - judged, rng, tuned));
     }
     return out;
   }
 
   if (row.py.tier === 'two') {
-    return syllableQuestions(learnedTwoPartPool(n), null, `n${n}-two`, 8, rng);
+    return syllableQuestions(learnedTwoPartPool(n), null, `n${n}-two`, scaleCount(8, settings), rng, tuned);
   }
 
   if (row.py.tier === 'triple') {
     const pool = stationsIntroducedBy(n)
       .filter((s) => s.id === 's19' || s.id === 's20' || s.id === 's15')
       .flatMap((s) => s.syllables);
-    return syllableQuestions(pool, null, `n${n}-tri`, 8, rng);
+    return syllableQuestions(pool, null, `n${n}-tri`, scaleCount(8, settings), rng, tuned);
   }
 
   // 陌生字拼读：音节取自已学字，只给字母不给字
@@ -262,15 +295,17 @@ function pinyinQuestions(n: number, rng: () => number): Question[] {
 
   if (!learned.length) return out;
   const written = [...new Set(learned.map((c) => c.speak))];
-  const picks = sample(learned, 8, rng);
+  const optCount = optionCount(settings);
+  const picks = sample(learned, scaleCount(8, settings), rng);
   picks.forEach((c, i) => {
+    if (!settings.kinds.pyPick) return;
     const target = displaySyllable(c.speak);
     const others = sample(
       written.filter((x) => x !== c.speak).map((x) => displaySyllable(x)).filter((x) => x !== target),
-      3,
+      optCount - 1,
       rng,
     );
-    if (others.length < 3) return;
+    if (others.length < optCount - 1) return;
     const options = shuffle([target, ...others], rng);
     out.push({
       kind: 'py-pick',
@@ -285,15 +320,23 @@ function pinyinQuestions(n: number, rng: () => number): Question[] {
 }
 
 /** 一个字的题：有图且抽中就先看图选义，否则听音认字 */
-function charQuestionFor(ch: string, n: number, rng: () => number, id: string): Question | null {
+function charQuestionFor(
+  ch: string,
+  n: number,
+  rng: () => number,
+  id: string,
+  settings: Settings,
+): Question | null {
   const entry = charByChar.get(ch);
   if (!entry) return null;
+  const optCount = optionCount(settings);
   const hasIcon = Boolean(charIcons[ch]);
-  const wantIcon = hasIcon && hash(`${n}:${ch}`) > 0.34;
+  // 看字选图要同时过两道关：知道字义，再从四张单色剪影里分出那张
+  const wantIcon = settings.kinds.charIcon && settings.level === 'normal' && hasIcon && hash(`${n}:${ch}`) > 0.34;
 
   if (wantIcon) {
-    const opts = charOptions(entry, true, rng);
-    if (opts.length === 4) {
+    const opts = charOptions(entry, true, rng, optCount);
+    if (opts.length === optCount) {
       const ordered = shuffle(opts, rng);
       return {
         kind: 'char-icon',
@@ -306,8 +349,8 @@ function charQuestionFor(ch: string, n: number, rng: () => number, id: string): 
     }
   }
 
-  const opts = charOptions(entry, false, rng);
-  if (opts.length !== 4) return null;
+  const opts = charOptions(entry, false, rng, optCount);
+  if (opts.length !== optCount) return null;
   const ordered = shuffle(opts, rng);
   return {
     kind: 'char-sound',
@@ -321,20 +364,33 @@ function charQuestionFor(ch: string, n: number, rng: () => number, id: string): 
 }
 
 /** 一次课最多让几个错字抢复习位：多了就变成错题集中营，五岁的孩子会怕 */
-const MISSED_PER_SESSION = 2;
+function missedLimit(settings: Settings): number {
+  return settings.review === 'more' ? 4 : 2;
+}
 
-function charQuestions(n: number, rng: () => number, missed: string[]): Question[] {
+function charQuestions(
+  n: number,
+  rng: () => number,
+  missed: string[],
+  settings: Settings,
+  attempt: number,
+): Question[] {
   const row = sessionAt(n);
   const used = new Set<string>([...row.newGroups, ...row.reviews]);
-  const groupIds = [...row.newGroups, ...row.reviews];
+  const base = [...row.newGroups, ...row.reviews];
+  // 轻档只走前一半的组：字少一半，新字优先
+  const groupIds =
+    settings.load === 'light' ? base.slice(0, Math.max(1, Math.ceil(base.length / 2))) : base;
 
-  const charTotal = () =>
-    groupIds.reduce((sum, id) => sum + (content.groups.find((g) => g.id === id)?.chars.length ?? 0), 0);
+  const groupChars = (ids: string[]) =>
+    ids.reduce((sum, id) => sum + (content.groups.find((g) => g.id === id)?.chars.length ?? 0), 0);
+  // 多复习时把门槛抬高：多带一组旧字
+  const floor = settings.review === 'more' ? 12 : 8;
 
-  // 组本身只有 2–4 字时，补一组已上过的组，保证每次识字至少 8 字
-  if (charTotal() < 8) {
+  // 组本身只有 2–4 字时，补一组已上过的组，保证每次识字够量
+  if (settings.load !== 'light' && groupChars(groupIds) < floor) {
     for (const candidate of content.schedule.filter((r) => r.n < n).flatMap((r) => [...r.newGroups]).reverse()) {
-      if (charTotal() >= 8) break;
+      if (groupChars(groupIds) >= floor) break;
       if (used.has(candidate)) continue;
       used.add(candidate);
       groupIds.push(candidate);
@@ -345,8 +401,8 @@ function charQuestions(n: number, rng: () => number, missed: string[]): Question
   /** 复习字在 out 里的位置：错字只能占这些位 */
   const reviewSlots: number[] = [];
 
-  // 先看一遍：新字第一次露面不进考题，只看形、听音，不判分
-  for (const gid of row.newGroups) {
+  // 先看一遍：新字第一次露面不进考题，只看形、听音，不判分；重做时不再摆一遍
+  for (const gid of attempt === 1 ? row.newGroups : []) {
     const group = content.groups.find((g) => g.id === gid);
     if (!group) continue;
     for (const ch of group.chars) {
@@ -368,7 +424,7 @@ function charQuestions(n: number, rng: () => number, missed: string[]): Question
     if (!group) continue;
     const isReview = !row.newGroups.includes(gid);
     for (const ch of group.chars) {
-      const question = charQuestionFor(ch, n, rng, `n${n}-${isReview ? 'rv' : 'nw'}-${ch}`);
+      const question = charQuestionFor(ch, n, rng, `n${n}-${isReview ? 'rv' : 'nw'}-${ch}`, settings);
       if (!question) continue;
       if (isReview) reviewSlots.push(out.length);
       out.push(question);
@@ -384,11 +440,11 @@ function charQuestions(n: number, rng: () => number, missed: string[]): Question
   );
   let taken = 0;
   for (const ch of missed) {
-    if (taken >= MISSED_PER_SESSION) break;
+    if (taken >= missedLimit(settings)) break;
     if (asked.has(ch) || todayNew.has(ch)) continue;
     const slot = reviewSlots.pop();
     if (slot === undefined) break;
-    const question = charQuestionFor(ch, n, rng, `n${n}-miss-${ch}`);
+    const question = charQuestionFor(ch, n, rng, `n${n}-miss-${ch}`, settings);
     if (!question) continue;
     out[slot] = question;
     asked.add(ch);
@@ -398,9 +454,20 @@ function charQuestions(n: number, rng: () => number, missed: string[]): Question
   return out;
 }
 
-export function buildSession(n: number, missed: string[] = []): Question[] {
-  const rng = rngFor(n);
-  return [...mathQuestions(n, rng), ...pinyinQuestions(n, rng), ...charQuestions(n, rng, missed)];
+export function buildSession(
+  n: number,
+  missed: string[] = [],
+  settings: Settings = DEFAULT_SETTINGS,
+  attempts: Attempts = { math: 1, pinyin: 1, char: 1 },
+): Question[] {
+  const math = attemptOf(attempts, 'math');
+  const pinyin = attemptOf(attempts, 'pinyin');
+  const chars = attemptOf(attempts, 'char');
+  return [
+    ...mathQuestions(n, blockRng(n, 'math', math), settings),
+    ...pinyinQuestions(n, blockRng(n, 'pinyin', pinyin), settings, pinyin),
+    ...charQuestions(n, blockRng(n, 'char', chars), missed, settings, chars),
+  ];
 }
 
 export const BLOCK_LABEL: Record<string, string> = {

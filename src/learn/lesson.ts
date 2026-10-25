@@ -1,0 +1,261 @@
+/**
+ * 出题：从一关的池子里抽出这一趟的题，并排出「教 → 练」的屏幕序列。
+ *
+ * 判定不在这里（在 judge/），状态也不在这里（在 progress.ts）——
+ * 这一层只回答一个问题：现在该让他看见哪几个音节、以什么形式。
+ */
+import { displaySyllable } from './pinyin';
+import { byBase, type Level, type TeachCard } from './levels/pinyin';
+import { pickTargets, unitKey, type Book } from './progress';
+
+export type Item =
+  | {
+      kind: 'pick';
+      id: string;
+      unit: string;
+      base: string;
+      speak: string;
+      options: string[];
+      answer: string;
+    }
+  | {
+      kind: 'blend';
+      id: string;
+      unit: string;
+      base: string;
+      speak: string;
+      smPool: string[];
+      ymPool: string[];
+      answer: string;
+      answerSm: string;
+      answerYm: string;
+    }
+  | {
+      kind: 'tone';
+      id: string;
+      unit: string;
+      base: string;
+      speak: string;
+      letters: string[];
+      answer: { at: number; tone: number };
+    }
+  | {
+      kind: 'char-find';
+      id: string;
+      unit: string;
+      ch: string;
+      speak: string;
+      options: string[];
+      answer: string;
+    }
+  | {
+      kind: 'char-compose';
+      id: string;
+      unit: string;
+      ch: string;
+      parts: string[];
+      speak: string;
+      options: string[];
+      answer: string;
+    }
+  | {
+      kind: 'math-fill';
+      id: string;
+      unit: string;
+      a: number;
+      op: '+' | '-';
+      b: number;
+      answer: number;
+      options: number[];
+    }
+  | {
+      kind: 'math-steps';
+      id: string;
+      unit: string;
+      a: number;
+      op: '+' | '-';
+      b: number;
+      steps: [number, number];
+      options: number[];
+    }
+  | {
+      kind: 'math-model';
+      id: string;
+      unit: string;
+      text: string;
+      op: '+' | '-';
+      a: number;
+      b: number;
+      answer: number;
+      options: number[];
+    }
+  | {
+      kind: 'math-place';
+      id: string;
+      unit: string;
+      value: number;
+      tens: number;
+      ones: number;
+      options: number[];
+    }
+  | {
+      kind: 'char-family';
+      id: string;
+      unit: string;
+      radical: string;
+      radicalName: string | null;
+      speak: string;
+      options: string[];
+      answer: string[];
+    };
+
+export type Screen =
+  | { kind: 'teach'; card: TeachCard; index: number }
+  | { kind: 'item'; item: Item; index: number; retry: boolean };
+
+export function rng(seed: number): () => number {
+  let a = seed * 2654435761;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function sample<T>(items: readonly T[], k: number, rand: () => number): T[] {
+  const pool = [...items];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.max(0, k));
+}
+
+/** 一次课里同一个音节不重复出现：重复等于白占一格 */
+function distinctBases(draw: readonly string[], avoid: string, rand: () => number, k: number): string[] {
+  const others = draw.filter((b) => b !== avoid);
+  return sample(others, k, rand);
+}
+
+/** 带调写法里，调号落在第几个字母上：与不带调写法逐字比，不同的那个就是 */
+export function markedLetter(base: string, tone: number): number {
+  const plain = [...base.replace(/v/g, 'ü')];
+  const toned = [...displaySyllable(`${base}${tone}`)];
+  const at = plain.findIndex((ch, i) => toned[i] !== ch);
+  return at < 0 ? 0 : at;
+}
+
+function drawOf(level: Level): readonly string[] {
+  return level.draw ?? level.pool;
+}
+
+function makePick(level: Level, base: string, rand: () => number, id: string): PinyinItem {
+  const syl = byBase.get(base)!;
+  const tone = (1 + Math.floor(rand() * 4)) as 1 | 2 | 3 | 4;
+  const right = displaySyllable(`${base}${tone}`);
+  const near = [...new Set(
+    distinctBases(drawOf(level), base, rand, 12).map((b) => {
+      const other = byBase.get(b)!;
+      return displaySyllable(other.tones[Math.floor(rand() * 4)]);
+    }),
+  )].filter((text) => text !== right);
+  // 先挑够干扰项，再洗牌：直接把正确答案扔进池子里做 sample，会把它洗掉
+  const options = sample([right, ...sample(near, 5, rand)], 6, rand);
+  return {
+    kind: 'pick',
+    id,
+    unit: unitKey('syl', base),
+    base,
+    speak: syl.tones[tone - 1],
+    options,
+    answer: right,
+  };
+}
+
+function makeBlend(level: Level, base: string, rand: () => number, id: string): PinyinItem {
+  const syl = byBase.get(base)!;
+  const others = distinctBases(drawOf(level), base, rand, 6).map((b) => byBase.get(b)!);
+  // 正确答案块永远在选项里：先挑干扰，再把答案放进去。
+  // 直接把答案混进池子一起抽样，会抽出「答案不在选项里」的废题。
+  const smPool = [syl.sm, ...sample([...new Set(others.map((o) => o.sm))].filter((v) => v && v !== syl.sm), 3, rand)];
+  const ymPool = [syl.ym, ...sample([...new Set(others.map((o) => o.ym))].filter((v) => v !== syl.ym), 3, rand)];
+  return {
+    kind: 'blend',
+    id,
+    unit: unitKey('syl', base),
+    base,
+    // 拼读题不带调：听的是一个平的音，考的是「哪两块撞在一起」
+    speak: syl.tones[0],
+    smPool: sample(smPool, smPool.length, rand).sort(),
+    ymPool: sample(ymPool, ymPool.length, rand).sort(),
+    answer: base,
+    answerSm: syl.sm,
+    answerYm: syl.ym,
+  };
+}
+
+function makeTone(base: string, rand: () => number, id: string): PinyinItem {
+  const syl = byBase.get(base)!;
+  const tone = (1 + Math.floor(rand() * 4)) as 1 | 2 | 3 | 4;
+  return {
+    kind: 'tone',
+    id,
+    unit: unitKey('syl', base),
+    base,
+    speak: syl.tones[tone - 1],
+    letters: [...base.replace(/v/g, 'ü')],
+    answer: { at: markedLetter(base, tone), tone },
+  };
+}
+
+type PinyinItem = Extract<Item, { kind: 'pick' | 'blend' | 'tone' }>;
+
+function makeItem(level: Level, base: string, rand: () => number, id: string, seq = 0, want?: PinyinItem['kind']): PinyinItem {
+  const kinds = level.kinds;
+  // 按顺序轮换题型，不随机抽：随机会让「标调」关的前几题全是选形题，规则一次都没真用上
+  const kind = want && kinds.includes(want) ? want : kinds[seq % kinds.length];
+  if (kind === 'tone') return makeTone(base, rand, id);
+  if (kind === 'blend') return makeBlend(level, base, rand, id);
+  return makePick(level, base, rand, id);
+}
+
+/** 回炉必须换形制：同一种题再来一次，练的是手熟，不是知识 */
+function otherKind(level: Level, used: PinyinItem['kind'], rand: () => number): PinyinItem['kind'] | undefined {
+  const rest = level.kinds.filter((k) => k !== used);
+  return rest.length ? rest[Math.floor(rand() * rest.length)] : undefined;
+}
+
+export type Plan = {
+  screens: Screen[];
+  /** 这次要判分的题数，用来排花位 */
+  judged: number;
+};
+
+/**
+ * 排一趟课：教（每张卡一遍）→ 练（due 优先、新内容其次）。
+ * 标调这种「规则关」的池子只记 12 个代表音节，但抽题范围是全部同类音节——
+ * 所以先把这个池里的单元排进来，再从抽题范围补。
+ */
+export function planLesson(level: Level, book: Book, today: string, seed: number): Plan {
+  const rand = rng(seed);
+  const poolFirst = pickTargets(book, level.pool, today, level.practice);
+  const taken = new Set(poolFirst);
+  const rest = pickTargets(book, drawOf(level), today, level.practice - poolFirst.length, taken);
+  const targets = [...poolFirst, ...rest];
+
+  const screens: Screen[] = level.teach.map((card, i) => ({ kind: 'teach', card, index: i }));
+  const items = targets.map((base, i) => makeItem(level, base, rand, `${level.id}-${i}`, i));
+  for (const item of items) screens.push({ kind: 'item', item, index: screens.length, retry: false });
+
+  return { screens, judged: items.length };
+}
+
+/** 回炉题：同一个音节，换一种形制 */
+export function retryFor(level: Level, item: PinyinItem, rand: () => number, id: string): PinyinItem {
+  return makeItem(level, item.base, rand, id, 0, otherKind(level, item.kind, rand));
+}
+
+export const isCharItem = (item: Item) => item.kind.startsWith('char-');
+export const isMathItem = (item: Item) => item.kind.startsWith('math-');

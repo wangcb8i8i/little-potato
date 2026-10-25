@@ -1,9 +1,25 @@
 import { TOTAL_SESSIONS, content, groupsIntroducedBy, phaseFor, stationsIntroducedBy } from './content';
-import type { CharTally, CheckRecord, SessionStats } from './types';
+import { DEFAULT_SETTINGS, mergeSettings, type Settings } from './settings';
+import type { Block, CharTally, CheckRecord, SessionStats } from './types';
 
 const KEY = 'child-learning.learn.v3';
+const DRAFT_KEY = 'child-learning.lesson.draft';
 
-export type SessionRecord = SessionStats & { n: number; date: string };
+export const BLOCKS: Block[] = ['math', 'pinyin', 'char'];
+
+export type SessionRecord = SessionStats & { n: number; date: string; block?: Block };
+
+/** 一站的完成记录：孩子看到的是站，场由三站齐算出来 */
+export type StationRun = {
+  n: number;
+  block: Block;
+  date: string;
+  correct: number;
+  wrong: number;
+  total: number;
+  seconds: number;
+  collected: string[];
+};
 
 export type LearnState = {
   version: 3;
@@ -12,9 +28,18 @@ export type LearnState = {
   /** 下一次要做的第几次（1 起） */
   sessionNo: number;
   history: SessionRecord[];
+  /** 每一站各自的完成记录 */
+  runs: StationRun[];
+  /** 家长手上的旋钮：难度、题量、复习强度、题型 */
+  settings: Settings;
   checks: CheckRecord[];
   /** 每个字的档案：见过的次数、认准的次数、错过的次数 */
   memory: Record<string, CharTally>;
+  /**
+   * 每站已经开过几遍，键是 `次数:站`。
+   * 一遍 = 一次从头打开这一站（离开就记账），不是“做到完”才算；接着上次保留原来那一遍。
+   */
+  attempts: Record<string, number>;
 };
 
 export function defaultState(): LearnState {
@@ -24,8 +49,11 @@ export function defaultState(): LearnState {
     muted: false,
     sessionNo: 1,
     history: [],
+    runs: [],
+    settings: DEFAULT_SETTINGS,
     checks: [],
     memory: {},
+    attempts: {},
   };
 }
 
@@ -47,7 +75,10 @@ export function loadState(): LearnState {
       version: 3,
       sessionNo: Math.min(Math.max(parsed.sessionNo ?? 1, 1), TOTAL_SESSIONS),
       history: Array.isArray(parsed.history) ? parsed.history : [],
+      runs: Array.isArray(parsed.runs) ? parsed.runs : [],
+      settings: mergeSettings(parsed.settings),
       checks: Array.isArray(parsed.checks) ? parsed.checks : [],
+      attempts: parsed.attempts && typeof parsed.attempts === 'object' ? parsed.attempts : {},
     };
   } catch {
     return defaultState();
@@ -129,29 +160,99 @@ export function weekProgress(history: SessionRecord[]): {
   return { done, target, met: done >= target, streak };
 }
 
-export function completeSession(
+/** 这一场已经走完哪几站（按三科顺序给出） */
+export function stationsDone(state: LearnState, n: number): Block[] {
+  const seen = new Set(state.runs.filter((r) => r.n === n).map((r) => r.block));
+  return BLOCKS.filter((b) => seen.has(b));
+}
+
+function attemptKey(n: number, block: Block): string {
+  return `${n}:${block}`;
+}
+
+/** 下一遍的编号：从没开过就是第一遍 */
+export function attemptSalt(state: LearnState, n: number, block: Block): number {
+  return (state.attempts[attemptKey(n, block)] ?? 0) + 1;
+}
+
+/** 这一遍就此用掉：调用方把拿到的号码当场交给这一课，之后每次进来都是新的一遍 */
+export function startAttempt(state: LearnState, n: number, block: Block): LearnState {
+  const key = attemptKey(n, block);
+  return { ...state, attempts: { ...state.attempts, [key]: attemptSalt(state, n, block) } };
+}
+
+/**
+ * 走完一站：字档案照记，这一站落地。三站齐才算一场，场记进 history 并把第 N 次推到下一次。
+ * 返回的 session 只有三站齐时才有值，用来给结束页汇总整场。
+ */
+export function completeStation(
   state: LearnState,
   n: number,
+  block: Block,
   stats: SessionStats,
-): LearnState {
-  const record: SessionRecord = { n, date: todayKey(), ...stats };
+): { state: LearnState; session: SessionStats | null } {
+  const memory = mergeTally(state.memory, stats.tally);
+  const run: StationRun = {
+    n,
+    block,
+    date: todayKey(),
+    correct: stats.correct,
+    wrong: stats.wrong,
+    total: stats.total ?? stats.correct,
+    seconds: stats.seconds,
+    collected: stats.collected ?? [],
+  };
+  const runs = [...state.runs.filter((r) => !(r.n === n && r.block === block)), run];
+  const mine = runs.filter((r) => r.n === n);
+  const left = BLOCKS.filter((b) => !mine.some((r) => r.block === b));
+
+  if (left.length) return { state: { ...state, memory, runs }, session: null };
+
+  const session: SessionStats = {
+    correct: mine.reduce((sum, r) => sum + r.correct, 0),
+    wrong: mine.reduce((sum, r) => sum + r.wrong, 0),
+    seconds: mine.reduce((sum, r) => sum + r.seconds, 0),
+    answered: mine.reduce((sum, r) => sum + r.correct + r.wrong, 0),
+    total: mine.reduce((sum, r) => sum + r.total, 0),
+    collected: mine.flatMap((r) => r.collected),
+  };
+  const date = todayKey();
+  // 一天里第二次做：字档案照记，但不再占一场，也不把这场重复写进历史
+  const alreadyToday = state.history.some((h) => h.date === date && !h.partial);
+  if (alreadyToday) return { state: { ...state, memory, runs }, session };
+
   return {
-    ...state,
-    sessionNo: Math.min(n + 1, TOTAL_SESSIONS),
-    memory: mergeTally(state.memory, stats.tally),
-    history: [...state.history.filter((h) => h.n !== n), record].sort((a, b) => a.n - b.n),
+    state: {
+      ...state,
+      memory,
+      runs,
+      sessionNo: Math.min(n + 1, TOTAL_SESSIONS),
+      history: [
+        ...state.history.filter((h) => h.n !== n),
+        { n, date, ...session },
+      ].sort((a, b) => a.n - b.n),
+    },
+    session,
   };
 }
 
 /** 中途退出：记一次「来过」，但不推进第 N 次 */
-export function recordPartial(state: LearnState, n: number, stats: SessionStats): LearnState {
+export function recordPartial(
+  state: LearnState,
+  n: number,
+  block: Block,
+  stats: SessionStats,
+): LearnState {
   const memory = mergeTally(state.memory, stats.tally);
   if (state.history.some((h) => h.n === n && !h.partial)) return { ...state, memory };
-  const record: SessionRecord = { n, date: todayKey(), ...stats, partial: true };
+  const record: SessionRecord = { n, date: todayKey(), block, ...stats, partial: true };
   return {
     ...state,
     memory,
-    history: [...state.history.filter((h) => !(h.n === n && h.partial)), record].sort((a, b) => a.n - b.n),
+    history: [
+      ...state.history.filter((h) => !(h.n === n && h.partial && h.block === block)),
+      record,
+    ].sort((a, b) => a.n - b.n),
   };
 }
 
@@ -161,7 +262,44 @@ export function doneToday(state: LearnState): boolean {
   return state.history.some((h) => h.date === today && !h.partial);
 }
 
-export function resetLearning(state: LearnState): LearnState {  return { ...state, sessionNo: 1, history: [], checks: [], memory: {} };
+/** 一次课做到一半的现场：回来能接着做，而不是从第一题重新开始 */
+export type LessonDraft = {
+  n: number;
+  /** 哪一站的现场：换站就不该接着做 */
+  block: Block;
+  /** 这一遍的编号：题面跟着它，接着做就必须用同一个 */
+  salt: number;
+  /** 下一题的下标 */
+  idx: number;
+  collected: string[];
+  correct: number;
+  wrong: number;
+  tally: Record<string, CharTally>;
+  /** 已经花了多少秒 */
+  seconds: number;
+};
+
+export function loadDraft(): LessonDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as LessonDraft;
+    return typeof draft?.idx === 'number' && draft.idx > 0 ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDraft(draft: LessonDraft): void {
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+}
+
+export function clearDraft(): void {
+  localStorage.removeItem(DRAFT_KEY);
+}
+
+export function resetLearning(state: LearnState): LearnState {
+  return { ...state, sessionNo: 1, history: [], runs: [], checks: [], memory: {}, attempts: {} };
 }
 
 export function recordCheck(state: LearnState, record: CheckRecord): LearnState {

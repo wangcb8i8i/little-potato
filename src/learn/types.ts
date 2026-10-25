@@ -39,6 +39,9 @@ export type RawContentData = Omit<ContentData, 'stations'> & { stations: RawStat
 
 export type Block = 'math' | 'pinyin' | 'char';
 
+/** 每站现在是第几遍：同一个站重做时换一批题面，知识点仍由 sessionAt(n) 定 */
+export type Attempts = Record<Block, number>;
+
 export type Question =
   | {
       kind: 'char-teach';
@@ -103,6 +106,8 @@ export type SessionStats = {
   collected?: string[];
   /** 本次每个字的结果，落库后并进 memory */
   tally?: Record<string, CharTally>;
+  /** 本次要判对错的题总数：结束页按它排花位，花才不会在换页时挪位置 */
+  total?: number;
 };
 
 /** 阶段验收的一道题：家长念/出示，孩子口头作答，家长勾结果 */
