@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 import { displaySyllable } from '../src/learn/pinyin.ts';
+import { collectLines } from './audio-lines.mjs';
 import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } from '../src/learn/judge/index.ts';
 
 const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -499,6 +500,36 @@ check('新链路的固定台词都有音频', () => {
   const missing = lines.filter((line) => !audio[line]);
   assert(missing.length === 0, `缺：${missing.join('、')}`);
   return null;
+});
+
+check('要念的台词全都有音频（数据里每一个 + 写死短语）', () => {
+  const lines = collectLines(new URL('../', import.meta.url));
+  const missing = [...lines.keys()].filter((line) => !audio[line]);
+  assert(missing.length === 0, `缺 ${missing.length} 条：${missing.slice(0, 10).join('、')}`);
+  return `${lines.size} 条`;
+});
+
+check('代码里写死的台词都在音频清单里', () => {
+  // 只扫字面量调用（say('…') 这类）；变量形式的台词由上面「要念的台词」那条守
+  const pattern = /(?:^|[^\w.])(?:say|playOrSpeak|queueSpeak|playSequence)\(\s*(?:\[\s*)?'([^']+)'/g;
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of require('node:fs').readdirSync(dir, { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(ts|tsx)$/.test(entry.name)) files.push(path);
+    }
+  };
+  walk('src');
+  const found = new Map();
+  for (const file of files) {
+    for (const match of readFileSync(file, 'utf8').matchAll(pattern)) {
+      if (match[1]) found.set(match[1], file);
+    }
+  }
+  const missing = [...found].filter(([line]) => !audio[line]);
+  assert(missing.length === 0, `缺：${missing.map(([line, file]) => `${line}（${file}）`).join('、')}`);
+  return `${found.size} 句`;
 });
 
 check('音频文件都在目录里', () => {

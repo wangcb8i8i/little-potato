@@ -8,12 +8,11 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { EdgeTTS } from '@andresaya/edge-tts';
-import { spokenChar, spokenSyllable } from '../src/learn/pinyin.ts';
-import { cnNumber, localizeNumbers, mathSpeech } from '../src/speech/numbers.ts';
+import { collectLines } from './audio-lines.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const VOICE = process.env.VOICE ?? 'zh-CN-XiaoxiaoNeural';
-const RATE = process.env.RATE ?? '+0%';
+const RATE = process.env.RATE ?? '-10%';
 const OUT_DIR = new URL('public/audio/', ROOT);
 const MANIFEST = new URL('src/learn/audio.json', ROOT);
 const CONCURRENCY = 6;
@@ -35,55 +34,8 @@ try {
   process.exit(1);
 }
 
-/** 查找串 → 朗读串。查找串是代码里写的那个（拼音读 speak、汉字读 speak、口算读整句） */
-const texts = new Map();
-const add = (key, said = key) => {
-  if (!texts.has(key)) texts.set(key, said);
-};
-
-// 学习库的识字读音：689 字的朗读串（轻声读汉字本身，见 pinyin.ts spokenChar）
-const libraryChars = JSON.parse(fs.readFileSync(new URL('src/learn/data/chars.json', ROOT), 'utf8'));
-for (const ch of libraryChars) add(ch.speak, spokenChar(ch.ch, ch.speak));
-
-// 偏旁的名称：归族题会念一遍（三点水 / 木字旁……）
-const libraryFamilies = JSON.parse(fs.readFileSync(new URL('src/learn/data/families.json', ROOT), 'utf8'));
-for (const fam of libraryFamilies) if (fam.name) add(fam.name);
-
-// 学习库的音节：教材 689 字用到的全部音节 × 四个声调。
-// 拼读关与标调关都要随机挑调，所以四个调都得有，不能只备一声。
-const library = JSON.parse(fs.readFileSync(new URL('src/learn/data/syllables.json', ROOT), 'utf8'));
-for (const syl of library) {
-  for (const tone of syl.tones) add(tone, spokenSyllable(tone));
-}
-
-// 固定短语（界面语音）
-for (const phrase of [
-  '口算', '拼音', '识字',
-  '对了', '真棒', '答对了', '好厉害',
-  '听一听，是哪一个字', '看这个字，选一张图', '听一听，是哪一组字母',
-  '听一听，是哪一个', '听一听，是第几声', '先看一遍，跟着读',
-  '听一听，把它拼出来', '再试一次', '这次先到这里，明天接着来',
-  '接着上次，从中间继续',
-  '今天全对啦', '今天大部分都对了', '有几道下次再练练',
-  '明天还在这儿等你', '小豆陪你一起走', '今天的草地开满了花',
-  '小豆在这儿，我们开始吧',
-  '今天已经做过啦，还想再来一次吗',
-  '我叫小豆，我们一起做三件事',
-  '今天也一起做三件事吧',
-  '明天还会见到这几块', '明天还会见到新的音节',
-  '听一听，把两块推到中间', '听一听，标在哪、是第几声',
-  '今天做过啦，明天再来',
-  '我们已经连着来了好几天，今天再来一次吧',
-]) add(phrase);
-
-
-// 学习库的算术池：口算整句 + 情境题干（题干存阿拉伯数字，朗读时转中文）
-const mathPool = JSON.parse(fs.readFileSync(new URL('src/learn/data/mathPool.json', ROOT), 'utf8'));
-for (const p of mathPool.problems) {
-  add(mathSpeech(p.a, p.op, p.b));
-  if (p.text) add(localizeNumbers(p.text));
-}
-for (const p of mathPool.place) add(cnNumber(p.value));
+/** 要念哪些台词：与自检共用 audio-lines 那一份枚举，两边不会对不上 */
+const texts = collectLines(ROOT);
 
 // 哈希带上引擎参数：换音色或语速就会整批重生成，而不是悄悄留下旧声音
 const key = (said) => crypto.createHash('sha1').update(`${VOICE}|${RATE}|${said}`).digest('hex').slice(0, 12);

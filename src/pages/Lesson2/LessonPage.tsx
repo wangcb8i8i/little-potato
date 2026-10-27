@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { displaySyllable } from '@/learn/pinyin';
 import { planLesson, retryFor, rng, type Item, type Screen } from '@/learn/lesson';
 import type { Level } from '@/learn/levels/pinyin';
-import { planCharLesson, retryChar, CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
+import { planCharLesson, retryChar, CHAR_BY_CH, type CharLevel } from '@/learn/charLesson';
 import { planMathLesson, retryMath, type MathLevel } from '@/learn/mathLesson';
 import { judgeConnect, judgePick, judgeSet } from '@/learn/judge';
 import { dayKey, recordResult, shiftDay, unitKey, type Book } from '@/learn/progress';
@@ -65,7 +65,6 @@ type Props = {
   book: Book;
   onBook: (book: Book) => void;
   onExit: () => void;
-  voiceUri: string | null;
   muted: boolean;
 };
 
@@ -74,7 +73,7 @@ type Phase = 'idle' | 'right' | 'wrong';
 const poolOf = (level: LessonLevel) =>
   level.bank === 'char' ? (level as CharLevel).chars : level.bank === 'pinyin' ? (level as Level).pool : [];
 
-export function LessonPage({ level, book, onBook, onExit, voiceUri, muted }: Props) {
+export function LessonPage({ level, book, onBook, onExit, muted }: Props) {
   const today = dayKey();
   const seed = useRef(Math.floor(Math.random() * 1e6)).current;
   const rand = useRef(rng(seed + 7)).current;
@@ -129,14 +128,26 @@ export function LessonPage({ level, book, onBook, onExit, voiceUri, muted }: Pro
     [],
   );
 
-  const say = useCallback((text: string) => playOrSpeak(text, { voiceUri, muted }), [voiceUri, muted]);
+  const say = useCallback((text: string) => playOrSpeak(text, { muted }), [muted]);
 
+  /**
+   * 收尾要念的几块：只取能念的（拼音音节、汉字）。
+   * 算术的单元是题号（carry20-2p9），既念不出也不是孩子认得的词，跳过。
+   */
   const soonUnits = useMemo(
     () =>
       Object.entries(bookState.units)
         .filter(([, record]) => record.due <= shiftDay(today, 1))
-        .slice(0, 3)
-        .map(([key]) => key.split(':')[1]),
+        .flatMap(([key]) => {
+          const [kind, id] = key.split(':');
+          if (kind === 'char') return [{ text: id, speak: CHAR_BY_CH.get(id)?.speak ?? id }];
+          if (kind === 'syl') {
+            const speak = /[1-5]$/.test(id) ? id : `${id}1`;
+            return [{ text: displaySyllable(speak), speak }];
+          }
+          return [];
+        })
+        .slice(0, 3),
     [bookState, today],
   );
 
@@ -166,11 +177,8 @@ export function LessonPage({ level, book, onBook, onExit, voiceUri, muted }: Pro
 
   // 收尾的「明天再见」：一句固定台词 + 几个单元的朗读串，都是静态枚举过的音频
   useEffect(() => {
-    if (!done) return;
-    const line = soonUnits.length
-      ? ['明天还会见到这几块', ...soonUnits.map((id) => (isChar ? (CHAR_LEVELS.flatMap((l) => l.chars).includes(id) ? id : id) : `${id}1`))]
-      : ['明天还会见到新的音节'];
-    playSequence(line, { voiceUri, muted });
+    if (!done || !soonUnits.length) return;
+    playSequence(['明天还会见到这几块', ...soonUnits.map((unit) => unit.speak)], { muted });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
@@ -363,7 +371,7 @@ export function LessonPage({ level, book, onBook, onExit, voiceUri, muted }: Pro
           <h2 className="finish__title">今天的草地在长花</h2>
           <FlowerBand slots={slots} shown={flowers} />
           <p className="finish__next">
-            明天还会见到这几块：<b>{soonUnits.join('、') || '新的内容'}</b>
+            明天还会见到这几块：<b>{soonUnits.map((unit) => unit.text).join('、') || '新的内容'}</b>
           </p>
           <button type="button" className="finish__go" onClick={onExit}>
             回到目录

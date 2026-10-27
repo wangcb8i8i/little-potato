@@ -8,6 +8,7 @@
  *   位值   —— 把两位数的十位和个位分别填对
  */
 import poolJson from './data/mathPool.json';
+import teachJson from './data/mathTeach.json';
 import { rng, type Item, type Plan, type Screen } from './lesson';
 import { pickTargets, unitKey, type Book } from './progress';
 import type { TeachCard } from './levels/pinyin';
@@ -91,8 +92,6 @@ export const MATH_LEVELS: MathLevel[] = [
     kinds: ['model'],
   },
 ];
-
-export const MATH_BY_ID = new Map(MATH_LEVELS.map((l) => [l.id, l]));
 
 /** 一关管的题（用于算「这关做完没有」） */
 export function unitsOf(level: MathLevel): string[] {
@@ -190,20 +189,7 @@ function makePlace(p: Place, rand: () => number, id: string): Item {
   };
 }
 
-const TEACH: Record<string, TeachCard[]> = {
-  'ma-carry20': [
-    { parts: ['8', '+2'], display: '10', speak: '八加二', note: '先看 8 差几个到 10' },
-    { parts: ['+3'], display: '13', speak: '十加三', note: '剩下的 3 再加到 10 上' },
-  ],
-  'ma-borrow20': [
-    { parts: ['13', '−3'], display: '10', speak: '十三减三', note: '先把零头减掉，减到 10' },
-    { parts: ['−2'], display: '8', speak: '十减二', note: '再从 10 里减去剩下的' },
-  ],
-  'ma-place': [{ parts: ['3个十', '5个一'], display: '35', speak: '三十五', note: '左边的 3 是三个十' }],
-  'ma-100plain': [{ parts: ['23', '+5'], display: '28', speak: '二十三加五', note: '个位加个位，十位不动' }],
-  'ma-100carry': [{ parts: ['28', '+7'], display: '35', speak: '二十八加七', note: '个位 8+7 超过十，要往十位进一' }],
-  'ma-story': [{ parts: ['一共', '还剩'], display: '＋ / −', speak: '一共用加，还剩用减', note: '先听是「一共」还是「还剩」' }],
-};
+const TEACH = teachJson as Record<string, TeachCard[]>;
 
 export function planMathLesson(level: MathLevel, book: Book, today: string, seed: number): Plan {
   const rand = rng(seed + 61);
@@ -244,8 +230,4 @@ export function retryMath(level: MathLevel, item: Item, rand: () => number, id: 
   const p = POOL.problems.find((x) => x.id === unit);
   if (!p) return item;
   return makeSteps(p, rand, id) ?? makeFill(p, rand, id);
-}
-
-export function problemOf(unit: string): Problem | undefined {
-  return POOL.problems.find((p) => p.id === unit.split(':')[1]);
 }

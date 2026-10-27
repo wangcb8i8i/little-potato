@@ -60,7 +60,6 @@ export function LibraryApp() {
         level={level}
         book={book}
         onBook={commit}
-        voiceUri={null}
         muted={false}
         onExit={() => {
           setLevel(null);

@@ -1,7 +1,13 @@
 import manifest from '@/learn/audio.json';
-import { speak, type SpeakOptions } from './tts';
 
 const clips = manifest as Record<string, string>;
+
+/** 只认预生成音频：缺一句就是内容漏枚举（verify 会拦），运行时不出声，不换嗓子 */
+function absent(text: string): void {
+  if (import.meta.env.DEV) console.warn('[audio] 这句没有预生成音频，不出声：', text);
+}
+
+export type PlayOptions = { muted?: boolean };
 
 let player: HTMLAudioElement | null = null;
 
@@ -12,10 +18,6 @@ function element(): HTMLAudioElement {
     player.volume = 1;
   }
   return player;
-}
-
-export function hasClip(text: string): boolean {
-  return Boolean(clips[text]);
 }
 
 /**
@@ -89,45 +91,38 @@ function interrupt(ids: string[], gap: number): void {
   void pump();
 }
 
-/** 没预生成音频的临时句子直接交给引擎，不进队列（它排在队里也没人能等） */
-function fallback(texts: string[], options: SpeakOptions): void {
-  speak(texts.join(' '), options);
-}
-
-function idsFor(texts: string[]): string[] | null {
-  const ids = texts.map((text) => clips[text]);
-  return ids.every(Boolean) ? ids : null;
-}
-
 /**
  * 读一段内容，打断当前声音。
  *
- * 内容音的读音（拼音音节、汉字、固定句式）全部走预生成音频：
- * 浏览器自带的语音引擎会整体卡死、会挑到网络语音、在不同设备上音色不一，
- * 而预生成音频是构建时用同一台机器合成的，读音与语气都固定。
- * 只有没预生成的临时句子（例如带数字的自造句）才退回引擎。
+ * 全程只有一条音轨：预生成音频。构建时用同一把嗓子（晓晓）合成，
+ * 读音、语速、语气都固定；没有运行时的第二个引擎，所以一节课里不会换人。
  */
-export function playOrSpeak(text: string, options: SpeakOptions = {}): void {
+export function playOrSpeak(text: string, options: PlayOptions = {}): void {
   if (options.muted) return;
   const id = clips[text];
-  if (id) interrupt([id], 0);
-  else fallback([text], options);
+  if (!id) return absent(text);
+  interrupt([id], 0);
 }
 
 /** 同一句，但排在现有声音之后 */
-export function queueSpeak(text: string, options: SpeakOptions = {}): void {
+export function queueSpeak(text: string, options: PlayOptions = {}): void {
   if (options.muted) return;
   const id = clips[text];
-  if (id) enqueue([id], 0);
-  else fallback([text], options);
+  if (!id) return absent(text);
+  enqueue([id], 0);
 }
 
-/** 按顺序播几段（例如「七 / 加 / 八」），打断当前声音 */
-export function playSequence(texts: string[], options: SpeakOptions = {}, gap = 0): void {
+/** 按顺序播几段（例如「明天还会见到」「bā」）；缺一段就跳过，不整段换嗓子 */
+export function playSequence(texts: string[], options: PlayOptions = {}, gap = 0): void {
   if (options.muted || !texts.length) return;
-  const ids = idsFor(texts);
-  if (ids) interrupt(ids, gap);
-  else fallback(texts, options);
+  const playable = texts.filter((text) => clips[text]);
+  if (playable.length !== texts.length) {
+    for (const text of texts) if (!clips[text]) absent(text);
+  }
+  if (playable.length) interrupt(
+    playable.map((text) => clips[text]),
+    gap,
+  );
 }
 
 /** 离开页面时把队列清掉，别让上一页的声音跟到下一页 */
