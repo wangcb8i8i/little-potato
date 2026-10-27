@@ -256,6 +256,3 @@ export function planLesson(level: Level, book: Book, today: string, seed: number
 export function retryFor(level: Level, item: PinyinItem, rand: () => number, id: string): PinyinItem {
   return makeItem(level, item.base, rand, id, 0, otherKind(level, item.kind, rand));
 }
-
-export const isCharItem = (item: Item) => item.kind.startsWith('char-');
-export const isMathItem = (item: Item) => item.kind.startsWith('math-');

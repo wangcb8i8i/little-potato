@@ -130,5 +130,3 @@ export const PINYIN_LEVELS: Level[] = [
     blocked: '缺词表：注音要有真实的词（每字 2–3 个），这份表还没做（台账 §6 #4）',
   },
 ];
-
-export const levelById = new Map(PINYIN_LEVELS.map((l) => [l.id, l]));

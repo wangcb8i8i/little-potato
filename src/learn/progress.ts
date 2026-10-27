@@ -63,17 +63,6 @@ export function unitKey(kind: UnitKind, id: string): string {
   return `${kind}:${id}`;
 }
 
-export function readUnit(book: Book, key: string): UnitRecord | null {
-  return book.units[key] ?? null;
-}
-
-/** 这个知识点今天该不该见：没学过、到期了、或者这次错了要回炉 */
-export function isDue(book: Book, key: string, today: string): boolean {
-  const record = book.units[key];
-  if (!record) return true;
-  return record.due <= today;
-}
-
 /**
  * 记一次结果。
  * 答错一律退一档并明天再见——退档比清零温和，也不会让一个手滑毁掉三天的积累。

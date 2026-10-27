@@ -94,11 +94,3 @@ export function judgeOrder(given: readonly string[], expected: readonly string[]
   const wrong = given.findIndex((v, i) => v !== expected[i]);
   return wrong < 0 ? ok() : no(`第 ${wrong + 1} 个位置不对`);
 }
-
-/**
- * 读：出声题无法自动判，判定权在家长。这里只把「家长点了什么」翻译成判定，
- * 为的是让五类题在数据里长得一样，而不是为了假装能自动判。
- */
-export function judgeReadbyAdult(adultSaid: 'right' | 'again'): Verdict {
-  return adultSaid === 'right' ? ok() : no('家长点了再读一次');
-}
