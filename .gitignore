@@ -4,3 +4,6 @@ dist
 .scratch
 *.local
 docs/
+
+# 开发期临时日志不入口
+*.log
