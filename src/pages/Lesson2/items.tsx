@@ -295,6 +295,66 @@ export function CharField({
   );
 }
 
+/**
+ * 拼词：上面两个格子，下面一片字块。
+ *
+ * 点一块填进左边的空，点格子里的字拿回来。填满就判，没有「确定」按钮——
+ * 六岁孩子多一步操作就多一次走神，拼满自然就是交卷。
+ */
+export function BuildBoard({
+  item,
+  built,
+  verdict,
+  onBlock,
+  onSlot,
+}: {
+  item: Extract<Item, { kind: 'char-build' }>;
+  built: string[];
+  verdict: Verdict;
+  onBlock: (ch: string) => void;
+  onSlot: (index: number) => void;
+}) {
+  const full = built.length >= item.chars.length;
+  const judged = verdict === 'wrong' || verdict === 'replay';
+  return (
+    <>
+      <div className="build">
+        {item.chars.map((want, i) => {
+          const ch = built[i];
+          const cls = [
+            'build__slot',
+            ch ? 'is-on' : '',
+            judged && ch ? (ch === want ? 'is-right' : 'is-wrong') : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <button key={i} type="button" className={cls} onClick={() => onSlot(i)} disabled={!ch || verdict !== 'idle'}>
+              {ch ?? '?'}
+            </button>
+          );
+        })}
+      </div>
+      <div className="charfield">
+        {item.blocks.map((ch, i) => {
+          const taken = built.includes(ch);
+          return (
+            <button
+              key={`${ch}-${i}`}
+              type="button"
+              className={taken ? 'charcard is-picked' : 'charcard'}
+              onClick={() => onBlock(ch)}
+              disabled={taken || full || verdict !== 'idle'}
+            >
+              {ch}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 /** 组字题面：两块 + 一个问号，问「合起来是什么字」 */
 export function ComposePrompt({ parts }: { parts: string[] }) {
   return (

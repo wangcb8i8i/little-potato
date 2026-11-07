@@ -40,8 +40,19 @@ function folds(seq: readonly string[]): boolean {
   return false;
 }
 
-function acceptable(seq: readonly string[]): boolean {
-  return longestRun(seq) <= 3 && !folds(seq);
+/**
+ * 序列合格吗。
+ *
+ * 连跑不超过 3 是硬线：「四题同一个形状」是真的会腻。
+ *
+ * 长度 4 的重演只在四种题型以上才禁。这一条诞生时，题型本身就是整个节奏；
+ * 现在每题的内容都在换（拼词每道都是不同的词），可预料的只剩形状，
+ * 而「一种主题型 + 少量穿插」的配比下重演本来就躲不开——硬禁只会换来连跑。
+ */
+export function acceptableSeq(seq: readonly string[]): boolean {
+  if (longestRun(seq) > 3) return false;
+  if (new Set(seq).size <= 3) return true;
+  return !folds(seq);
 }
 
 function build(base: string, count: number, specials: { kind: string; budget: number }[], seed: number): string[] {
@@ -112,11 +123,18 @@ export function planKinds(
   if (!specials.some((s) => s.budget > 0)) {
     return Array.from({ length: count }, () => base);
   }
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 400; attempt++) {
     const seq = build(base, count, specials, seed + attempt * 977);
-    if (acceptable(seq)) return seq;
+    if (acceptableSeq(seq)) return seq;
   }
-  return build(base, count, specials, seed);
+  // 兜底：把稀缺题型按等距摆开。build 的随机间歇会把它们挤成一段，
+  // 等距摆虽然呆板，但连跑最短——而连跑正是判据里唯一的硬线
+  const queued = specials.flatMap((s) => Array.from({ length: Math.min(s.budget, Math.ceil(count / 3)) }, () => s.kind));
+  const spread: string[] = Array.from({ length: count }, () => base);
+  queued.slice(0, Math.floor(count / 2)).forEach((kind, i, list) => {
+    spread[Math.floor(((i + 1) * count) / (list.length + 1))] = kind;
+  });
+  return acceptableSeq(spread) ? spread : build(base, count, specials, seed);
 }
 
 /**

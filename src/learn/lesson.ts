@@ -100,6 +100,16 @@ export type Item =
       options: number[];
     }
   | {
+      kind: 'char-build';
+      id: string;
+      unit: string;
+      /** 要拼出来的词的两个字，按顺序；进度两个字一起记 */
+      chars: [string, string];
+      speak: string;
+      blocks: string[];
+      answer: string;
+    }
+  | {
       kind: 'char-family';
       id: string;
       unit: string;

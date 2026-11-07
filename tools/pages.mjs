@@ -1,4 +1,6 @@
-// 每一关的「一页」：由已经见过的字组成的词。
+// 每一关的词：由已经见过的字组成的词。
+//
+// 两个用途，一份数据：收尾「读一页」取前三个；做题时从这里取「可拼的词」。
 //
 // 判据只有一条：词的每个字都在『这一关及更早的关』里出现过。
 // 「读得出来」= 每个字都见过；把没见过的字塞进一页，这一页就不是读，是猜。
@@ -102,16 +104,27 @@ export function pyCandidates(level) {
 }
 
 /** 每关的候选词与最终那三个。候选留一份给自检判断「能不能共享字」 */
+/** 一关最多备几个词：一节课最多 12 题，备多了也永远用不上，白占音轨 */
+const MAX_WORDS = 12;
+
+/** 先保证「一页」那三个是对立最强的，剩下的按原顺序补齐——做题时可拼的词越多越好 */
+function fullPool(cand, cap) {
+  const head = pickWords(cand, 3).map((x) => x.w);
+  const rest = cand.filter((word) => !head.includes(word));
+  return [...head, ...rest].slice(0, cap).map((w) => ({ w, py: pyOf(w) }));
+}
+
 export function pagePlan() {
   const seen = new Set();
   const out = [];
   for (const level of charLevels) {
     for (const ch of level.chars) seen.add(ch);
     const cand = charCandidates(level, seen);
-    out.push({ id: level.id, cand, page: pickWords(cand) });
+    out.push({ id: level.id, cand, page: fullPool(cand, Math.max(3, Math.min(MAX_WORDS, level.practice))) });
   }
   for (const level of PY_LEVEL_POOLS) {
     const cand = pyCandidates(level);
+    // 拼音的「一页」就是三个词的注音朗读，不需要备货
     out.push({ id: level.id, cand, page: pickWords(cand) });
   }
   return out;

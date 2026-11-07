@@ -430,7 +430,7 @@ const { planMathLesson, MATH_LEVELS } = await vite.ssrLoadModule('/src/learn/mat
 const { planCharLesson, CHAR_LEVELS, teachCardsFor } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
 const { planLesson: planPy, rng } = await vite.ssrLoadModule('/src/learn/lesson.ts');
 const { PINYIN_LEVELS } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
-const { monotone } = await vite.ssrLoadModule('/src/learn/sequence.ts');
+const { monotone, acceptableSeq } = await vite.ssrLoadModule('/src/learn/sequence.ts');
 const { reviewLevel } = await vite.ssrLoadModule('/src/learn/review.ts');
 
 const EMPTY = { units: {}, retry: [], enteredAt: {}, visits: {} };
@@ -470,6 +470,12 @@ check('识字题：答案在场上，且选项不重复', () => {
         if (screen.kind !== 'item') continue;
         const item = screen.item;
         n += 1;
+        if (item.kind === 'char-build') {
+          // 拼词题交的是他自己摆出来的词，不是从选项里挑：答案是字块里的两个
+          assert(new Set(item.blocks).size === item.blocks.length, `${item.id}: 字块重复`);
+          for (const ch of item.chars) assert(item.blocks.includes(ch), `${item.id}: 字块里没有 ${ch}`);
+          continue;
+        }
         assert(new Set(item.options).size === item.options.length, `${item.id}: 选项重复`);
         if (item.kind === 'char-family') {
           for (const ch of item.answer) assert(item.options.includes(ch), `${item.id}: 场上没有 ${ch}`);
@@ -504,7 +510,7 @@ check('拼音题：答案在选项里', () => {
   return `${n} 道题`;
 });
 
-check('题型序列：连跑不超过 3，且不能两步外推', () => {
+check('题型序列：连跑不超过 3；题型四种以上时还不许两步外推', () => {
   const seqOf = (plan) => plan.screens.filter((s) => s.kind === 'item').map((s) => s.item.kind);
   const longestRun = (seq) => {
     let run = 1;
@@ -550,10 +556,11 @@ check('题型序列：连跑不超过 3，且不能两步外推', () => {
           seen.set(level.id, `${name} ${level.id}：${why}`);
           continue;
         }
-        const runLen = longestRun(seq);
-        assert(runLen <= 3, `${name} ${level.id} seed ${seed}: 连跑 ${runLen} 题——${seq.join(' ')}`);
-        const fold = folds(seq);
-        assert(!fold, `${name} ${level.id} seed ${seed}: 每隔 ${fold} 题就重演一次，能两步猜出来——${seq.join(' ')}`);
+        // 判据与出题侧同一份：连跑 ≤3；三种题型以上再要求没有 4 格重演
+        assert(
+          acceptableSeq(seq),
+          `${name} ${level.id} seed ${seed}: 连跑 ${longestRun(seq)}，重演间隔 ${folds(seq)}——${seq.join(' ')}`,
+        );
       }
       thin.push(...seen.values());
     }
@@ -1168,6 +1175,58 @@ check('到期只剩一个音节时，选项也够六个', () => {
     assert(new Set(item.options).size === item.options.length, '选项里有重复');
   }
   return null;
+});
+
+check('拼词题：字块里有答案两个字，且一节课不重复拼同一个词', () => {
+  let builds = 0;
+  for (const level of CHAR_LEVELS) {
+    for (let seed = 1; seed <= 5; seed++) {
+      const plan = planCharLesson(level, EMPTY, '2026-01-01', seed);
+      const words = [];
+      for (const screen of plan.screens) {
+        if (screen.kind !== 'item' || screen.item.kind !== 'char-build') continue;
+        const it = screen.item;
+        builds += 1;
+        assert(it.chars.length === 2, `${level.id}: 拼的不是两字词`);
+        assert(it.chars[0] !== it.chars[1], `${level.id}: 叠字不该出拼词题`);
+        assert(it.answer === it.chars.join(''), `${level.id}: answer 与 chars 对不上`);
+        assert(it.blocks.length === 6, `${level.id}: 字块 ${it.blocks.length} 个（应 6 个）`);
+        assert(new Set(it.blocks).size === it.blocks.length, `${level.id}: 字块有重复`);
+        for (const ch of it.chars) assert(it.blocks.includes(ch), `${level.id}: 字块里缺「${ch}」`);
+        words.push(it.answer);
+      }
+      assert(new Set(words).size === words.length, `${level.id}: 一节课里重复拼了同一个词`);
+    }
+  }
+  return `${builds} 道拼词题`;
+});
+
+check('词多就以拼词为主，词少就把它当稀缺题型穿插', () => {
+  // 第一关只有三个可拼词：仍是「找字为主」，但拼词必须在前面几题就出现
+  const first = CHAR_LEVELS[0];
+  for (let seed = 1; seed <= 8; seed++) {
+    const plan = planCharLesson(first, EMPTY, '2026-01-01', seed);
+    const at = plan.screens.findIndex((s) => s.kind === 'item' && s.item.kind === 'char-build');
+    assert(at >= 0, '第一关一道拼词都没有');
+    const nth = plan.screens.slice(0, at).filter((s) => s.kind === 'item').length;
+    assert(nth <= 3, `第一关的拼词出现在第 ${nth + 1} 题（应在前四题）`);
+  }
+
+  // 词够的关：拼词应占一半左右。词不够的关以找字为主，那是数据的上限，不该放宽判据
+  const pages = read('src/learn/data/pages.json');
+  let items = 0;
+  let builds = 0;
+  for (const level of CHAR_LEVELS) {
+    if ((pages[level.id] ?? []).length < Math.ceil(level.practice / 2)) continue;
+    for (let seed = 1; seed <= 3; seed++) {
+      const plan = planCharLesson(level, EMPTY, '2026-01-01', seed);
+      const list = plan.screens.filter((s) => s.kind === 'item');
+      items += list.length;
+      builds += list.filter((s) => s.item.kind === 'char-build').length;
+    }
+  }
+  assert(builds / items >= 0.45, `词够的关拼词只占 ${((builds / items) * 100).toFixed(0)}%`);
+  return `词够的关拼词占 ${((builds / items) * 100).toFixed(0)}%`;
 });
 
 check('复习课一张教卡都不摆', () => {

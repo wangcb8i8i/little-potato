@@ -447,6 +447,42 @@ button.tcard__block:active {
 
 /* ---------- 识字的场 ---------- */
 
+/* ---------- 拼词 ---------- */
+
+/* 两个格子：空着是虚线，填上就变成一张小牌；顺序从左往右，和词序一致 */
+.build {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+
+.build__slot {
+  width: 104px;
+  height: 112px;
+  border: 3px dashed #cbdcC6;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  font-family: var(--font-kai);
+  font-size: 52px;
+  color: #2c4630;
+}
+
+.build__slot.is-on {
+  border: none;
+  background: #fff;
+  box-shadow: 0 6px 0 #c9d8c4, 0 14px 24px rgba(44, 70, 48, 0.12);
+}
+
+.build__slot.is-right {
+  background: #eaf7ee;
+  box-shadow: 0 6px 0 #b8ddc4;
+}
+
+.build__slot.is-wrong {
+  background: #fdeceb;
+  box-shadow: 0 6px 0 #f0c2bf;
+}
+
 .charfield {
   display: grid;
   grid-template-columns: repeat(3, minmax(96px, 128px));

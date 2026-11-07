@@ -4,7 +4,7 @@ import { planLesson, retryFor, rng, type Item, type Screen } from '@/learn/lesso
 import { speakOfPart, type Level, type TeachCard } from '@/learn/levels/pinyin';
 import { planCharLesson, retryChar, CHAR_BY_CH, type CharLevel } from '@/learn/charLesson';
 import { planMathLesson, planMathReview, retryMath, type MathLevel } from '@/learn/mathLesson';
-import { judgeConnect, judgePick, judgeSet } from '@/learn/judge';
+import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
 import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
@@ -18,6 +18,7 @@ import { Bean } from '@/components/Bean';
 import { FlowerBand, flowerSlots, type Grow } from '@/components/Flowers';
 import {
   BlendBoard,
+  BuildBoard,
   CharField,
   ComposePrompt,
   Ear,
@@ -47,6 +48,8 @@ function hintOf(item: Item, isChar: boolean): string {
       return '这两块合起来是哪个字';
     case 'char-family':
       return '点出所有带这个偏旁的字';
+    case 'char-build':
+      return '听一个词，把它拼出来';
     case 'char-find':
       return '听一听，是哪一个字';
     case 'math-steps':
@@ -175,6 +178,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [phase, setPhase] = useState<Phase>('idle');
   const [picked, setPicked] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  /** 拼词：已经填进格子的字，按顺序 */
+  const [built, setBuilt] = useState<string[]>([]);
   const [picks, setPicks] = useState<number[]>([]);
   const [placeSlots, setPlaceSlots] = useState<(number | null)[]>([null, null]);
   const [opPick, setOpPick] = useState<'+' | '-' | null>(null);
@@ -304,6 +309,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setPhase('idle');
     setPicked(null);
     setChosen([]);
+    setBuilt([]);
     setPicks([]);
     setPlaceSlots([null, null]);
     setOpPick(null);
@@ -476,6 +482,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           case 'char-family':
             setChosen(item.answer);
             break;
+          case 'char-build':
+            setBuilt([...item.chars]);
+            break;
           case 'math-place':
             setPlaceSlots([item.tens, item.ones]);
             break;
@@ -528,6 +537,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const giveBack = useCallback(() => {
     setPicked(null);
     setChosen([]);
+    setBuilt([]);
     setPicks([]);
     setPlaceSlots([null, null]);
     setOpPick(null);
@@ -656,7 +666,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    * @param hint 诊断句（缺声母/韵母、标调位置/声调、第几步）；没有就不说
    */
   const strike = useCallback(
-    (item: Item, hint: string | null, untracked: boolean) => {
+    (item: Item, hint: string | null, untracked: boolean, echo?: string[]) => {
       sfx.wrong();
 
       const strikes = (struck.current.get(item.id) ?? 0) + 1;
@@ -666,7 +676,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         // oops 只是豆子和音效：板子锁住但不判对错，答案是第二击的事
         setPhase('oops');
         later(() => {
-          say(hint ?? '再试一次');
+          // 拼词错的那一下，豆子念的是他自己拼出来的东西——那是他的成品，不是提示
+          if (echo && echo.length) playSequence(echo, { muted });
+          else say(hint ?? '再试一次');
           giveBackWhenQuiet();
         }, WRONG_GAP);
         return;
@@ -676,13 +688,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       scheduleRetry(item, untracked);
       teachAgain(item);
     },
-    [giveBackWhenQuiet, later, say, scheduleRetry, teachAgain],
+    [giveBackWhenQuiet, later, muted, say, scheduleRetry, teachAgain],
   );
 
   const wrong = useCallback(
-    (unit: string, item: Item, hint: string | null, untracked: boolean) => {
+    (unit: string, item: Item, hint: string | null, untracked: boolean, echo?: string[]) => {
       if (!untracked) remember(unit, false);
-      strike(item, hint, untracked);
+      strike(item, hint, untracked, echo);
     },
     [remember, strike],
   );
@@ -731,6 +743,36 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       item.unit,
       toneHint({ at: next.at, tone: next.tone }, item.answer),
     );
+  }
+
+  /** 点字块：填进下一个格子；填满就判，没有「确定」这一步 */
+  function pickBlock(ch: string) {
+    if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-build') return;
+    const item = screen.item;
+    if (built.length >= item.chars.length || built.includes(ch)) return;
+    const next = [...built, ch];
+    setBuilt(next);
+    if (next.length < item.chars.length) return;
+
+    const ok = judgeOrder(next, item.chars).ok;
+    const untrackedNow = Boolean(screen.untracked);
+    // 两个字一起记：拼对了说明两个都认得，拼错了说明至少有一个不认
+    if (!untrackedNow) {
+      rememberAll(item.chars.map((c) => [unitKey('char', c), ok] as [string, boolean]));
+    }
+    if (ok) {
+      correct(item.unit, untrackedNow);
+      return;
+    }
+    // 错的成品也念出来：他听见自己造的那个词，比听一句「再试一次」有用
+    const echo = next.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
+    wrong(item.unit, item, null, untrackedNow, echo);
+  }
+
+  /** 点格子：把那个字拿回来重填 */
+  function unbuild(index: number) {
+    if (phase !== 'idle') return;
+    setBuilt((list) => list.filter((_, i) => i !== index));
   }
 
   function toggleFamily(ch: string) {
@@ -1030,6 +1072,15 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <>
             <PlaceBoard slots={placeSlots} value={screen.item.value} verdict={verdict} />
             <NumberPad options={screen.item.options} used={placeSlots.filter((x): x is number => x !== null)} onPick={pickNumber} disabled={phase !== 'idle'} />
+            <div className="ear-row">
+              <Ear onTap={() => speakQuestion(screen.item)} />
+            </div>
+          </>
+        )}
+
+        {screen.kind === 'item' && screen.item.kind === 'char-build' && (
+          <>
+            <BuildBoard item={screen.item} built={built} verdict={verdict} onBlock={pickBlock} onSlot={unbuild} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>

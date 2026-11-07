@@ -9,6 +9,7 @@
  * 而且「归族」要求把孩子认为对的全部点出来。
  */
 import charLevelsJson from './data/charLevels.json';
+import pagesJson from './data/pages.json';
 import composeJson from './data/compose.json';
 import charsJson from './data/chars.json';
 import { rng, type Item, type Plan, type Screen } from './lesson';
@@ -65,6 +66,35 @@ function teachCardOf(ch: string): TeachCard {
 
 export function teachCardsFor(chars: readonly string[]): TeachCard[] {
   return chars.map(teachCardOf);
+}
+
+const PAGES = pagesJson as Record<string, { w: string }[]>;
+
+/** 一关备着的那几个词：两个字都在这关及更早的关出现过（见 tools/pages.mjs） */
+const wordsOf = (level: CharLevel): string[] => (PAGES[level.id] ?? []).map((p) => p.w);
+
+/**
+ * 拼词：听一个词，从字块里按顺序把它拼出来。
+ *
+ * 这是「做出来」，不是「认出来」：他得同时认对两个字，还得认出词序。
+ * 拼错时豆子会把他拼出来的东西念出来——那是他自己的成品，不是提示。
+ */
+function makeBuild(level: CharLevel, word: string, rand: () => number, id: string): Item {
+  const [a, b] = [...word] as [string, string];
+  // 干扰优先用本关的字：全表随机抽出来的字，孩子一眼就能排除（那些字他没见过）
+  const inLevel = shuffled(level.chars.filter((ch) => ch !== a && ch !== b), rand);
+  const outside = shuffled(ALL_CHARS.filter((ch) => ch !== a && ch !== b && !inLevel.includes(ch)), rand);
+  const rest = [...inLevel, ...outside].slice(0, 4);
+  return {
+    kind: 'char-build',
+    id,
+    unit: unitKey('char', a),
+    chars: [a, b],
+    speak: word,
+    // 两个字 + 四个干扰：六张牌子，和「听音找字」一排一样多，认得上手是同一片场地
+    blocks: shuffled([a, b, ...rest.slice(0, 4)], rand),
+    answer: word,
+  };
 }
 
 function distractors(level: CharLevel, target: string, rand: () => number, k: number): string[] {
@@ -171,14 +201,37 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
 
   // 判断这一关能出几种题型；题型排在前面定，字在后面配。
   // 归族的门槛与 makeFamily 一致——排进去了却出不来，序列会当场塌回一串找字
-  const composable = targets.filter((ch) => COMPOSE_BY_RESULT.has(ch)).length;
+  // 只算真正能排进组字位的字：被首尾（免记分）或回炉占住的，组字位拿不到它们，
+  // 预算却按它们算了，那个位置就会静默退化成找字，把排好的节奏打乱
+  const composable = targets.filter(
+    (ch) => !untracked.has(ch) && !retry.includes(ch) && COMPOSE_BY_RESULT.has(ch),
+  ).length;
   const familyOk =
     Boolean(level.radical) &&
     level.chars.filter((ch) => CHAR_BY_CH.get(ch)?.parts.includes(level.radical!)).length >= 2;
+  // 可拼的词：两个字都进过场，一节课里同一个词只用一次
+  const used = new Set<string>();
+  const builds: { ch: string; word: string }[] = [];
+  for (const ch of targets) {
+    // 叠字（天天、人人）在两块牌子下拼不出来，这一版先不做
+    const word = wordsOf(level).find((w) => w[0] !== w[1] && !used.has(w) && w.includes(ch));
+    if (!word) continue;
+    used.add(word);
+    builds.push({ ch, word });
+  }
+
+  // 词够多就以拼词为主（那是「做出来」）；词少就以找字为主，拼词当稀缺题型穿插。
+  // 第一关只有三个可拼词，也会在第 2–3 题就遇到一个。
+  const enough = builds.length >= Math.ceil(targets.length / 2);
   const kinds = planKinds(
-    'char-find',
+    enough ? 'char-build' : 'char-find',
     targets.length,
     [
+      // 词的存量就是拼词位的上限：允许多排一个位置，它就会退化成找字，
+      // 把排好的节奏打乱（实测尾巴连出四道找字）。词不够时找字让位，不是拼词缩水
+      ...(enough
+        ? [{ kind: 'char-find', budget: Math.max(1, targets.length - builds.length) }]
+        : [{ kind: 'char-build', budget: builds.length }]),
       { kind: 'char-compose', budget: composable },
       ...(familyOk ? [{ kind: 'char-family', budget: Math.floor(targets.length / 4) }] : []),
     ],
@@ -189,6 +242,7 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
   // 待回炉的字不动：它是「开课第一件事」，不能被组字位挤到后面。
   const pool = [...targets];
   const picked: string[] = new Array(kinds.length).fill('');
+  const buildQueue = [...builds];
   kinds.forEach((kind, i) => {
     if (kind !== 'char-compose') return;
     const at = pool.findIndex((ch) => !untracked.has(ch) && !retry.includes(ch) && COMPOSE_BY_RESULT.has(ch));
@@ -199,12 +253,22 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
   });
 
   kinds.forEach((kind, i) => {
-    const ch = picked[i];
-    if (!ch) return;
     let item: Item | null = null;
-    if (kind === 'char-family') item = makeFamily(level, rand, `${level.id}-fam${i}`);
-    if (!item && kind === 'char-compose') item = makeCompose(level, ch, rand, `${level.id}-cmp${i}`);
-    if (!item) item = makeFind(level, ch, rand, `${level.id}-find${i}`);
+    let ch = picked[i] ?? '';
+    if (kind === 'char-build') {
+      const next = buildQueue.shift();
+      if (next) {
+        item = makeBuild(level, next.word, rand, `${level.id}-bld${i}`);
+        ch = next.ch;
+      }
+    }
+    if (!item && kind === 'char-family') item = makeFamily(level, rand, `${level.id}-fam${i}`);
+    if (!item && kind === 'char-compose' && ch) item = makeCompose(level, ch, rand, `${level.id}-cmp${i}`);
+    if (!item) {
+      ch = ch || targets[i] || '';
+      if (!ch) return;
+      item = makeFind(level, ch, rand, `${level.id}-find${i}`);
+    }
     screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(ch) });
   });
 
@@ -218,5 +282,7 @@ export function retryChar(level: CharLevel, item: Item, rand: () => number, id: 
   }
   if (item.kind === 'char-compose') return makeFind(level, item.ch, rand, id);
   if (item.kind === 'char-family') return makeFind(level, item.answer[0], rand, id);
+  // 拼词错了换回找字：同一个知识点换个形制，不是让他再拼一次刚拼过的那个词
+  if (item.kind === 'char-build') return makeFind(level, item.chars[0], rand, id);
   return makeFind(level, level.chars[0], rand, id);
 }
