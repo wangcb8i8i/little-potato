@@ -188,6 +188,38 @@ export function arcFrame(
   return warm ? { head: steady.slice(0, 1), tail: steady.slice(1, 2) } : { head: [], tail: steady.slice(0, 1) };
 }
 
+/**
+ * 这一趟该讲哪几个：要考的里面还没稳的，按「见过几次」升序，最多 count 个。
+ *
+ * 只讲前 4 个字，等于其余的字永远没人讲——689 个字里 401 个从未被讲过，
+ * 只能靠反复考、直到凑对。
+ *
+ * 但「按见过次数」在一关的字全一样多时不办事（每次都练一遍就永远并列），
+ * 所以先把字按稳定顺序排好、按日期轮转 `count` 位，再按见过次数稳定排——
+ * 并列的那批会按天轮着上台，一关的字才真能讲完。
+ */
+export function teachTargets(
+  book: Book,
+  targets: readonly string[],
+  kind: UnitKind,
+  today: string,
+  count = 4,
+): string[] {
+  const rows = targets
+    .map((unit) => ({ unit, record: book.units[unitKey(kind, unit)] }))
+    .filter(({ record }) => !record || (record.state !== 'solid' && record.state !== 'held'));
+  if (!rows.length) return [];
+
+  const base = [...rows].sort((a, b) => a.unit.localeCompare(b.unit));
+  const shift = ((Math.floor(new Date(`${today}T12:00:00`).getTime() / DAY) * count) % base.length + base.length) % base.length;
+  const rotated = [...base.slice(shift), ...base.slice(0, shift)];
+
+  return rotated
+    .sort((a, b) => (a.record?.seen ?? 0) - (b.record?.seen ?? 0))
+    .slice(0, count)
+    .map(({ unit }) => unit);
+}
+
 /** 家长抽查：直接把这个单元标成「会了」或「再练练」 */
 export function markUnit(book: Book, key: string, state: UnitState, today: string = dayKey()): Book {
   const prev = book.units[key];

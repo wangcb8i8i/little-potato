@@ -13,7 +13,7 @@ import composeJson from './data/compose.json';
 import charsJson from './data/chars.json';
 import { rng, type Item, type Plan, type Screen } from './lesson';
 import { planKinds } from './sequence';
-import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
+import { arcFrame, pickTargets, retryOf, teachTargets, unitKey, type Book } from './progress';
 import type { TeachCard } from './levels/pinyin';
 
 export type CharLevel = {
@@ -46,23 +46,25 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
 }
 
 /** 教：每张卡一个字。有部件的讲部件，独体的讲字形从哪来。 */
-export function teachCards(level: CharLevel): TeachCard[] {
-  return level.chars.slice(0, 4).map((ch) => {
-    const entry = CHAR_BY_CH.get(ch);
-    const made = COMPOSE_BY_RESULT.get(ch);
-    return {
-      parts: made ? made.parts : [],
-      display: [ch],
-      speak: entry?.speak ?? ch,
-      note: made
-        ? `${made.parts.map((p) => `「${p}」`).join(' + ')}，合起来就是「${ch}」`
-        : entry?.parts.length === 2
-          ? `「${ch}」左边是「${entry.parts[0]}」，右边是「${entry.parts[1]}」`
-          : entry?.parts.length === 1
-            ? `「${ch}」里面有一个「${entry.parts[0]}」`
-            : `「${ch}」是一个不能再拆开的字`,
-    };
-  });
+function teachCardOf(ch: string): TeachCard {
+  const entry = CHAR_BY_CH.get(ch);
+  const made = COMPOSE_BY_RESULT.get(ch);
+  return {
+    parts: made ? made.parts : [],
+    display: [ch],
+    speak: entry?.speak ?? ch,
+    note: made
+      ? `${made.parts.map((p) => `「${p}」`).join(' + ')}，合起来就是「${ch}」`
+      : entry?.parts.length === 2
+        ? `「${ch}」左边是「${entry.parts[0]}」，右边是「${entry.parts[1]}」`
+        : entry?.parts.length === 1
+          ? `「${ch}」里面有一个「${entry.parts[0]}」`
+          : `「${ch}」是一个不能再拆开的字`,
+  };
+}
+
+export function teachCardsFor(chars: readonly string[]): TeachCard[] {
+  return chars.map(teachCardOf);
 }
 
 function distractors(level: CharLevel, target: string, rand: () => number, k: number): string[] {
@@ -137,7 +139,7 @@ function makeFamily(level: CharLevel, rand: () => number, id: string): Item | nu
   };
 }
 
-export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number, first = true): Plan {
+export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number, _first = true): Plan {
   const rand = rng(seed + 31);
   const retryAll = retryOf(book, level.chars, 'char');
   // 首尾从已稳的字里取：待回炉那趟不放热手，昨天的错字就是今天的开场
@@ -162,7 +164,8 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
     ...frame.tail,
   ];
   const untracked = new Set(warm);
-  const cards = first ? teachCards(level) : [];
+  // 教这一次要考的几个里最不熟的，不是固定的前 4 个
+  const cards = teachCardsFor(teachTargets(book, targets, 'char', today));
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   // 判断这一关能出几种题型；题型排在前面定，字在后面配。

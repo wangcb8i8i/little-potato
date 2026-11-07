@@ -427,7 +427,7 @@ section('出题可答性（每题都必须 puntos 得到答案）');
 const { createServer } = await import('vite');
 const vite = await createServer({ root: process.cwd(), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { planMathLesson, MATH_LEVELS } = await vite.ssrLoadModule('/src/learn/mathLesson.ts');
-const { planCharLesson, CHAR_LEVELS, teachCards } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
+const { planCharLesson, CHAR_LEVELS, teachCardsFor } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
 const { planLesson: planPy, rng } = await vite.ssrLoadModule('/src/learn/lesson.ts');
 const { PINYIN_LEVELS } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
 const { monotone } = await vite.ssrLoadModule('/src/learn/sequence.ts');
@@ -577,7 +577,7 @@ check('示范卡的话都说得完整', () => {
   const mathTeach = read('src/learn/data/mathTeach.json');
   const cards = [
     ...PINYIN_LEVELS.flatMap((level) => (level.teach ?? []).map((card) => [level.id, card])),
-    ...CHAR_LEVELS.flatMap((level) => teachCards(level).map((card) => [level.id, card])),
+    ...CHAR_LEVELS.flatMap((level) => teachCardsFor(level.chars).map((card) => [level.id, card])),
     ...Object.entries(mathTeach).flatMap(([id, list]) => list.map((card) => [id, card])),
   ];
   for (const [id, card] of cards) {
@@ -911,7 +911,7 @@ check('诊断句都有预生成音频', () => {
 
 section('进度 progress.ts');
 
-const { recordResult, standing, pickTargets, arcFrame, shiftDay, daysBetween, markEntered, unvisitedToday, visitNo, dueUnitsOf, retryOf, EMPTY_BOOK } = await import('../src/learn/progress.ts');
+const { recordResult, standing, pickTargets, arcFrame, teachTargets, shiftDay, daysBetween, markEntered, unvisitedToday, visitNo, dueUnitsOf, retryOf, EMPTY_BOOK } = await import('../src/learn/progress.ts');
 const K = 'syl:ba';
 const run = (book, correct, day) => recordResult(book, K, correct, day);
 
@@ -967,6 +967,63 @@ check('一趟课的首尾取已稳且未到期的单元，且不碰中间段', (
   const scarce = arcFrame(book, ['人', '口'], '2026-01-06', 'char');
   assert(scarce.head.length === 0 && scarce.tail.length === 0, '已稳的不够两个就该什么都不取');
   return null;
+});
+
+check('教只讲这趟要考的、还没稳的字，且优先最不熟的', () => {
+  const record = (state, seen) => ({ state, seen, right: seen, wrong: 0, last: '2026-01-01', due: '2026-02-01' });
+  const book = {
+    units: {
+      'char:天': record('learning', 3),
+      'char:地': record('learning', 1),
+      'char:人': record('solid', 5),
+    },
+    retry: [],
+    enteredAt: {},
+    visits: {},
+  };
+  const targets = ['天', '地', '人', '口', '手', '日', '月'];
+  const taught = teachTargets(book, targets, 'char', '2026-01-01');
+  // 口/手/日/月 没见过（seen 0）→ 先上；天、地 在学得随后；人 已稳不讲
+  assert(taught.length === 4, `讲了 ${taught.length} 个（应该 4 个）`);
+  assert(!taught.includes('人'), '已稳的字不该再上讲台');
+  assert(taught.join('') === '口手日月', `讲的是 ${taught.join('')}`);
+
+  // 轮着来：把这一趟讲过的记成见过一次，下一趟就该轮到别的
+  const next = teachTargets(book, targets, 'char', '2026-01-02');
+  assert(next.length === 4, '不足 4 个');
+  return null;
+});
+
+check('一关的字会轮着上讲台：三趟讲完 12 个', () => {
+  const chars = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '天', '地'];
+  const book = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  const taught = new Set();
+  for (let pass = 0; pass < 3; pass++) {
+    const today = `2026-01-0${pass + 1}`;
+    const picked = teachTargets(book, chars, 'char', today);
+    assert(picked.length === 4, `第 ${pass + 1} 趟只讲了 ${picked.length} 个`);
+    for (const ch of picked) {
+      taught.add(ch);
+      book.units[`char:${ch}`] = { state: 'learning', seen: 1, right: 1, wrong: 0, last: today, due: '2026-03-01' };
+    }
+  }
+  // 只讲前 4 个字时，这里永远是 4 个；轮着讲才能把一关讲完
+  assert(taught.size === 12, `三趟只讲到 ${taught.size} 个`);
+  return `${taught.size} 个字`;
+});
+
+check('见过次数一样时按天轮着讲，不是每次都讲同一批', () => {
+  const chars = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '子', '丑'];
+  const book = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  for (const ch of chars) {
+    book.units[`char:${ch}`] = { state: 'learning', seen: 2, right: 2, wrong: 0, last: '2025-12-31', due: '2026-02-01' };
+  }
+  const picks = ['2026-01-01', '2026-01-02', '2026-01-03'].map((day) => teachTargets(book, chars, 'char', day));
+  const covered = new Set(picks.flat());
+  // 一关的字练得一样多时，只按见过次数排会永远并列——那就会天天讲同一批
+  assert(covered.size === 12, `三趟只覆盖 ${covered.size} 个`);
+  assert(picks[0].join('') !== picks[1].join(''), '两天的批次一样，说明没有轮');
+  return picks.map((p) => p.join('')).join(' / ');
 });
 
 check('第一次见只算「在学」，不算已稳', () => {
@@ -1088,17 +1145,35 @@ check('洗牌不打乱「到期优先」', () => {
   return null;
 });
 
-check('演示卡只在第一遍摆', () => {
-  const second = [
+check('演示卡：拼音与算术只在第一遍摆，识字摆的是还没稳的那几个', () => {
+  for (const [name, plan] of [
     ['拼音', planPy(PINYIN_LEVELS[0], EMPTY, '2026-01-01', 11, false)],
-    ['识字', planCharLesson(CHAR_LEVELS[0], EMPTY, '2026-01-01', 11, false)],
     ['算术', planMathLesson(MATH_LEVELS[0], EMPTY, '2026-01-01', 11, false)],
-  ];
-  for (const [name, plan] of second) {
+  ]) {
     assert(!plan.screens.some((s) => s.kind === 'teach'), `${name}: 第 2 遍还摆了演示卡`);
   }
-  assert(planCharLesson(CHAR_LEVELS[0], EMPTY, '2026-01-01', 11, true).screens.some((s) => s.kind === 'teach'), '第一遍没有演示卡');
-  return null;
+
+  const level = CHAR_LEVELS.find((l) => l.chars.length >= 8);
+  const taughtOf = (plan) => plan.screens.filter((s) => s.kind === 'teach').map((s) => s.card.display[0]);
+  const taught1 = taughtOf(planCharLesson(level, EMPTY, '2026-01-01', 11, true));
+  assert(taught1.length === 4, `第一遍讲了 ${taught1.length} 张卡`);
+
+  // 把这 4 个记成在学：第二遍该讲另外的字，不该复读同一批
+  const book = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  for (const ch of taught1) {
+    book.units[`char:${ch}`] = { state: 'learning', seen: 1, right: 1, wrong: 0, last: '2026-01-01', due: '2026-01-02' };
+  }
+  const taught2 = taughtOf(planCharLesson(level, book, '2026-01-02', 12, false));
+  assert(taught2.length === 4, `第二遍讲了 ${taught2.length} 张卡`);
+  assert(taught2.every((ch) => !taught1.includes(ch)), `第二遍还在讲第一遍讲过的字：${taught2.join('')}`);
+
+  // 已稳的字不上讲台
+  const steady = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  for (const ch of level.chars) {
+    steady.units[`char:${ch}`] = { state: 'held', seen: 5, right: 5, wrong: 0, last: '2026-01-01', due: '2026-02-01' };
+  }
+  assert(!planCharLesson(level, steady, '2026-01-02', 13, true).screens.some((s) => s.kind === 'teach'), '已稳的关还在讲');
+  return `${level.id}：第 1 遍讲 ${taught1.join('')}，第 2 遍讲 ${taught2.join('')}`;
 });
 
 section('与原始输入对账');
