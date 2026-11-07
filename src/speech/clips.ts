@@ -38,13 +38,23 @@ const queue: Item[] = [];
 let busy = false;
 let generation = 0;
 
+/**
+ * 一条朗读最长也就三秒多。超过这个还没结束，就是卡住了（音频没加载完、页面被挂起）。
+ *
+ * 队列不排空，`whenQuiet` 就永远不会兑现——而一课里好几处都在等它：交还屏幕、翻下一屏、
+ * 读完一页。没有这个兜底，一次卡顿就是把孩子锁在屏上，他只能退出。
+ */
+const CLIP_MAX_MS = 6000;
+
 function playOne(id: string): Promise<void> {
   return new Promise((resolve) => {
     const audio = element();
     let settled = false;
+    let timer = 0;
     const done = () => {
       if (settled) return;
       settled = true;
+      window.clearTimeout(timer);
       resolve();
     };
     // 被打断时 pause 会触发，不放行的话队列会永久卡住
@@ -53,6 +63,7 @@ function playOne(id: string): Promise<void> {
     audio.onpause = done;
     audio.src = `${import.meta.env.BASE_URL}audio/${id}.m4a`;
     audio.currentTime = 0;
+    timer = window.setTimeout(done, CLIP_MAX_MS);
     audio.play()?.catch(done);
   });
 }

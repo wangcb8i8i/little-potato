@@ -139,7 +139,7 @@ function makeFamily(level: CharLevel, rand: () => number, id: string): Item | nu
   };
 }
 
-export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number, _first = true): Plan {
+export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number, teach = true): Plan {
   const rand = rng(seed + 31);
   const retryAll = retryOf(book, level.chars, 'char');
   // 首尾从已稳的字里取：待回炉那趟不放热手，昨天的错字就是今天的开场
@@ -164,8 +164,9 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
     ...frame.tail,
   ];
   const untracked = new Set(warm);
-  // 教这一次要考的几个里最不熟的，不是固定的前 4 个
-  const cards = teachCardsFor(teachTargets(book, targets, 'char', today));
+  // 教这一次要考的几个里最不熟的，不是固定的前 4 个。
+  // 复习课不教：复习考的是「还认不认得」，先讲再考就测不出还记不记得
+  const cards = teach ? teachCardsFor(teachTargets(book, targets, 'char', today)) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   // 判断这一关能出几种题型；题型排在前面定，字在后面配。

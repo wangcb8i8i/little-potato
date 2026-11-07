@@ -6,7 +6,8 @@ import { ToneCurve } from '@/components/ToneCurve';
 
 /** 一题判完后的样子。选中态与判定态必须分开，否则「我选了什么」和「我答对了」在屏幕上是同一个绿。
  *  `replay` 是答错后的重演：把答案的路走一遍给孩子看，此时屏幕不接受输入。 */
-export type Verdict = 'idle' | 'right' | 'wrong' | 'replay';
+/** locked：第一击之后的板子。锁住不让点，但不标对错——答案是第二击（重演）的事 */
+export type Verdict = 'idle' | 'right' | 'wrong' | 'replay' | 'locked';
 
 /** 题面的听筒：题目靠听，所以它必须一直是最大那个可点物 */
 export function Ear({ onTap }: { onTap: () => void }) {
@@ -22,10 +23,12 @@ export function PickBoard({
   item,
   picked,
   onPick,
+  locked,
 }: {
   item: Extract<Item, { kind: 'pick' }>;
   picked: string | null;
   onPick: (option: string) => void;
+  locked?: boolean;
 }) {
   return (
     <div className="pickrail">
@@ -34,7 +37,7 @@ export function PickBoard({
         const cls = [
           'pickrail__card',
           picked === option ? (option === item.answer ? 'is-right' : 'is-wrong') : '',
-          picked && option === item.answer && option !== picked ? 'is-right' : '',
+          !locked && picked && option === item.answer && option !== picked ? 'is-right' : '',
         ]
           .filter(Boolean)
           .join(' ');
@@ -44,7 +47,7 @@ export function PickBoard({
             type="button"
             className={cls}
             onClick={() => onPick(option)}
-            disabled={picked !== null}
+            disabled={locked || picked !== null}
           >
             <span>{option}</span>
           </button>
@@ -264,11 +267,13 @@ export function CharField({
   picked,
   answer,
   onPick,
+  locked,
 }: {
   options: string[];
   picked: string | null;
   answer: string;
   onPick: (ch: string) => void;
+  locked?: boolean;
 }) {
   return (
     <div className="charfield">
@@ -276,12 +281,12 @@ export function CharField({
         const cls = [
           'charcard',
           picked === ch ? (ch === answer ? 'is-right' : 'is-wrong') : '',
-          picked && ch === answer && ch !== picked ? 'is-right' : '',
+          !locked && picked && ch === answer && ch !== picked ? 'is-right' : '',
         ]
           .filter(Boolean)
           .join(' ');
         return (
-          <button key={ch} type="button" className={cls} onClick={() => onPick(ch)} disabled={picked !== null}>
+          <button key={ch} type="button" className={cls} onClick={() => onPick(ch)} disabled={locked || picked !== null}>
             {ch}
           </button>
         );

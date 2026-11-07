@@ -30,6 +30,7 @@ import {
   StepsBoard,
   TeachBoard,
   ToneBoard,
+  type Verdict,
 } from './items';
 import { TeachBack } from './TeachBack';
 
@@ -98,8 +99,13 @@ const NEXT_ARROW_MS = 950;
 /** 错音先响，人声后接：两个声音同时起会像坏掉的提示音 */
 const WRONG_GAP = 120;
 
-/** 答错之后等「再试一次」/诊断句说完，才把这一屏原样交还给他 */
-const WRONG_BACK_MS = 1200;
+/**
+ * 第一击之后，最多等这么久就把这一屏交还给他。
+ *
+ * 正常情况是「那句话说完」的那一刻（实测 1.28–2.24 秒，每句不一样）；
+ * 这个上限只是兜底：音频队列万一不动了，也不能把孩子锁在屏上。
+ */
+const WRONG_BACK_MAX = 3000;
 
 /** 第二次还错才教：先重念这道题，再演正确的那一下 */
 const REREAD_DELAY = 500;
@@ -133,7 +139,7 @@ type Props = {
 /** 每一关的一页词：收尾交出这一页，就是这一趟的产物 */
 const PAGES = pagesJson as Record<string, { w: string; py?: string }[]>;
 
-type Phase = 'idle' | 'right' | 'wrong' | 'replay';
+type Phase = 'idle' | 'right' | 'wrong' | 'replay' | 'oops';
 
 const poolOf = (level: LessonLevel) =>
   level.bank === 'char' ? (level as CharLevel).chars : level.bank === 'pinyin' ? (level as Level).pool : [];
@@ -145,12 +151,15 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const isChar = level.bank === 'char';
   const isMath = level.bank === 'math';
   /** 进站时已经记过账，所以这一遍就是 1：演示卡只摆第一遍。复习课不是新关，没有教卡 */
-  const firstVisit = !isReviewId(level.id) && visitNo(book, level.id) <= 1;
+  /** 复习课不教：复习考的是「还认不认得」，先讲再考就测不出还记不记得 */
+  const canTeach = !isReviewId(level.id);
+  /** 拼音与算术的演示卡是规则示范，只摆第一遍；识字每趟都讲最不熟的几个（见 teachTargets） */
+  const firstVisit = canTeach && visitNo(book, level.id) <= 1;
 
   const plan = useMemo(
     () =>
       isChar
-        ? planCharLesson(level as CharLevel, book, today, seed, firstVisit)
+        ? planCharLesson(level as CharLevel, book, today, seed, canTeach)
         : isMath
           ? isReviewId(level.id)
             ? planMathReview(book, today, seed)
@@ -206,6 +215,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const quietAt = useRef<number | null>(null);
   /** 「念完了」的令牌：换了屏、或者他又点了一遍听音，旧的计时就不能算数 */
   const quietToken = useRef(0);
+  /** 交还屏幕的令牌：上一屏的等待不能追到下一屏去清他的落子 */
+  const handToken = useRef(0);
   /** 开花的样子用独立的随机序列：与抽题共用一条会把回炉题型也扰动了 */
   const looks = useRef(rng(seed + 991)).current;
   const grew = useRef<Grow[]>([]);
@@ -303,6 +314,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setReaction(null);
     setNextReady(false);
     advancing.current = false;
+    handToken.current += 1;
     if (!screen) return;
     // 先说要干什么，再念这道题本身：孩子不认字，任务句是他唯一能知道「这屏要干什么」的通道
     const hint = instructionOf(screen, isChar);
@@ -525,6 +537,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   }, []);
 
   /**
+   * 说完就交还：不等固定毫秒数。
+   *
+   * 六句诊断实测 1.28–2.24 秒，一个常数只能覆盖其中一半——
+   * 短了就抢话（他一边听一边点），长了就是白等。
+   */
+  const giveBackWhenQuiet = useCallback(() => {
+    const token = ++handToken.current;
+    void Promise.race([
+      whenQuiet(),
+      new Promise((resolve) => window.setTimeout(resolve, WRONG_BACK_MAX)),
+    ]).then(() => {
+      if (handToken.current === token) giveBack();
+    });
+  }, [giveBack]);
+
+  /**
    * 第二次还错：这才教。
    *
    * 重念这道题再揭晓——识字与拼音的题面只有声音（屏幕上是待选的字），
@@ -629,22 +657,26 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    */
   const strike = useCallback(
     (item: Item, hint: string | null, untracked: boolean) => {
-      setPhase('wrong');
       sfx.wrong();
 
       const strikes = (struck.current.get(item.id) ?? 0) + 1;
       struck.current.set(item.id, strikes);
 
       if (strikes === 1) {
-        later(() => say(hint ?? '再试一次'), WRONG_GAP);
-        later(giveBack, WRONG_BACK_MS);
+        // oops 只是豆子和音效：板子锁住但不判对错，答案是第二击的事
+        setPhase('oops');
+        later(() => {
+          say(hint ?? '再试一次');
+          giveBackWhenQuiet();
+        }, WRONG_GAP);
         return;
       }
 
+      setPhase('wrong');
       scheduleRetry(item, untracked);
       teachAgain(item);
     },
-    [giveBack, later, say, scheduleRetry, teachAgain],
+    [giveBackWhenQuiet, later, say, scheduleRetry, teachAgain],
   );
 
   const wrong = useCallback(
@@ -829,6 +861,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   if (!screen) return null;
 
   const hint = instructionOf(screen, isChar);
+  /** 第一击的板子：锁住、但不判对错——答案是第二击（重演）的事 */
+  const verdict: Verdict = phase === 'oops' ? 'locked' : phase;
+  const revealed = phase === 'right' || phase === 'wrong' || phase === 'replay';
 
   /**
    * 落手那一刻的回应：不等判定，也不用知道是哪个题型。
@@ -856,7 +891,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   return (
     <div
-      className={['play lesson2', phase === 'wrong' ? 'is-oops' : '', warm ? 'is-warm' : '', beat ? 'is-beat' : '']
+      className={['play lesson2', (phase === 'wrong' || phase === 'oops') ? 'is-oops' : '', warm ? 'is-warm' : '', beat ? 'is-beat' : '']
         .filter(Boolean)
         .join(' ')}
       onPointerDown={onFieldDown}
@@ -872,11 +907,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         <div
           className="play__bean"
           key={reactNo}
-          data-react={reaction ?? (phase === 'wrong' ? 'oops' : undefined)}
+          data-react={reaction ?? (phase === 'wrong' || phase === 'oops' ? 'oops' : undefined)}
         >
           <Bean
             size={64}
-            mood={phase === 'right' ? 'happy' : phase === 'wrong' ? 'oops' : 'calm'}
+            mood={phase === 'right' ? 'happy' : phase === 'wrong' || phase === 'oops' ? 'oops' : 'calm'}
             pose={pose ?? (beat ? 'turn' : undefined)}
           />
         </div>
@@ -919,7 +954,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'pick' && (
           <>
-            <PickBoard item={screen.item} picked={picked} onPick={pickOption} />
+            <PickBoard item={screen.item} picked={picked} locked={phase === 'oops'} onPick={pickOption} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -928,7 +963,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'blend' && (
           <>
-            <BlendBoard item={screen.item} sm={blend.sm} ym={blend.ym} verdict={phase} onPick={pickBlend} />
+            <BlendBoard item={screen.item} sm={blend.sm} ym={blend.ym} verdict={verdict} onPick={pickBlend} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -937,7 +972,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'tone' && (
           <>
-            <ToneBoard item={screen.item} at={tone.at} tone={tone.tone} verdict={phase} onPick={pickTone} />
+            <ToneBoard item={screen.item} at={tone.at} tone={tone.tone} verdict={verdict} onPick={pickTone} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -951,6 +986,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               options={screen.item.options}
               picked={picked}
               answer={screen.item.answer}
+              locked={phase === 'oops'}
               onPick={pickOption}
             />
             <div className="ear-row">
@@ -979,9 +1015,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         {screen.kind === 'item' && (screen.item.kind === 'math-fill' || screen.item.kind === 'math-steps') && (
           <>
             {screen.item.kind === 'math-steps' ? (
-              <StepsBoard item={screen.item} filled={picks} verdict={phase} />
+              <StepsBoard item={screen.item} filled={picks} verdict={verdict} />
             ) : (
-              <FillBoard item={screen.item} filled={picks} verdict={phase} />
+              <FillBoard item={screen.item} filled={picks} verdict={verdict} />
             )}
             <NumberPad options={screen.item.options} used={picks} onPick={pickNumber} disabled={phase !== 'idle'} />
             <div className="ear-row">
@@ -992,7 +1028,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'math-place' && (
           <>
-            <PlaceBoard slots={placeSlots} value={screen.item.value} verdict={phase} />
+            <PlaceBoard slots={placeSlots} value={screen.item.value} verdict={verdict} />
             <NumberPad options={screen.item.options} used={placeSlots.filter((x): x is number => x !== null)} onPick={pickNumber} disabled={phase !== 'idle'} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
@@ -1007,7 +1043,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             chosen={chosen}
             onToggle={toggleFamily}
             onSubmit={submitFamily}
-            done={phase !== 'idle'}
+            done={revealed}
             answer={screen.item.answer}
           />
         )}

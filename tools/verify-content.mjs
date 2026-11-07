@@ -431,6 +431,7 @@ const { planCharLesson, CHAR_LEVELS, teachCardsFor } = await vite.ssrLoadModule(
 const { planLesson: planPy, rng } = await vite.ssrLoadModule('/src/learn/lesson.ts');
 const { PINYIN_LEVELS } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
 const { monotone } = await vite.ssrLoadModule('/src/learn/sequence.ts');
+const { reviewLevel } = await vite.ssrLoadModule('/src/learn/review.ts');
 
 const EMPTY = { units: {}, retry: [], enteredAt: {}, visits: {} };
 
@@ -1145,6 +1146,25 @@ check('洗牌不打乱「到期优先」', () => {
   return null;
 });
 
+check('复习课一张教卡都不摆', () => {
+  const book = {
+    units: {
+      'char:口': { state: 'learning', seen: 2, right: 1, wrong: 1, last: '2026-01-01', due: '2026-01-02' },
+      'char:耳': { state: 'learning', seen: 2, right: 1, wrong: 1, last: '2026-01-01', due: '2026-01-02' },
+    },
+    retry: [],
+    enteredAt: {},
+    visits: {},
+  };
+  const level = reviewLevel('char', book, '2026-01-03');
+  assert(level, '有到期的却没有复习课');
+  const plan = planCharLesson(level, book, '2026-01-03', 11, false);
+  // 先讲再考，测出来的就不是「还认不认得」
+  assert(!plan.screens.some((s) => s.kind === 'teach'), '复习课摆了教卡');
+  assert(plan.screens.length === 2, `复习课题数 ${plan.screens.length}（应等于到期的 2 个）`);
+  return null;
+});
+
 check('演示卡：拼音与算术只在第一遍摆，识字摆的是还没稳的那几个', () => {
   for (const [name, plan] of [
     ['拼音', planPy(PINYIN_LEVELS[0], EMPTY, '2026-01-01', 11, false)],
@@ -1163,7 +1183,7 @@ check('演示卡：拼音与算术只在第一遍摆，识字摆的是还没稳�
   for (const ch of taught1) {
     book.units[`char:${ch}`] = { state: 'learning', seen: 1, right: 1, wrong: 0, last: '2026-01-01', due: '2026-01-02' };
   }
-  const taught2 = taughtOf(planCharLesson(level, book, '2026-01-02', 12, false));
+  const taught2 = taughtOf(planCharLesson(level, book, '2026-01-02', 12, true));
   assert(taught2.length === 4, `第二遍讲了 ${taught2.length} 张卡`);
   assert(taught2.every((ch) => !taught1.includes(ch)), `第二遍还在讲第一遍讲过的字：${taught2.join('')}`);
 
