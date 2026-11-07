@@ -125,6 +125,22 @@ export function playSequence(texts: string[], options: PlayOptions = {}, gap = 0
   );
 }
 
+/**
+ * 队列排空的那一刻。
+ *
+ * 分级靠它：“他一题花了多久”要从语音念完算起——拼音题面有1–3秒长，从屏幕出现算
+ * 就是把语音长度当成他的犹豫。
+ */
+export function whenQuiet(): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!busy && queue.length === 0) resolve();
+      else window.setTimeout(check, 80);
+    };
+    check();
+  });
+}
+
 /** 离开页面时把队列清掉，别让上一页的声音跟到下一页 */
 export function stopAudio(): void {
   generation += 1;

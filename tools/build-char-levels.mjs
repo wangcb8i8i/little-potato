@@ -45,30 +45,39 @@ const ordered = [
   ...families.filter((f) => f.kind === '成字'),
 ];
 
+/**
+ * 一族切成几块，尽量匀：不留四五字的碎关，也不让一关超过 14 字。
+ * 不跨族合并：一关混进两个族，「带这个偏旁的字」就没法问了——
+ * 孩子会被告知「热」也在王字旁那一关里。
+ */
+function chunksOf(list) {
+  const parts = Math.max(1, Math.ceil(list.length / 12));
+  const base = Math.floor(list.length / parts);
+  let extra = list.length % parts;
+  const chunks = [];
+  let i = 0;
+  for (let p = 0; p < parts; p++) {
+    const size = base + (extra > 0 ? 1 : 0);
+    if (extra > 0) extra -= 1;
+    chunks.push(list.slice(i, i + size));
+    i += size;
+  }
+  return chunks;
+}
+
 for (const fam of ordered) {
   const fresh = fam.members.filter((m) => !used.has(m));
   // 成字的部件族只有够大才单独成关；「一」「十」这种小族并进常用字
   if (fam.kind !== '偏旁' && fresh.length < 10) continue;
-  if (fresh.length < 4) continue;
-  for (let i = 0; i < fresh.length; i += CHUNK) {
-    const slice = fresh.slice(i, i + CHUNK);
-    if (slice.length < 4) {
-      // 尾巴太短：并进上一关
-      const last = familyLevels[familyLevels.length - 1];
-      if (last) last.chars.push(...slice);
-      else familyLevels.push({ fam, chars: slice });
-      continue;
-    }
-    familyLevels.push({ fam, chars: slice });
-  }
+  // 偏旁族宁可短也不混族：常用偏旁名称表里点过名的偏旁，字少也得自己一关
+  if (fresh.length < (fam.kind === '偏旁' ? 4 : 6)) continue;
+  for (const charsOfChunk of chunksOf(fresh)) familyLevels.push({ fam, chars: charsOfChunk });
   fresh.forEach((c) => used.add(c));
 }
 
 // 剩下的字（既不是独体、也不在任何族里）按出现顺序补关
 const leftovers = chars.map((c) => c.ch).filter((ch) => !used.has(ch));
-for (let i = 0; i < leftovers.length; i += CHUNK) {
-  familyLevels.push({ fam: null, chars: leftovers.slice(i, i + CHUNK) });
-}
+for (const charsOfChunk of chunksOf(leftovers)) familyLevels.push({ fam: null, chars: charsOfChunk });
 
 // ---------- 组字表：两个部件都是字，且合起来是这一课里的字 ----------
 
@@ -122,48 +131,7 @@ for (const { w, f } of wordPool) {
 }
 const words = [...wordsByChar.entries()].map(([ch, list]) => ({ ch, words: list }));
 
-// ---------- 关卡：把碎关并回去 ----------
-
-/**
- * 族关按族切，尾巴常常只有四五字；四五字的一关三分钟就完了，
- * 体验参差。这里把小于 8 字的关并进相邻的关，凑到 8–12 字为止。
- */
-function mergeSmall(entries) {
-  const out = [];
-  for (const entry of entries) {
-    if (entry.chars.length >= 8) {
-      out.push(entry);
-      continue;
-    }
-    const prev = out[out.length - 1];
-    if (prev && prev.chars.length + entry.chars.length <= 12) {
-      prev.chars.push(...entry.chars);
-      continue;
-    }
-    const next = entries[entries.indexOf(entry) + 1];
-    if (next && next.chars.length + entry.chars.length <= 12) {
-      next.chars.unshift(...entry.chars);
-      continue;
-    }
-    out.push(entry);
-  }
-  return out;
-}
-
-let mergedFamilyLevels = mergeSmall(familyLevels);
-
-// 最后一轮：还有 6 字以下的关，无条件并进相邻关（最多 14 字）。
-// 四五字的一关两分钟就完了，比「关有点长」更伤。
-for (let pass = 0; pass < 6; pass++) {
-  const idx = mergedFamilyLevels.findIndex((e) => e.chars.length < 6);
-  if (idx < 0) break;
-  const entry = mergedFamilyLevels[idx];
-  const target = idx > 0 ? mergedFamilyLevels[idx - 1] : mergedFamilyLevels[idx + 1];
-  if (!target) break;
-  if (target === mergedFamilyLevels[idx - 1]) target.chars.push(...entry.chars);
-  else target.chars.unshift(...entry.chars);
-  mergedFamilyLevels.splice(idx, 1);
-}
+let mergedFamilyLevels = familyLevels;
 
 // ---------- 关卡 ----------
 

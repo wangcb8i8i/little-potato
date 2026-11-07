@@ -17,6 +17,7 @@ export function loadBook(): Book {
       units: parsed.units && typeof parsed.units === 'object' ? parsed.units : {},
       retry: Array.isArray(parsed.retry) ? parsed.retry : [],
       enteredAt: parsed.enteredAt && typeof parsed.enteredAt === 'object' ? parsed.enteredAt : {},
+      visits: parsed.visits && typeof parsed.visits === 'object' ? parsed.visits : {},
     };
   } catch {
     return EMPTY_BOOK;

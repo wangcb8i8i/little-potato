@@ -10,7 +10,8 @@
 import poolJson from './data/mathPool.json';
 import teachJson from './data/mathTeach.json';
 import { rng, type Item, type Plan, type Screen } from './lesson';
-import { pickTargets, unitKey, type Book } from './progress';
+import { planKinds } from './sequence';
+import { arcFrame, dueUnitsOf, pickTargets, retryOf, unitKey, type Book } from './progress';
 import type { TeachCard } from './levels/pinyin';
 
 type Problem = {
@@ -191,14 +192,41 @@ function makePlace(p: Place, rand: () => number, id: string): Item {
 
 const TEACH = teachJson as Record<string, TeachCard[]>;
 
-export function planMathLesson(level: MathLevel, book: Book, today: string, seed: number): Plan {
+export function planMathLesson(level: MathLevel, book: Book, today: string, seed: number, first = true): Plan {
   const rand = rng(seed + 61);
-  const cards = TEACH[level.id] ?? [];
+  const cards = first ? (TEACH[level.id] ?? []) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   const units = unitsOf(level);
-  const targets = pickTargets(book, units, today, level.practice, new Set(), 'math');
+  const retryAll = retryOf(book, units, 'math');
+  const frame =
+    level.practice >= 4
+      ? arcFrame(book, units, today, 'math', retryAll.length === 0, rand)
+      : { head: [], tail: [] };
+  const warm = [...frame.head, ...frame.tail];
+  const retry = retryAll.slice(0, Math.max(0, level.practice - warm.length));
+  const targets = [
+    ...frame.head,
+    ...retry,
+    ...pickTargets(
+      book,
+      units,
+      today,
+      Math.max(0, level.practice - retry.length - warm.length),
+      new Set([...retry, ...warm]),
+      'math',
+      rand,
+    ),
+    ...frame.tail,
+  ];
+  const untracked = new Set(warm);
 
+  const kinds = planKinds(
+    level.kinds[0],
+    targets.length,
+    level.kinds.slice(1).map((kind) => ({ kind, budget: Infinity })),
+    seed + 61,
+  );
   targets.forEach((unit, i) => {
     const id = `${level.id}-${i}`;
     let item: Item | null = null;
@@ -208,13 +236,13 @@ export function planMathLesson(level: MathLevel, book: Book, today: string, seed
     } else {
       const p = problemsOf(level).find((x) => x.id === unit);
       if (p) {
-        const kind = level.kinds[i % level.kinds.length];
+        const kind = kinds[i];
         if (kind === 'model') item = makeModel(p, rand, id);
         else if (kind === 'steps') item = makeSteps(p, rand, id) ?? makeFill(p, rand, id);
         else item = makeFill(p, rand, id);
       }
     }
-    if (item) screens.push({ kind: 'item', item, index: screens.length, retry: false });
+    if (item) screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(unit) });
   });
 
   return { screens, judged: screens.filter((s) => s.kind === 'item').length };
@@ -230,4 +258,32 @@ export function retryMath(level: MathLevel, item: Item, rand: () => number, id: 
   const p = POOL.problems.find((x) => x.id === unit);
   if (!p) return item;
   return makeSteps(p, rand, id) ?? makeFill(p, rand, id);
+}
+
+/**
+ * 复习课：把三科里今天到期的题抽掉。
+ *
+ * 不能借 planMathLesson：它的题是按 category 找的，而到期清单跨关、跨类型。
+ * 每道题自带 id 与类型，所以直接按 id 找回题目再出——这正是关内排课的底层动作。
+ */
+export function planMathReview(book: Book, today: string, seed: number, limit = 8): Plan {
+  const rand = rng(seed + 71);
+  const due = dueUnitsOf(book, 'math', today).slice(0, limit);
+  const screens: Screen[] = [];
+
+  for (const unit of due) {
+    const id = `review-${screens.length}`;
+    const place = POOL.place.find((x) => x.id === unit);
+    if (place) {
+      screens.push({ kind: 'item', item: makePlace(place, rand, id), index: screens.length, retry: false });
+      continue;
+    }
+    const problem = POOL.problems.find((x) => x.id === unit);
+    if (!problem) continue; // 题池改过、旧存档里留着已不存在的题号：跳过，不硬凑
+    // 复习复的是「怎么想」：能补过程的先补过程
+    const item = makeSteps(problem, rand, id) ?? makeFill(problem, rand, id);
+    screens.push({ kind: 'item', item, index: screens.length, retry: false });
+  }
+
+  return { screens, judged: screens.length };
 }

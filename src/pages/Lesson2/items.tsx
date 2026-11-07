@@ -4,6 +4,10 @@ import type { Item } from '@/learn/lesson';
 import { SpeakerGlyph } from '@/components/Glyph';
 import { ToneCurve } from '@/components/ToneCurve';
 
+/** 一题判完后的样子。选中态与判定态必须分开，否则「我选了什么」和「我答对了」在屏幕上是同一个绿。
+ *  `replay` 是答错后的重演：把答案的路走一遍给孩子看，此时屏幕不接受输入。 */
+export type Verdict = 'idle' | 'right' | 'wrong' | 'replay';
+
 /** 题面的听筒：题目靠听，所以它必须一直是最大那个可点物 */
 export function Ear({ onTap }: { onTap: () => void }) {
   return (
@@ -53,29 +57,44 @@ export function PickBoard({
 /**
  * 拼读：声母、韵母各点一块，撞到中间。
  * 不拖：平板上拖拽误触多，点两下比拖一次可靠；撞出来的结果一样是孩子自己拼的。
+ * 判过之后颜色必须分开：撞出来的那块是「结果」，错的时候不能在绿里。
  */
 export function BlendBoard({
   item,
   sm,
   ym,
+  verdict,
   onPick,
 }: {
   item: Extract<Item, { kind: 'blend' }>;
   sm: string | null;
   ym: string | null;
+  verdict: Verdict;
   onPick: (side: 'sm' | 'ym', value: string) => void;
 }) {
   const done = sm !== null && ym !== null;
   const made = done ? displaySyllable(`${sm}${ym}`) : null;
+  const blockClass = (side: 'sm' | 'ym', value: string) => {
+    const picked = side === 'sm' ? sm === value : ym === value;
+    const right = side === 'sm' ? item.answerSm === value : item.answerYm === value;
+    if (verdict === 'wrong') {
+      if (picked && !right) return 'blk is-wrong';
+      if (right) return 'blk is-answer';
+      return 'blk';
+    }
+    // 重演时那两块一直是绿的：孩子看到的不是「我又选了一次」，是「答案一直是这两块」
+    if (verdict === 'replay') return right ? 'blk is-answer' : 'blk';
+    return picked ? 'blk is-picked' : 'blk';
+  };
   return (
-    <div className="board">
+    <div className={verdict === 'replay' ? 'board is-demo' : 'board'}>
       <div className="siding">
         <span>声母</span>
         {item.smPool.map((value) => (
           <button
             key={value}
             type="button"
-            className={sm === value ? 'blk is-picked' : 'blk'}
+            className={blockClass('sm', value)}
             onClick={() => onPick('sm', value)}
             disabled={done}
           >
@@ -90,7 +109,9 @@ export function BlendBoard({
           <span className="merge__arrow">+</span>
           <div className={ym ? 'slot is-on' : 'slot'}>{ym ?? '?'}</div>
           <span className="merge__arrow">→</span>
-          <div className={done ? 'out is-on' : 'out'}>{made ?? '?'}</div>
+          <div className={done ? (verdict === 'wrong' ? 'out is-wrong' : 'out is-right') : 'out'}>
+            {made ?? '?'}
+          </div>
         </div>
       </div>
       <div className="siding">
@@ -99,7 +120,7 @@ export function BlendBoard({
           <button
             key={value}
             type="button"
-            className={ym === value ? 'blk is-picked' : 'blk'}
+            className={blockClass('ym', value)}
             onClick={() => onPick('ym', value)}
             disabled={done}
           >
@@ -116,20 +137,40 @@ const TONES = ['ˉ', 'ˊ', 'ˇ', 'ˋ'];
 /**
  * 标调：先点字母，再点调号。两下都在孩子手里，没有「从四个里蒙一个」的余地——
  * 位置和调号各错一次都算错。
+ * 判错时字母上显示的是**正确**的调，孩子看到的不能是「他刚拼出来的那个错字」。
  */
 export function ToneBoard({
   item,
   at,
   tone,
+  verdict,
   onPick,
 }: {
   item: Extract<Item, { kind: 'tone' }>;
   at: number | null;
   tone: number | null;
+  verdict: Verdict;
   onPick: (part: 'at' | 'tone', value: number) => void;
 }) {
   const done = at !== null && tone !== null;
-  const shown = at !== null && tone !== null ? displaySyllable(`${item.base}${tone}`) : null;
+  /** 判错与重演都要把**正确**的调摆出来：他看到的不能是他刚拼出的那个错字 */
+  const wrong = verdict === 'wrong' || verdict === 'replay';
+  const shownTone = wrong ? item.answer.tone : tone;
+  const shown = done && shownTone !== null ? displaySyllable(`${item.base}${shownTone}`) : null;
+  const letterClass = (i: number) => {
+    if (wrong) {
+      if (at === i) return i === item.answer.at ? 'letter is-answer' : 'letter is-wrong';
+      return i === item.answer.at ? 'letter is-answer' : 'letter';
+    }
+    return at === i ? 'letter is-picked' : 'letter';
+  };
+  const markClass = (i: number) => {
+    if (wrong) {
+      if (tone === i) return i === item.answer.tone ? 'mark is-answer' : 'mark is-wrong';
+      return i === item.answer.tone ? 'mark is-answer' : 'mark';
+    }
+    return tone === i ? 'mark is-picked' : 'mark';
+  };
   return (
     <>
       <div className="tone-letters">
@@ -137,7 +178,7 @@ export function ToneBoard({
           <button
             key={`${letter}-${i}`}
             type="button"
-            className={at === i ? 'letter is-picked' : 'letter'}
+            className={letterClass(i)}
             onClick={() => onPick('at', i)}
             disabled={done}
           >
@@ -150,7 +191,7 @@ export function ToneBoard({
           <button
             key={mark}
             type="button"
-            className={tone === i + 1 ? 'mark is-picked' : 'mark'}
+            className={markClass(i + 1)}
             onClick={() => onPick('tone', i + 1)}
             disabled={done}
             aria-label={`第 ${i + 1} 声`}
@@ -165,21 +206,47 @@ export function ToneBoard({
   );
 }
 
-/** 教：三块牌 + 一个结果，孩子跟着推一遍 */
-export function TeachBoard({ card, onHear }: { card: { parts: string[]; display: string; speak: string; note: string }; onHear: () => void }) {
+/**
+ * 教：三块牌 + 一个结果，孩子跟着推一遍。
+ *
+ * 块本身能点：点哪块念哪块。只把结果念出来等于先看答案不讲解，
+ * 「为什么是它」得从他听见那几块开始。
+ */
+export function TeachBoard({
+  card,
+  onHear,
+  onHearPart,
+}: {
+  card: { parts: string[]; sep?: string; display: string[]; outSep?: string; speak: string; note: string };
+  onHear: () => void;
+  onHearPart?: (part: string, index: number) => void;
+}) {
   return (
     <>
       <div className="tcard">
         {card.parts.length > 0 && <div className="tcard__parts">
           {card.parts.map((part, i) => (
             <Fragment key={`${part}-${i}`}>
-              {i > 0 && <span className="tcard__plus">+</span>}
-              <span className="tcard__block">{part}</span>
+              {i > 0 && <span className="tcard__sep">{card.sep ?? '+'}</span>}
+              {onHearPart ? (
+                <button type="button" className="tcard__block" onClick={() => onHearPart(part, i)}>
+                  {part}
+                </button>
+              ) : (
+                <span className="tcard__block">{part}</span>
+              )}
             </Fragment>
           ))}
         </div>}
         {card.parts.length > 0 && <span className="merge__arrow">→</span>}
-        <div className="tcard__out">{card.display}</div>
+        <div className="tcard__parts">
+          {card.display.map((block, i) => (
+            <Fragment key={`${block}-${i}`}>
+              {i > 0 && <span className="tcard__sep">{card.outSep ?? card.sep ?? '+'}</span>}
+              <span className="tcard__out">{block}</span>
+            </Fragment>
+          ))}
+        </div>
       </div>
       <p className="tcard__note">{card.note}</p>
       <button type="button" className="tcard__hear" onClick={onHear}>
@@ -229,7 +296,7 @@ export function ComposePrompt({ parts }: { parts: string[] }) {
     <div className="compose">
       {parts.map((part, i) => (
         <Fragment key={`${part}-${i}`}>
-          {i > 0 && <span className="tcard__plus">+</span>}
+          {i > 0 && <span className="tcard__sep">+</span>}
           <span className="tcard__block">{part}</span>
         </Fragment>
       ))}
@@ -323,29 +390,32 @@ export function NumberPad({
   );
 }
 
-/** 补过程：算式里挖两个空，孩子填的是「怎么凑十」 */
+/** 补过程：算式左边是原题，右边是凑十的走法——被拆的那个数必须出现在题面上 */
 export function StepsBoard({
   item,
   filled,
+  verdict,
 }: {
   item: Extract<Item, { kind: 'math-steps' }>;
   filled: number[];
+  verdict: Verdict;
 }) {
   const slot = (i: number) => (filled[i] === undefined ? '?' : String(filled[i]));
-  if (item.op === '+') {
-    return (
-      <div className="eq">
-        {item.a} + <span className={filled[0] === undefined ? 'blank' : 'blank is-filled'}>{slot(0)}</span> +
-        <span className={filled[1] === undefined ? 'blank' : 'blank is-filled'}>{slot(1)}</span> = ?
-        <small>{item.a < 20 ? '先凑到 10' : '先凑到整十'}</small>
-      </div>
-    );
-  }
+  const blank = (i: number) => {
+    if (filled[i] === undefined) return <span className="blank">?</span>;
+    const wrong = verdict === 'wrong' && filled[i] !== item.steps[i];
+    return <span className={wrong ? 'blank is-wrong' : 'blank is-filled'}>{slot(i)}</span>;
+  };
+  const sign = item.op === '+' ? '+' : '−';
   return (
-    <div className="eq">
-      {item.a} − <span className={filled[0] === undefined ? 'blank' : 'blank is-filled'}>{slot(0)}</span> −
-      <span className={filled[1] === undefined ? 'blank' : 'blank is-filled'}>{slot(1)}</span> = ?
-      <small>{item.a < 20 ? '先减到 10' : '先减到整十'}</small>
+    <div className="eq eq--steps">
+      <span className="eq__given">
+        {item.a} {sign} {item.b} =
+      </span>
+      <span className="eq__work">
+        {item.a} {sign} {blank(0)} {sign} {blank(1)}
+      </span>
+      <small>{item.op === '+' ? (item.a < 20 ? '先凑到 10' : '先凑到整十') : item.a < 20 ? '先减到 10' : '先减到整十'}</small>
     </div>
   );
 }
@@ -354,14 +424,17 @@ export function StepsBoard({
 export function FillBoard({
   item,
   filled,
+  verdict,
 }: {
   item: Extract<Item, { kind: 'math-fill' | 'math-model' }>;
   filled: number[];
+  verdict: Verdict;
 }) {
+  const wrong = verdict === 'wrong' && filled[0] !== undefined && filled[0] !== item.answer;
   return (
     <div className="eq">
       {item.a} {item.op === '+' ? '+' : '−'} {item.b} ={' '}
-      <span className={filled[0] === undefined ? 'blank' : 'blank is-filled'}>
+      <span className={wrong ? 'blank is-wrong' : filled[0] === undefined ? 'blank' : 'blank is-filled'}>
         {filled[0] === undefined ? '?' : filled[0]}
       </span>
     </div>
@@ -407,14 +480,48 @@ export function ModelPrompt({
   );
 }
 
-/** 位值：两位数摆成两个槽，各自填一个数字 */
-export function PlaceBoard({ slots }: { slots: (number | null)[] }) {
+/** 一捆十根：十位那个空位长什么样 */
+function BundleIcon() {
+  return (
+    <svg className="place__icon" viewBox="0 0 44 44" aria-hidden>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x={9 + i * 6} y={7} width={4.6} height={30} rx={2.3} fill="#d3a860" />
+      ))}
+      <rect x={6} y={19} width={32} height={6} rx={3} fill="#8a7550" />
+    </svg>
+  );
+}
+
+/** 一根：个位那个空位长什么样 */
+function StickIcon() {
+  return (
+    <svg className="place__icon" viewBox="0 0 44 44" aria-hidden>
+      <rect x={19.7} y={7} width={4.6} height={30} rx={2.3} fill="#d3a860" />
+    </svg>
+  );
+}
+
+/** 位值：46 常驻当锥，两个空位用「一捆十根 / 一根」说明位——这两件事都不靠认字 */
+export function PlaceBoard({ slots, value, verdict }: { slots: (number | null)[]; value: number; verdict: Verdict }) {
+  const want = [Math.floor(value / 10), value % 10];
+  const cls = (i: number) => {
+    if (slots[i] === null) return 'place__slot';
+    if (verdict === 'wrong' && slots[i] !== want[i]) return 'place__slot is-wrong';
+    return 'place__slot is-filled';
+  };
   return (
     <div className="place">
-      <span className="place__label">十位</span>
-      <span className={slots[0] === null ? 'place__slot' : 'place__slot is-filled'}>{slots[0] ?? '?'}</span>
-      <span className="place__label">个位</span>
-      <span className={slots[1] === null ? 'place__slot' : 'place__slot is-filled'}>{slots[1] ?? '?'}</span>
+      <div className="place__value">{value}</div>
+      <div className="place__slots">
+        <div className="place__cell">
+          <BundleIcon />
+          <span className={cls(0)}>{slots[0] ?? '?'}</span>
+        </div>
+        <div className="place__cell">
+          <StickIcon />
+          <span className={cls(1)}>{slots[1] ?? '?'}</span>
+        </div>
+      </div>
     </div>
   );
 }

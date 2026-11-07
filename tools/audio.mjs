@@ -5,14 +5,15 @@
 //
 // 重跑会跳过已存在的文件；想整批重做先删 public/audio。
 import fs from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { EdgeTTS } from '@andresaya/edge-tts';
 import { collectLines } from './audio-lines.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const VOICE = process.env.VOICE ?? 'zh-CN-XiaoxiaoNeural';
-const RATE = process.env.RATE ?? '-10%';
+// 孩子听的是指令，不是讲稿：成人语速（−10%）念题干约 4.7 字/秒，6–8 岁跟不上
+const RATE = process.env.RATE ?? '-20%';
 const OUT_DIR = new URL('public/audio/', ROOT);
 const MANIFEST = new URL('src/learn/audio.json', ROOT);
 const CONCURRENCY = 6;
@@ -37,16 +38,40 @@ try {
 /** 要念哪些台词：与自检共用 audio-lines 那一份枚举，两边不会对不上 */
 const texts = collectLines(ROOT);
 
-// 哈希带上引擎参数：换音色或语速就会整批重生成，而不是悄悄留下旧声音
-const key = (said) => crypto.createHash('sha1').update(`${VOICE}|${RATE}|${said}`).digest('hex').slice(0, 12);
+// 哈希带上引擎参数：换音色或语速就会整批重生成，而不是悄悄留下旧声音；剪法也是产物的一部分
+const key = (said, keep) =>
+  crypto.createHash('sha1').update(`${VOICE}|${RATE}|${said}${keep ? `|${keep}` : ''}`).digest('hex').slice(0, 12);
+
+/**
+ * 载句只要最后那个音节：载句与目标之间的静音就是切点（倒数第二段静音之后）。
+ * 只有一段静音说明载句没读出停顿，宁可报错也不把整句剪进合成音里。
+ */
+function tailStart(mp3) {
+  const { stderr } = spawnSync('ffmpeg', ['-hide_banner', '-i', mp3, '-af', 'silencedetect=noise=-45dB:d=0.15', '-f', 'null', '-'], {
+    encoding: 'utf8',
+  });
+  const gaps = [];
+  let open = null;
+  for (const match of stderr.matchAll(/silence_(start|end): (-?[\d.]+)/g)) {
+    if (match[1] === 'start') open = Number(match[2]);
+    else if (open !== null) {
+      gaps.push({ start: open, end: Number(match[2]) });
+      open = null;
+    }
+  }
+  const cut = gaps.length >= 2 ? gaps[gaps.length - 2].end : undefined;
+  if (cut === undefined) throw new Error(`载句里找不到分隔静音（只找到 ${gaps.length} 段）：${mp3}`);
+  return cut;
+}
 
 // 一个 worker 复用一个连接就够：每条新建实例要多付一次握手（实测 6.2s vs 2.1s）
-async function synth(tts, said, out) {
+async function synth(tts, line, out) {
   const mp3 = `/tmp/edge-${crypto.randomBytes(6).toString('hex')}.mp3`;
   try {
-    const result = await tts.generate(said, VOICE, { rate: RATE });
+    const result = await tts.generate(line.said, VOICE, { rate: RATE });
     fs.writeFileSync(mp3, result.audio);
-    execFileSync('ffmpeg', ['-y', '-v', 'quiet', '-i', mp3, '-af', TRIM, '-c:a', 'aac', '-b:a', '32k', '-ar', '24000', '-ac', '1', out], {
+    const seek = line.keep === 'tail' ? ['-ss', String(tailStart(mp3))] : [];
+    execFileSync('ffmpeg', ['-y', '-v', 'quiet', ...seek, '-i', mp3, '-af', TRIM, '-c:a', 'aac', '-b:a', '32k', '-ar', '24000', '-ac', '1', out], {
       stdio: 'pipe',
     });
   } finally {
@@ -63,8 +88,9 @@ const failures = [];
 let created = 0;
 let skipped = 0;
 
-for (const [text, said] of texts) {
-  const id = key(said);
+for (const [text, value] of texts) {
+  const line = typeof value === 'string' ? { said: value } : value;
+  const id = key(line.said, line.keep);
   manifest[text] = id;
   const out = new URL(`${id}.m4a`, OUT_DIR);
   // 同音共用一条音频（的/得）：只合成一次，否则两个写入抢同一个文件
@@ -76,11 +102,11 @@ for (const [text, said] of texts) {
   jobs.push(async (tts) => {
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        await synth(tts, said, out.pathname);
+        await synth(tts, line, out.pathname);
         created++;
         return;
       } catch (error) {
-        if (attempt === 3) failures.push(`${text}（读作 ${said}）— ${error.message}`);
+        if (attempt === 3) failures.push(`${text}（读作 ${line.said}）— ${error.message}`);
         else await new Promise((r) => setTimeout(r, 800 * attempt));
       }
     }

@@ -3,8 +3,9 @@ import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
 import { clearBook, loadBook, saveBook } from '@/learn/libraryStore';
-import { dayKey, markEntered, standing, type Book } from '@/learn/progress';
-import { Bean } from '@/components/Bean';
+import { dayKey, markEntered, standing, unvisitedToday, type Book } from '@/learn/progress';
+import { isReviewId, reviewLevel, type ReviewBank } from '@/learn/review';
+import { HomePage, type HomeStation } from '@/pages/Home/HomePage';
 import { CatalogPage } from '@/pages/Catalog/CatalogPage';
 import { LessonPage, type LessonLevel } from '@/pages/Lesson2/LessonPage';
 
@@ -32,11 +33,12 @@ export function LibraryApp() {
     saveBook(next);
   }, []);
 
-  /** 每一科「下一个该做的」：没稳的、没被卡住的第一关 */
+  /** 每一科「下一个该做的」：没稳的、没被卡住的；今天已经进过的关排到后面，一天点第二次就换一关 */
   const nextOf = useCallback(
     (levels: readonly LessonLevel[]) => {
       const open = levels.filter((l) => !('blocked' in l && l.blocked) && unitsFor(l).pool.length > 0);
-      return open.find((l) => standing(book, unitsFor(l).pool, l.id, today, unitsFor(l).kind).state !== 'solid') ?? open[0] ?? null;
+      const ordered = unvisitedToday(open, book, today);
+      return ordered.find((l) => standing(book, unitsFor(l).pool, l.id, today, unitsFor(l).kind).state !== 'solid') ?? ordered[0] ?? null;
     },
     [book, today],
   );
@@ -47,16 +49,83 @@ export function LibraryApp() {
 
   const enter = useCallback(
     (chosen: LessonLevel) => {
-      commit(markEntered(book, chosen.id, today));
+      // 复习课不是一关：记进 visits 会让「今天进过」与关的序号都不成立
+      if (!isReviewId(chosen.id)) commit(markEntered(book, chosen.id, today));
       setLevel(chosen);
       setView('lesson');
     },
     [book, commit, today],
   );
 
+  /** 这一科的入口：今天有到期的，先把复习做掉；没有才进新关 */
+  const enterBank = useCallback(
+    (bank: ReviewBank) => {
+      const review = reviewLevel(bank, book, today);
+      if (review) {
+        enter(review);
+        return;
+      }
+      const next = bank === 'pinyin' ? nextPinyin : bank === 'char' ? nextChar : nextMath;
+      if (next) enter(next);
+    },
+    [book, enter, nextChar, nextMath, nextPinyin, today],
+  );
+
+  /** 「再玩一关」要真的换一关：把当前这一关再上一遍，孩子会重又碰到同一批字 */
+  const playNext = useCallback(() => {
+    if (!level) return;
+    const list: readonly LessonLevel[] =
+      level.bank === 'char'
+        ? CHAR_LEVELS
+        : level.bank === 'math'
+          ? (MATH_LEVELS as unknown as LessonLevel[])
+          : PINYIN_LEVELS;
+    // 复习课后接新关：到期清单刚被清过，再来一趟复习也是空的
+    const next = isReviewId(level.id)
+      ? nextOf(list)
+      : (() => {
+          const at = list.findIndex((l) => l.id === level.id);
+          const after = at < 0 ? list : [...list.slice(at + 1), ...list.slice(0, at)];
+          return after.find((l) => !('blocked' in l && l.blocked) && unitsFor(l).pool.length > 0) ?? null;
+        })();
+    if (next) enter(next);
+  }, [level, enter, nextOf]);
+
+  /** 三站各自的「今天走过没」「是不是接着上次」——首页只指路，不讲进度 */
+  const stations = useMemo<HomeStation[]>(() => {
+    const groups = [
+      { key: 'pinyin', name: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[], next: nextPinyin },
+      { key: 'char', name: '识字', levels: CHAR_LEVELS as readonly LessonLevel[], next: nextChar },
+      { key: 'math', name: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[], next: nextMath },
+    ];
+    const lastAt = groups.map((g) =>
+      g.levels.reduce((best, l) => {
+        const day = book.enteredAt[l.id];
+        return day && day > best ? day : best;
+      }, ''),
+    );
+    const latest = lastAt.reduce((best, day, i) => (day > lastAt[best] ? i : best), 0);
+    return groups.map((g, i) => ({
+      key: g.key,
+      name: g.name,
+      // 到期的日子在顶上：这一科点进去先是复习，不是下一关
+      next: reviewLevel(g.key as ReviewBank, book, today) ? '复习' : (g.next ? g.next.title : null),
+      doneToday: g.levels.some((l) => book.enteredAt[l.id] === today),
+      resume: lastAt[i] !== '' && i === latest && !!g.next,
+    }));
+  }, [book, today, nextPinyin, nextChar, nextMath]);
+
+  const pickStation = useCallback(
+    (key: string) => {
+      enterBank(key as ReviewBank);
+    },
+    [enterBank],
+  );
+
   if (view === 'lesson' && level) {
     return (
       <LessonPage
+        key={level.id}
         level={level}
         book={book}
         onBook={commit}
@@ -65,6 +134,7 @@ export function LibraryApp() {
           setLevel(null);
           setView('entry');
         }}
+        onNext={playNext}
       />
     );
   }
@@ -78,41 +148,11 @@ export function LibraryApp() {
         onBook={commit}
         onReset={() => {
           clearBook();
-          setBook({ units: {}, retry: [], enteredAt: {} });
+          setBook({ units: {}, retry: [], enteredAt: {}, visits: {} });
         }}
       />
     );
   }
 
-  return (
-    <div className="play lesson2">
-      <div className="play__sky">
-        <div className="play__hill play__hill--a" />
-        <div className="play__hill play__hill--b" />
-        <div className="play__cloud play__cloud--a" />
-        <div className="play__cloud play__cloud--b" />
-      </div>
-      <div className="finish">
-        <Bean size={116} />
-        <h1 className="finish__title">小豆在这儿</h1>
-        <div className="station-row">
-          <button type="button" className="station-btn" disabled={!nextPinyin} onClick={() => nextPinyin && enter(nextPinyin)}>
-            拼音
-            <small>{nextPinyin ? nextPinyin.title : '都稳了'}</small>
-          </button>
-          <button type="button" className="station-btn" disabled={!nextChar} onClick={() => nextChar && enter(nextChar)}>
-            识字
-            <small>{nextChar ? nextChar.title : '都稳了'}</small>
-          </button>
-          <button type="button" className="station-btn" disabled={!nextMath} onClick={() => nextMath && enter(nextMath)}>
-            算术
-            <small>{nextMath ? nextMath.title : '都稳了'}</small>
-          </button>
-        </div>
-        <button type="button" className="lib__link" onClick={() => setView('catalog')}>
-          家长看目录
-        </button>
-      </div>
-    </div>
-  );
+  return <HomePage stations={stations} onPick={pickStation} onParents={() => setView('catalog')} />;
 }

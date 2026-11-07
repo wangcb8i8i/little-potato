@@ -78,7 +78,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     try {
       const parsed = JSON.parse(await file.text()) as Book;
       if (!parsed || typeof parsed !== 'object' || !parsed.units) throw new Error('不是进度文件');
-      onBook({ units: parsed.units, retry: parsed.retry ?? [], enteredAt: parsed.enteredAt ?? {} });
+      onBook({ units: parsed.units, retry: parsed.retry ?? [], enteredAt: parsed.enteredAt ?? {}, visits: parsed.visits ?? {} });
       setConfirmReset(false);
     } catch {
       // 导入坏文件就当没发生：宁可什么都不变，也不要把半本书写进存档

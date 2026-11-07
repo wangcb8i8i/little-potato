@@ -6,7 +6,8 @@
  */
 import { displaySyllable } from './pinyin';
 import { byBase, type Level, type TeachCard } from './levels/pinyin';
-import { pickTargets, unitKey, type Book } from './progress';
+import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
+import { planKinds } from './sequence';
 
 export type Item =
   | {
@@ -111,7 +112,8 @@ export type Item =
 
 export type Screen =
   | { kind: 'teach'; card: TeachCard; index: number }
-  | { kind: 'item'; item: Item; index: number; retry: boolean };
+  /** untracked：热手与收束的题。摆了花但不动进度——它不是测量，不能推进到期日 */
+  | { kind: 'item'; item: Item; index: number; retry: boolean; untracked?: boolean };
 
 export function rng(seed: number): () => number {
   let a = seed * 2654435761;
@@ -238,16 +240,36 @@ export type Plan = {
  * 标调这种「规则关」的池子只记 12 个代表音节，但抽题范围是全部同类音节——
  * 所以先把这个池里的单元排进来，再从抽题范围补。
  */
-export function planLesson(level: Level, book: Book, today: string, seed: number): Plan {
+export function planLesson(level: Level, book: Book, today: string, seed: number, first = true): Plan {
   const rand = rng(seed);
-  const poolFirst = pickTargets(book, level.pool, today, level.practice);
-  const taken = new Set(poolFirst);
-  const rest = pickTargets(book, drawOf(level), today, level.practice - poolFirst.length, taken);
-  const targets = [...poolFirst, ...rest];
+  const retryAll = retryOf(book, drawOf(level), 'syl');
+  // 首尾从已稳的单元里取：开头有一次能做的，结尾落在做对上（待回炉那趟不放热手）
+  const frame =
+    level.practice >= 4
+      ? arcFrame(book, level.pool, today, 'syl', retryAll.length === 0, rand)
+      : { head: [], tail: [] };
+  // 首尾先占位，剩下的名额才给回炉与新内容：过长的回炉清单不能把一关撑破
+  const warm = [...frame.head, ...frame.tail];
+  const retry = retryAll.slice(0, Math.max(0, level.practice - warm.length));
+  const room = Math.max(0, level.practice - retry.length - warm.length);
+  const skip = new Set([...retry, ...warm]);
+  const poolFirst = pickTargets(book, level.pool, today, room, skip, 'syl', rand);
+  const taken = new Set([...skip, ...poolFirst]);
+  const rest = pickTargets(book, drawOf(level), today, room - poolFirst.length, taken, 'syl', rand);
+  const targets = [...frame.head, ...retry, ...poolFirst, ...rest, ...frame.tail];
+  const untracked = new Set(warm);
 
-  const screens: Screen[] = level.teach.map((card, i) => ({ kind: 'teach', card, index: i }));
-  const items = targets.map((base, i) => makeItem(level, base, rand, `${level.id}-${i}`, i));
-  for (const item of items) screens.push({ kind: 'item', item, index: screens.length, retry: false });
+  const screens: Screen[] = first ? level.teach.map((card, i) => ({ kind: 'teach', card, index: i })) : [];
+  // 题型不等距交替：ABAB 虽然不连坐，但看两题就知道第三题是什么
+  const kinds = planKinds(
+    level.kinds[0],
+    targets.length,
+    level.kinds.slice(1).map((kind) => ({ kind, budget: Infinity })),
+    seed,
+  );
+  const items = targets.map((base, i) => makeItem(level, base, rand, `${level.id}-${i}`, i, kinds[i] as PinyinItem['kind']));
+  for (const item of items)
+    screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(item.base) });
 
   return { screens, judged: items.length };
 }

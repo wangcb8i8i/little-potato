@@ -12,8 +12,8 @@ import charLevelsJson from './data/charLevels.json';
 import composeJson from './data/compose.json';
 import charsJson from './data/chars.json';
 import { rng, type Item, type Plan, type Screen } from './lesson';
-import { pickTargets, unitKey } from './progress';
-import type { Book } from './progress';
+import { planKinds } from './sequence';
+import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
 import type { TeachCard } from './levels/pinyin';
 
 export type CharLevel = {
@@ -52,22 +52,31 @@ export function teachCards(level: CharLevel): TeachCard[] {
     const made = COMPOSE_BY_RESULT.get(ch);
     return {
       parts: made ? made.parts : [],
-      display: ch,
+      display: [ch],
       speak: entry?.speak ?? ch,
       note: made
-        ? `${made.parts.join(' + ')}，合起来就是「${ch}」`
-        : entry?.parts.length
-          ? `「${ch}」左边是 ${entry.parts[0]}，右边是 ${entry.parts[1] ?? ''}`
-          : `「${ch}」是一个不能再拆开的字`,
+        ? `${made.parts.map((p) => `「${p}」`).join(' + ')}，合起来就是「${ch}」`
+        : entry?.parts.length === 2
+          ? `「${ch}」左边是「${entry.parts[0]}」，右边是「${entry.parts[1]}」`
+          : entry?.parts.length === 1
+            ? `「${ch}」里面有一个「${entry.parts[0]}」`
+            : `「${ch}」是一个不能再拆开的字`,
     };
   });
 }
 
 function distractors(level: CharLevel, target: string, rand: () => number, k: number): string[] {
-  return shuffled(
+  const inLevel = shuffled(
     level.chars.filter((c) => c !== target),
     rand,
-  ).slice(0, k);
+  );
+  if (inLevel.length >= k) return inLevel.slice(0, k);
+  // 小关（4–5 字）干扰不够：选项正好是本关全部的字，孩子可以一个一个排掉
+  const outside = shuffled(
+    ALL_CHARS.filter((c) => c !== target && !inLevel.includes(c)),
+    rand,
+  );
+  return [...inLevel, ...outside].slice(0, k);
 }
 
 function makeFind(level: CharLevel, ch: string, rand: () => number, id: string): Item {
@@ -128,23 +137,74 @@ function makeFamily(level: CharLevel, rand: () => number, id: string): Item | nu
   };
 }
 
-export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number): Plan {
+export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number, first = true): Plan {
   const rand = rng(seed + 31);
-  const targets = pickTargets(book, level.chars, today, level.practice, new Set(), 'char');
-  const cards = teachCards(level);
+  const retryAll = retryOf(book, level.chars, 'char');
+  // 首尾从已稳的字里取：待回炉那趟不放热手，昨天的错字就是今天的开场
+  const frame =
+    level.practice >= 4
+      ? arcFrame(book, level.chars, today, 'char', retryAll.length === 0, rand)
+      : { head: [], tail: [] };
+  const warm = [...frame.head, ...frame.tail];
+  const retry = retryAll.slice(0, Math.max(0, level.practice - warm.length));
+  const targets = [
+    ...frame.head,
+    ...retry,
+    ...pickTargets(
+      book,
+      level.chars,
+      today,
+      Math.max(0, level.practice - retry.length - warm.length),
+      new Set([...retry, ...warm]),
+      'char',
+      rand,
+    ),
+    ...frame.tail,
+  ];
+  const untracked = new Set(warm);
+  const cards = first ? teachCards(level) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
-  const wantFamily = Boolean(level.radical);
-  targets.forEach((ch, i) => {
-    // 题型按位置轮换：归族每四题一次，组字每两题一次（这个字能拆才出），其余是找字
-    let item: Item | null = null;
-    if (wantFamily && i % 4 === 3) item = makeFamily(level, rand, `${level.id}-fam${i}`);
-    if (!item && i % 2 === 0) item = makeCompose(level, ch, rand, `${level.id}-cmp${i}`);
-    if (!item) item = makeFind(level, ch, rand, `${level.id}-find${i}`);
-    screens.push({ kind: 'item', item, index: screens.length, retry: false });
+  // 判断这一关能出几种题型；题型排在前面定，字在后面配。
+  // 归族的门槛与 makeFamily 一致——排进去了却出不来，序列会当场塌回一串找字
+  const composable = targets.filter((ch) => COMPOSE_BY_RESULT.has(ch)).length;
+  const familyOk =
+    Boolean(level.radical) &&
+    level.chars.filter((ch) => CHAR_BY_CH.get(ch)?.parts.includes(level.radical!)).length >= 2;
+  const kinds = planKinds(
+    'char-find',
+    targets.length,
+    [
+      { kind: 'char-compose', budget: composable },
+      ...(familyOk ? [{ kind: 'char-family', budget: Math.floor(targets.length / 4) }] : []),
+    ],
+    seed + 31,
+  );
+  // 先把能拆的字留给组字位：抽题顺序是「到期优先」，让找字先挑会把它们吃掉，
+  // 组字位就只能退化成找字，排好的序列当场塌回一串同型题。
+  // 待回炉的字不动：它是「开课第一件事」，不能被组字位挤到后面。
+  const pool = [...targets];
+  const picked: string[] = new Array(kinds.length).fill('');
+  kinds.forEach((kind, i) => {
+    if (kind !== 'char-compose') return;
+    const at = pool.findIndex((ch) => !untracked.has(ch) && !retry.includes(ch) && COMPOSE_BY_RESULT.has(ch));
+    if (at >= 0) picked[i] = pool.splice(at, 1)[0];
+  });
+  kinds.forEach((_, i) => {
+    if (!picked[i] && pool.length) picked[i] = pool.shift()!;
   });
 
-  return { screens, judged: targets.length };
+  kinds.forEach((kind, i) => {
+    const ch = picked[i];
+    if (!ch) return;
+    let item: Item | null = null;
+    if (kind === 'char-family') item = makeFamily(level, rand, `${level.id}-fam${i}`);
+    if (!item && kind === 'char-compose') item = makeCompose(level, ch, rand, `${level.id}-cmp${i}`);
+    if (!item) item = makeFind(level, ch, rand, `${level.id}-find${i}`);
+    screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(ch) });
+  });
+
+  return { screens, judged: screens.filter((s) => s.kind === 'item').length };
 }
 
 /** 回炉：同一个字换一种问法 */

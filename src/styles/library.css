@@ -180,11 +180,20 @@
   gap: 4px;
   min-width: 72px;
   height: 84px;
+  padding: 0 18px;
   justify-content: center;
+  border: none;
   border-radius: 16px;
   background: #fff;
+  font-family: var(--font-kai);
+  color: var(--color-text);
   font-size: 40px;
   box-shadow: 0 6px 0 #c9d8c4, 0 14px 24px rgba(44, 70, 48, 0.12);
+}
+
+button.tcard__block:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #c9d8c4, 0 8px 14px rgba(44, 70, 48, 0.12);
 }
 
 .tcard__out {
@@ -253,6 +262,19 @@
   box-shadow: 0 6px 0 #f0c37e, 0 0 0 6px rgba(255, 184, 77, 0.28);
 }
 
+.letter.is-wrong {
+  background: #f7d9d4;
+  color: #8f3b2f;
+  box-shadow: 0 6px 0 #d9a49b;
+  animation: play-wob 0.35s;
+}
+
+.letter.is-answer {
+  background: #fff;
+  color: #2f7d55;
+  box-shadow: 0 6px 0 #7fc49b, 0 0 0 4px rgba(63, 159, 110, 0.45);
+}
+
 .tone-marks {
   display: flex;
   gap: 16px;
@@ -292,6 +314,22 @@
   box-shadow: 0 5px 0 #45a887;
 }
 
+.mark.is-wrong {
+  background: #f7d9d4;
+  color: #8f3b2f;
+  box-shadow: 0 5px 0 #d9a49b;
+  animation: play-wob 0.35s;
+}
+
+.mark.is-wrong svg {
+  stroke: #b5503f;
+}
+
+.mark.is-answer {
+  background: #fff;
+  box-shadow: 0 5px 0 #7fc49b, 0 0 0 4px rgba(63, 159, 110, 0.45);
+}
+
 /* ---------- 答题区补充 ---------- */
 
 .ear-row {
@@ -299,13 +337,6 @@
   align-items: center;
   gap: 18px;
   margin-top: 8px;
-}
-
-.answer-hint {
-  font-family: var(--font-kai);
-  font-size: 30px;
-  color: #3f9f6e;
-  letter-spacing: 0.06em;
 }
 
 .play.is-oops .play__hill--a {
@@ -365,10 +396,21 @@
   box-shadow: 0 5px 0 #d99a2c;
 }
 
+/* 下一趟是选项，不是默认动作：比「回草地」小一号、无实体块 */
+.finish__again {
+  margin-top: 4px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--font-sm);
+}
+
 /* 工具按钮统一取消浏览器默认边框：项目里其它地方也没靠默认值 */
 .lib__go,
 .lib__link,
 .finish__go,
+.finish__again,
 .go-on,
 .tcard__hear,
 .letter,
@@ -383,7 +425,7 @@
   letter-spacing: 0.06em;
 }
 
-.tcard__plus {
+.tcard__sep {
   font-size: 26px;
   color: #9fb8a2;
 }
@@ -500,39 +542,6 @@
   letter-spacing: 0.08em;
 }
 
-.station-row {
-  display: flex;
-  gap: 18px;
-  margin-top: 10px;
-}
-
-.station-btn {
-  flex: 1;
-  min-height: 108px;
-  border-radius: var(--radius-lg);
-  background: #fff;
-  border: none;
-  color: #2c4630;
-  font-size: var(--font-md);
-  font-weight: 700;
-  box-shadow: 0 6px 0 #c9d8c4, 0 14px 24px rgba(44, 70, 48, 0.12);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.station-btn small {
-  font-size: var(--font-xs);
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-
-.station-btn:disabled {
-  opacity: 0.5;
-}
-
 /* ---------- 算术 ---------- */
 
 .eq {
@@ -555,6 +564,17 @@
   letter-spacing: 0.08em;
 }
 
+/* 补过程：左边是题目给的，右边是孩子要填的走法 */
+.eq--steps {
+  gap: 18px;
+}
+
+.eq__work {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .blank {
   display: inline-grid;
   place-items: center;
@@ -570,6 +590,12 @@
   background: #ffe6b8;
   color: #2c4630;
   box-shadow: 0 5px 0 #f0c37e;
+}
+.blank.is-wrong {
+  background: #f7d9d4;
+  color: #8f3b2f;
+  box-shadow: 0 5px 0 #d9a49b;
+  animation: play-wob 0.35s;
 }
 
 .numpad {
@@ -626,18 +652,41 @@
 }
 
 .place {
-  display: grid;
-  grid-template-columns: auto 96px auto 96px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px 14px;
+  gap: 6px;
 }
 
-.place__label {
-  font-size: var(--font-sm);
-  color: var(--color-text-muted);
+/* 被拆的那个数自己上屏：这一题考的是数位，不是听力 */
+.place__value {
+  font-family: var(--font-kai);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  color: #2c4630;
+}
+
+.place__cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.place__icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.place__slots {
+  display: flex;
+  align-items: center;
+  gap: 28px;
 }
 
 .place__slot {
+  width: 96px;
   height: 96px;
   border-radius: 16px;
   background: #fff;
@@ -653,6 +702,13 @@
   background: #ffe6b8;
   color: #2c4630;
   box-shadow: 0 5px 0 #f0c37e;
+}
+
+.place__slot.is-wrong {
+  background: #f7d9d4;
+  color: #8f3b2f;
+  box-shadow: 0 5px 0 #d9a49b;
+  animation: play-wob 0.35s;
 }
 
 .spread {
@@ -695,4 +751,128 @@
 
 .lib__link.is-file {
   cursor: pointer;
+}
+
+/* ---------- 教小豆 ---------- */
+
+.teacher .play__body {
+  gap: 26px;
+}
+
+.teacher__card {
+  min-width: 168px;
+  min-height: 128px;
+  padding: 0 34px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 22px;
+  background: #fff;
+  font-family: var(--font-kai);
+  font-size: 72px;
+  line-height: 1.1;
+  color: #2c4630;
+  box-shadow: 0 8px 0 #c9d8c4, 0 16px 28px rgba(44, 70, 48, 0.14);
+}
+
+.teacher__card:disabled {
+  opacity: 1;
+}
+
+.teacher__word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 拼音关的产物是「看词读注音」：注音跟在词下面，字号要让远一点也看得清调号 */
+.teacher__py {
+  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  color: #6b8570;
+}
+
+/* 递牌那一下：牌自己往小豆那边颠 */
+.teacher__card.is-hand {
+  cursor: pointer;
+  box-shadow: 0 8px 0 #f6c96b, 0 0 0 6px rgba(246, 201, 107, 0.45),
+    0 16px 28px rgba(246, 201, 107, 0.4);
+  animation: hand-nudge 1.4s ease-in-out infinite;
+}
+
+@keyframes hand-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(14px);
+  }
+}
+
+.teacher__bean {
+  border: none;
+  background: none;
+  padding: 0;
+  line-height: 0;
+}
+
+.teacher__bean.is-waiting {
+  cursor: pointer;
+  animation: bean-beckon 1.8s ease-in-out infinite;
+}
+
+.teacher__bean:disabled {
+  animation: none;
+}
+
+@keyframes bean-beckon {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.teacher__judge {
+  display: flex;
+  gap: 26px;
+}
+
+.teacher__btn {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 0 #c9d8c4, 0 12px 20px rgba(44, 70, 48, 0.12);
+}
+
+.teacher__btn svg {
+  width: 38px;
+  height: 38px;
+}
+
+.teacher__btn.is-yes {
+  color: #3f9f6e;
+}
+
+.teacher__btn.is-no {
+  color: #c4694c;
+}
+
+.teacher__btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #c9d8c4;
+}
+
+.teacher.is-won .teacher__card {
+  box-shadow: 0 8px 0 #f6c96b, 0 16px 28px rgba(246, 201, 107, 0.45);
 }

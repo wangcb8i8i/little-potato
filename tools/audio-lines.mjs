@@ -21,20 +21,45 @@ const PHRASES = [
   '今天也一起做三件事吧',
   '明天还会见到这几块', '明天还会见到新的音节',
   '听一听，把两块推到中间', '听一听，标在哪、是第几声',
+  '这两块合起来是哪个字', '点出所有带这个偏旁的字',
+  '填两个数，先把前面的数凑成整十', '在数字板上拿一个数放进去',
+  '先听一句话，定用加还是用减', '把十位和个位分别填上',
   '今天做过啦，明天再来',
   '我们已经连着来了好几天，今天再来一次吧',
+  // 读一页：他说一遍 → 小豆照着他的读一遍 → 他判断像不像。
+  // 小豆念的是什么，由 pages.json 同页的另一个词给出，不在这份清单里
+  '大声读出来',
+  '点小豆，他就跟着你读',
+  '小豆读得对不对',
+  '把它递给小豆',
+  '小豆会读了',
+  '今天你读下来这一页',
+  // 答错第一击的诊断：只说缺哪一块，不说答案
+  '声母换一个',
+  '韵母换一个',
+  '标错地方了',
+  '调不对，再听一遍',
+  '第一步不对',
+  '第二步不对',
 ];
 
 /**
+ * 引擎读不出孤立的三声「我」：`wǒ` 与汉字「我」合成结果逐字节相同，基频 240Hz 全程平（跨度 0.7 半音），
+ * 与一声同高——孩子听成「wō」。8 个中文音色、4 档语速、问号/叹号/句号都不改变这一点。
+ * 放进短语末尾才是真 214（「是，我」→ 我 = 222→200→242Hz），所以这条借载句合成、再剪掉载句。
+ */
+const CARRIER = new Map([['wo3', { said: '是，我', keep: 'tail' }]]);
+
+/**
  * @param {URL} root 仓库根目录（带结尾斜杠的 URL）
- * @returns {Map<string, string>} 查找串 → 朗读串
+ * @returns {Map<string, string | { said: string, keep: 'tail' }>} 查找串 → 朗读串（或载句 + 剪法）
  */
 export function collectLines(root) {
   const read = (path) => JSON.parse(fs.readFileSync(new URL(path, root), 'utf8'));
   const lines = new Map();
   const add = (key, said = key) => {
     if (!key || lines.has(key)) return;
-    lines.set(key, said);
+    lines.set(key, CARRIER.get(key) ?? said);
   };
 
   // 识字读音：轻声字只能喂汉字本身（见 pinyin.ts spokenChar）
@@ -67,6 +92,11 @@ export function collectLines(root) {
   // 数学的示范卡：凑十/借十的中间算式与口诀，题库里没有这些句子
   for (const cards of Object.values(read('src/learn/data/mathTeach.json'))) {
     for (const card of cards) add(card.speak);
+  }
+
+  // 一页词：识字关与拼音关的产物，孩子的收尾要听见自己读的这一页
+  for (const page of Object.values(read('src/learn/data/pages.json'))) {
+    for (const word of page) add(word.w);
   }
 
   return lines;

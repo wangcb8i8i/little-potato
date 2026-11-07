@@ -1,0 +1,629 @@
+/* 首页：一片平草地，三条土路从路口分出，通向三块站牌；小豆站在路口。
+   孩子读图标与「走过没」，关名只给家长（sign__sub）。 */
+
+.home {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  color: #2c4630;
+  --board: #f2d0a2;
+  --board-mid: #e3b780;
+  --board-low: #d5a066;
+  --board-edge: #b9854b;
+  --ink: #5b3a1c;
+}
+
+.home button {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 场地 ---------- */
+
+.home__sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#b7dcf4 0%, #cfe8f0 26%, #e4f2e4 44%, #e9f4dc 100%);
+}
+
+.home__sun {
+  position: absolute;
+  right: 9%;
+  top: 7%;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #fffdf0 0 44%, #ffeaa6 74%, #ffdb83 100%);
+  box-shadow: 0 0 54px 24px rgba(255, 238, 176, 0.5);
+}
+
+.home__cloud {
+  position: absolute;
+  background: #fff;
+  border-radius: 999px;
+  opacity: 0.92;
+  animation: home-drift 26s ease-in-out infinite alternate;
+}
+.home__cloud::before,
+.home__cloud::after {
+  content: '';
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+}
+.home__cloud::before {
+  left: 15%;
+  bottom: 34%;
+  width: 48%;
+  height: 170%;
+}
+.home__cloud::after {
+  right: 14%;
+  bottom: 40%;
+  width: 34%;
+  height: 136%;
+}
+.home__cloud--a {
+  left: 8%;
+  top: 11%;
+  width: 132px;
+  height: 42px;
+}
+.home__cloud--b {
+  right: 26%;
+  top: 19%;
+  width: 92px;
+  height: 30px;
+  opacity: 0.8;
+  animation-duration: 34s;
+}
+.home__cloud--c {
+  left: 45%;
+  top: 5%;
+  width: 70px;
+  height: 24px;
+  opacity: 0.62;
+  animation-duration: 42s;
+}
+
+@keyframes home-drift {
+  to {
+    transform: translateX(24px);
+  }
+}
+
+/* 远处的山只露出脊背，给草地一点纵深 */
+.home__far {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 42%;
+  height: 28%;
+  width: 100%;
+  opacity: 0.9;
+}
+
+.home__birds {
+  position: absolute;
+  left: 14%;
+  top: 26%;
+  width: 190px;
+  opacity: 0.55;
+  fill: none;
+  stroke: #7ba2b6;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  animation: home-glide 18s ease-in-out infinite alternate;
+}
+@keyframes home-glide {
+  to {
+    translate: 40px -10px;
+  }
+}
+
+/* 平草地：两条交叠的缓坡，站牌与土路都落在这一层上 */
+.home__ground {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  bottom: 0;
+  border-radius: 50% 50% 0 0 / 14% 14% 0 0;
+}
+/* 地平线上的几棵树：给两侧一点围合，别让草地空到底 */
+.home__tree {
+  position: absolute;
+  bottom: 55.2%;
+  width: 52px;
+  height: 84px;
+}
+.home__tree::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 7px;
+  height: 36%;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: #b0906a;
+}
+.home__tree::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 48% 52% 46% 54%;
+  background: #b7d3a0;
+  box-shadow:
+    -15px 9px 0 -5px #b7d3a0,
+    15px 11px 0 -7px #b7d3a0;
+}
+.home__tree--a {
+  left: 5%;
+}
+.home__tree--b {
+  right: 9%;
+  width: 44px;
+  height: 70px;
+  bottom: 54.6%;
+  opacity: 0.92;
+}
+.home__tree--c {
+  right: 18%;
+  width: 32px;
+  height: 52px;
+  bottom: 54.2%;
+  opacity: 0.8;
+}
+
+.home__ground--far {
+  height: 56%;
+  background: linear-gradient(#d7e8bf, #cfe3b6);
+}
+.home__ground--near {
+  height: 46%;
+  background: linear-gradient(#cbe1b2, #c2dba6);
+  border-radius: 50% 50% 0 0 / 18% 18% 0 0;
+}
+
+.home__sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 90% at 50% 18%, transparent 55%, rgba(74, 96, 58, 0.14) 100%);
+}
+
+/* ---------- 土路 ---------- */
+
+.home__trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.home__trail--port {
+  display: none;
+}
+
+.home__road {
+  fill: none;
+  stroke: #e9dabb;
+  stroke-width: 30px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.92;
+  transition: stroke 0.3s;
+}
+
+.home__roadline {
+  fill: none;
+  stroke: #c9b083;
+  stroke-width: 3.4px;
+  stroke-linecap: round;
+  stroke-dasharray: 2 13;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.9;
+  transition: stroke 0.3s;
+}
+
+.home__trail g[data-done='true'] .home__road {
+  stroke: #f7c281;
+}
+.home__trail g[data-done='true'] .home__roadline {
+  stroke: rgba(255, 248, 236, 0.55);
+  stroke-width: 2.6px;
+  stroke-dasharray: none;
+}
+
+/* ---------- 站牌 ---------- */
+
+.home__signs {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sign {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(136px, 14.5vw, 186px);
+  pointer-events: auto;
+  transform: translateX(-50%);
+  animation: home-rise 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+}
+.sign[data-side='left'] {
+  left: 16%;
+  bottom: 26%;
+  animation-delay: 0.04s;
+}
+.sign[data-side='mid'] {
+  left: 55%;
+  bottom: 29%;
+  animation-delay: 0.12s;
+}
+.sign[data-side='right'] {
+  left: 86%;
+  bottom: 26%;
+  animation-delay: 0.2s;
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+.sign__board {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 11px 9px 9px;
+  border-radius: 18px 18px 12px 12px;
+  background: linear-gradient(180deg, var(--board) 0%, var(--board-mid) 56%, var(--board-low) 100%);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow:
+    0 4px 0 var(--board-edge),
+    0 16px 22px rgba(58, 74, 40, 0.22),
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -7px 9px rgba(150, 100, 46, 0.22);
+  transition: translate 0.12s, box-shadow 0.16s, filter 0.3s;
+}
+/* 木纹：只留一点点，别把牌子做成纸箱 */
+.sign__board::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 14px;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(150, 100, 46, 0.05) 0 1px,
+    transparent 1px 9px
+  );
+  pointer-events: none;
+}
+
+.sign__icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 252, 244, 0.72);
+  color: #8a5621;
+  box-shadow: inset 0 -2px 4px rgba(150, 100, 46, 0.24);
+}
+
+.sign__name {
+  margin-top: 4px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  color: #54330f;
+}
+
+.sign__sub {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #8a6238;
+  opacity: 0.9;
+}
+
+.sign__post {
+  position: relative;
+  width: 16px;
+  height: 56px;
+  margin-top: -6px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #a9793f, #cfa269 42%, #9e6f37);
+  box-shadow: 0 8px 12px rgba(58, 74, 40, 0.22);
+}
+.sign__post::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 44px;
+  height: 10px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: rgba(74, 96, 58, 0.18);
+}
+
+.sign:active .sign__board,
+.sign:active .sign__post {
+  translate: 0 5px;
+}
+.sign:active .sign__board {
+  box-shadow:
+    0 1px 0 var(--board-edge),
+    0 8px 14px rgba(58, 74, 40, 0.2),
+    inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+
+@media (hover: hover) {
+  .sign:hover .sign__board {
+    translate: 0 -4px;
+    box-shadow:
+      0 8px 0 var(--board-edge),
+      0 22px 28px rgba(58, 74, 40, 0.24),
+      inset 0 2px 0 rgba(255, 255, 255, 0.72),
+      inset 0 -7px 9px rgba(150, 100, 46, 0.22);
+  }
+}
+
+/* 今天走过这一站：牌子褪成草地色，来路上留下走过的暖色 */
+.sign[data-done='true'] .sign__board {
+  background: linear-gradient(180deg, #eaf2df 0%, #d9e8c9 58%, #cbe0b8 100%);
+  box-shadow:
+    0 4px 0 #a8c290,
+    0 16px 20px rgba(58, 74, 40, 0.16),
+    inset 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+.sign[data-done='true'] .sign__post {
+  background: linear-gradient(90deg, #b0c69b, #c9dbb4 42%, #a5bc90);
+}
+.sign[data-done='true'] .sign__name {
+  color: #4a6644;
+}
+.sign[data-done='true'] .sign__sub {
+  color: #6d8763;
+}
+.sign[data-done='true'] .sign__icon {
+  color: #5b7d52;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* 接着上次：牌子右上挂一面小旗 */
+.sign__flag {
+  display: none;
+}
+.sign[data-resume='true'] .sign__flag {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: -14px;
+  right: 14px;
+  width: 27px;
+  height: 19px;
+  background: linear-gradient(180deg, #f9b463, #ee8f31);
+  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
+  transform-origin: 0 50%;
+  animation: home-flag 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 2px 2px rgba(120, 78, 26, 0.28));
+}
+@keyframes home-flag {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.sign:disabled {
+  filter: saturate(0.3);
+  opacity: 0.7;
+}
+
+/* ---------- 小豆 ---------- */
+
+.home__bean {
+  position: absolute;
+  left: 44%;
+  bottom: 4%;
+  z-index: 3;
+  display: block;
+  transform: translateX(-50%);
+  transition: transform 0.22s ease-out;
+  cursor: pointer;
+  scale: 1.1;
+}
+.home__bean[data-face='left'] {
+  transform: translateX(-50%) rotate(-5deg) translateX(-6px);
+}
+.home__bean[data-face='right'] {
+  transform: translateX(-50%) rotate(5deg) translateX(6px);
+}
+
+.bean--idle {
+  animation: home-breathe 4.2s ease-in-out infinite;
+  transform-origin: 50% 92%;
+}
+@keyframes home-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.015);
+  }
+}
+
+.bean--idle .bean__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: home-blink 5.6s ease-in-out infinite;
+}
+@keyframes home-blink {
+  0%,
+  92%,
+  100% {
+    scale: 1 1;
+  }
+  95% {
+    scale: 1 0.12;
+  }
+}
+
+.home__bubble {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(58, 74, 40, 0.22);
+  animation: home-pop 0.24s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.home__bubble i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c2a987;
+  animation: home-talk 1s ease-in-out infinite;
+}
+.home__bubble i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.home__bubble i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+@keyframes home-pop {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes home-talk {
+  50% {
+    background: #8a6238;
+    translate: 0 -2px;
+  }
+}
+
+/* ---------- 家长入口 ---------- */
+
+.home__parents {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  z-index: 3;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  color: #5d7256;
+  opacity: 0.72;
+}
+.home__parents:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- 竖屏：同一套构图，拉高天空 ---------- */
+
+@media (orientation: portrait) {
+  .home__trail--land {
+    display: none;
+  }
+  .home__trail--port {
+    display: block;
+  }
+  .home__sun {
+    right: 13%;
+    top: 5%;
+    width: 92px;
+    height: 92px;
+  }
+  .home__cloud--a {
+    top: 9%;
+  }
+  .home__far {
+    bottom: 40%;
+    height: 26%;
+  }
+  .home__tree {
+    bottom: 57.5%;
+  }
+  .home__tree--b {
+    bottom: 57%;
+  }
+  .home__tree--c {
+    bottom: 56.6%;
+  }
+  .home__ground--far {
+    height: 58%;
+  }
+  .home__ground--near {
+    height: 48%;
+  }
+  .sign {
+    width: clamp(112px, 26vw, 148px);
+  }
+  .sign[data-side='left'] {
+    left: 19%;
+    bottom: 30%;
+  }
+  .sign[data-side='mid'] {
+    left: 55%;
+    bottom: 33%;
+  }
+  .sign[data-side='right'] {
+    left: 87%;
+    bottom: 30%;
+  }
+  .sign__post {
+    height: 44px;
+  }
+  .home__bean {
+    bottom: 4%;
+    scale: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home__cloud,
+  .bean--idle,
+  .bean--idle .bean__eyes,
+  .sign,
+  .sign[data-resume='true'] .sign__flag,
+  .home__bubble i {
+    animation: none;
+  }
+}

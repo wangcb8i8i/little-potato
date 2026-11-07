@@ -14,10 +14,36 @@ export const byBase = new Map(SYLLABLES.map((s) => [s.base, s]));
 
 const ofPool = (...pools: Syllable['pool'][]) => SYLLABLES.filter((s) => pools.includes(s.pool)).map((s) => s.base);
 
+/**
+ * 声母的呼读音。
+ *
+ * 引擎合成不了辅音本音：直接喂「b」得到的是字母名/怪音，示范卡上的声母只能念它的
+ * 呼读音节（bo）。于是拼读示范必然是「bo + a → ba」，不是音素级拼接。
+ * 韵母与汉字不走这张表——它们自己有读音。
+ */
+const CALL: Record<string, string> = {
+  b: 'bo', p: 'po', m: 'mo', f: 'fo', d: 'de', t: 'te', n: 'ne', l: 'le',
+  g: 'ge', k: 'ke', h: 'he', j: 'ji', q: 'qi', x: 'xi',
+  zh: 'zhi', ch: 'chi', sh: 'shi', r: 'ri', z: 'zi', c: 'ci', s: 'si', y: 'yi', w: 'wu',
+};
+
+/** 示范卡上这一块能不能念：能念就给出朗读串，念不出来返回 null（那就不出声，不硬凑） */
+export function speakOfPart(part: string): string | null {
+  const direct = byBase.get(part.replace(/ü/g, 'v'));
+  if (direct) return direct.tones[0];
+  const call = CALL[part];
+  return call ? (byBase.get(call)?.tones[0] ?? null) : null;
+}
+
 export type TeachCard = {
   /** 要推到一起的块：['b','a'] */
   parts: string[];
-  display: string;
+  /** 块之间的符号；缺省是「撞到一起」的加号，减法卡必须显式写减号 */
+  sep?: string;
+  /** 箭头右边，也是块；拆数卡反过来摆：['35'] → ['30','5'] */
+  display: string[];
+  /** 右边块之间的符号，缺省跟 sep 走 */
+  outSep?: string;
   speak: string;
   /** 一句话讲这一张在教什么，给家长看，不念给孩子 */
   note: string;
@@ -53,11 +79,11 @@ export const PINYIN_LEVELS: Level[] = [
     goal: '听到一个音，能把声母和韵母推到一起',
     pool: ofPool('single'),
     teach: [
-      { parts: ['b', 'a'], display: 'ba', speak: 'ba1', note: '两块一撞，就成了一个音' },
-      { parts: ['m', 'a'], display: 'ma', speak: 'ma1', note: '声母在前，韵母在后' },
-      { parts: ['d', 'i'], display: 'di', speak: 'di1', note: '换一块声母，音就变了' },
+      { parts: ['b', 'a'], display: ['ba'], speak: 'ba1', note: '两块一撞，就成了一个音' },
+      { parts: ['m', 'a'], display: ['ma'], speak: 'ma1', note: '声母在前，韵母在后' },
+      { parts: ['d', 'i'], display: ['di'], speak: 'di1', note: '换一块声母，音就变了' },
     ],
-    practice: 24,
+    practice: 12,
     kinds: ['blend', 'pick'],
   },
   {
@@ -68,10 +94,10 @@ export const PINYIN_LEVELS: Level[] = [
     pool: TONE_POOL,
     draw: ofPool('single', 'compound'),
     teach: [
-      { parts: ['m', 'a'], display: 'mā', speak: 'ma1', note: '一声平，标在 a 上' },
-      { parts: ['m', 'a'], display: 'má', speak: 'ma2', note: '二声往上走' },
-      { parts: ['m', 'a'], display: 'mǎ', speak: 'ma3', note: '三声拐个弯' },
-      { parts: ['m', 'a'], display: 'mà', speak: 'ma4', note: '四声往下砸' },
+      { parts: ['m', 'a'], display: ['mā'], speak: 'ma1', note: '一声平，标在 a 上' },
+      { parts: ['m', 'a'], display: ['má'], speak: 'ma2', note: '二声往上走' },
+      { parts: ['m', 'a'], display: ['mǎ'], speak: 'ma3', note: '三声拐个弯' },
+      { parts: ['m', 'a'], display: ['mà'], speak: 'ma4', note: '四声往下砸' },
     ],
     practice: 12,
     kinds: ['tone', 'pick'],
@@ -83,11 +109,11 @@ export const PINYIN_LEVELS: Level[] = [
     goal: '两个元音连起来也能拼：ai ei ui ao ou iu',
     pool: ofPool('compound'),
     teach: [
-      { parts: ['h', 'ai'], display: 'hai', speak: 'hai3', note: 'a 和 i 连起来，一口气滑过去' },
-      { parts: ['m', 'ei'], display: 'mei', speak: 'mei3', note: '韵母是两个字母，也是两块' },
-      { parts: ['l', 'iu'], display: 'liu', speak: 'liu4', note: 'iu 其实是 iou，写的时候省一个 o' },
+      { parts: ['h', 'ai'], display: ['hai'], speak: 'hai3', note: 'a 和 i 连起来，一口气滑过去' },
+      { parts: ['m', 'ei'], display: ['mei'], speak: 'mei3', note: '韵母是两个字母，也是两块' },
+      { parts: ['l', 'iu'], display: ['liu'], speak: 'liu4', note: 'iu 其实是 iou，写的时候省一个 o' },
     ],
-    practice: 24,
+    practice: 12,
     kinds: ['blend', 'pick'],
   },
   {
@@ -97,11 +123,11 @@ export const PINYIN_LEVELS: Level[] = [
     goal: '收尾带鼻音的音节：an en in un ün ang eng ing ong',
     pool: ofPool('nasal'),
     teach: [
-      { parts: ['b', 'an'], display: 'ban', speak: 'ban1', note: 'an 收在鼻子里' },
-      { parts: ['zh', 'ang'], display: 'zhang', speak: 'zhang1', note: 'ang 比 an 更靠后' },
-      { parts: ['q', 'ing'], display: 'qing', speak: 'qing1', note: 'ing 是 i 加 ng' },
+      { parts: ['b', 'an'], display: ['ban'], speak: 'ban1', note: 'an 收在鼻子里' },
+      { parts: ['zh', 'ang'], display: ['zhang'], speak: 'zhang1', note: 'ang 比 an 更靠后' },
+      { parts: ['q', 'ing'], display: ['qing'], speak: 'qing1', note: 'ing 是 i 加 ng' },
     ],
-    practice: 24,
+    practice: 12,
     kinds: ['blend', 'pick'],
   },
   {
@@ -111,11 +137,11 @@ export const PINYIN_LEVELS: Level[] = [
     goal: '声母 + 介音 + 韵母，三块相撞：j+i+a → jia',
     pool: ofPool('triple'),
     teach: [
-      { parts: ['j', 'i', 'a'], display: 'jia', speak: 'jia1', note: '中间那块叫介音，轻一点、快一点' },
-      { parts: ['g', 'u', 'o'], display: 'guo', speak: 'guo2', note: 'u 是介音，滑到 o' },
-      { parts: ['x', 'i', 'ao'], display: 'xiao', speak: 'xiao3', note: '三块里最后一块可以很长' },
+      { parts: ['j', 'i', 'a'], display: ['jia'], speak: 'jia1', note: '中间那块叫介音，轻一点、快一点' },
+      { parts: ['g', 'u', 'o'], display: ['guo'], speak: 'guo2', note: 'u 是介音，滑到 o' },
+      { parts: ['x', 'i', 'ao'], display: ['xiao'], speak: 'xiao3', note: '三块里最后一块可以很长' },
     ],
-    practice: 20,
+    practice: 12,
     kinds: ['blend', 'pick'],
   },
   {
