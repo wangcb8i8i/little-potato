@@ -1146,6 +1146,30 @@ check('洗牌不打乱「到期优先」', () => {
   return null;
 });
 
+check('到期只剩一个音节时，选项也够六个', () => {
+  // 一天的复习可能只有一个音节到期；选项跟着抽题范围缩成一个，这道题等于不存在
+  const lone = {
+    bank: 'pinyin',
+    id: 'review-pinyin',
+    title: '复习',
+    goal: '',
+    pool: ['ba'],
+    draw: ['ba'],
+    teach: [],
+    practice: 1,
+    kinds: ['pick'],
+  };
+  for (let seed = 1; seed <= 20; seed++) {
+    const plan = planPy(lone, EMPTY, '2026-01-01', seed);
+    const item = plan.screens[0]?.item;
+    assert(item && item.kind === 'pick', `没排出选形题：${item?.kind}`);
+    assert(item.options.length === 6, `选项只有 ${item.options.length} 个`);
+    assert(item.options.includes(item.answer), '答案不在选项里');
+    assert(new Set(item.options).size === item.options.length, '选项里有重复');
+  }
+  return null;
+});
+
 check('复习课一张教卡都不摆', () => {
   const book = {
     units: {

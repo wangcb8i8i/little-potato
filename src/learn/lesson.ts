@@ -157,8 +157,14 @@ function makePick(level: Level, base: string, rand: () => number, id: string): P
   const syl = byBase.get(base)!;
   const tone = (1 + Math.floor(rand() * 4)) as 1 | 2 | 3 | 4;
   const right = displaySyllable(`${base}${tone}`);
+  const draw = distinctBases(drawOf(level), base, rand, 12);
+  // 抽题范围只有一两个音节时（一天的复习就可能这样），干扰项从整张表里补：
+  // 选项只剩一个的话，他点一下就过，这道题等于不存在
+  if (draw.length < 4) {
+    draw.push(...sample([...byBase.keys()].filter((b) => b !== base && !draw.includes(b)), 8 - draw.length, rand));
+  }
   const near = [...new Set(
-    distinctBases(drawOf(level), base, rand, 12).map((b) => {
+    draw.map((b) => {
       const other = byBase.get(b)!;
       return displaySyllable(other.tones[Math.floor(rand() * 4)]);
     }),
