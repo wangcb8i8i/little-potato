@@ -17,14 +17,16 @@ const GREETING = '小土豆在这儿，我们开始吧';
 /** 三条路的形状：起点是路口的岔心，终点落在各自站牌脚下。横竖屏各一套坐标。 */
 const ROADS = {
   land: [
-    'M44 94 C 36 85, 24 78, 16 75',
-    'M44 94 C 48 85, 52 78, 55 73',
-    'M44 94 C 56 85, 74 78, 86 75',
+    'M50 94 C 35 89, 23 84, 13 76',
+    'M50 94 C 47 87, 42 81, 37 74',
+    'M50 94 C 53 87, 58 81, 63 74',
+    'M50 94 C 65 89, 77 84, 87 76',
   ],
   port: [
-    'M42 92 C 34 82, 26 74, 17 71',
-    'M42 92 C 46 82, 52 74, 55 68',
-    'M42 92 C 52 82, 74 74, 85 71',
+    'M50 92 C 34 87, 22 80, 13 70',
+    'M50 92 C 47 84, 42 76, 37 66',
+    'M50 92 C 53 84, 58 76, 63 66',
+    'M50 92 C 66 87, 78 80, 87 70',
   ],
 };
 
@@ -62,10 +64,24 @@ function IconMath() {
   );
 }
 
+/** 英语：一个说话的方块加一个洋字母，不靠认字 */
+function IconEnglish() {
+  return (
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden>
+      <rect x="2" y="6" width="22" height="16" rx="4" fill="currentColor" opacity="0.26" />
+      <path d="M8 22l-2 6 7-6z" fill="currentColor" opacity="0.26" />
+      <path d="M7 15l3-5 3 5M8.2 13.4h3.6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <circle cx="24" cy="20" r="6.4" fill="currentColor" opacity="0.5" />
+      <path d="M21.4 20h5.2M24 17.4v5.2" stroke="#fff8ec" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const ICONS: Record<string, () => React.ReactElement> = {
   pinyin: IconPinyin,
   char: IconChar,
   math: IconMath,
+  en: IconEnglish,
 };
 
 type Props = {
@@ -101,7 +117,7 @@ export function HomePage({ stations, onPick, onParents }: Props) {
   };
 
   const at = stations.findIndex((s) => s.key === leaving);
-  const facing = at < 0 ? 'mid' : (['left', 'mid', 'right'][at] ?? 'mid');
+  const facing = at < 0 ? 'b' : (['a', 'b', 'c', 'd'][at] ?? 'b');
 
   return (
     <div className="home">
@@ -144,7 +160,7 @@ export function HomePage({ stations, onPick, onParents }: Props) {
       <div className="home__signs">
         {stations.map((s, i) => {
           const Icon = ICONS[s.key] ?? IconPinyin;
-          const side = ['left', 'mid', 'right'][i] ?? 'mid';
+          const side = ['a', 'b', 'c', 'd'][i] ?? 'a';
           return (
             <button
               key={s.key}

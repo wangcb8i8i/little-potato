@@ -9,6 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { EdgeTTS } from '@andresaya/edge-tts';
 import { collectLines } from './audio-lines.mjs';
+import { clipKey } from './audio-key.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const VOICE = process.env.VOICE ?? 'zh-CN-XiaoxiaoNeural';
@@ -38,9 +39,9 @@ try {
 /** 要念哪些台词：与自检共用 audio-lines 那一份枚举，两边不会对不上 */
 const texts = collectLines(ROOT);
 
-// 哈希带上引擎参数：换音色或语速就会整批重生成，而不是悄悄留下旧声音；剪法也是产物的一部分
-const key = (said, keep) =>
-  crypto.createHash('sha1').update(`${VOICE}|${RATE}|${said}${keep ? `|${keep}` : ''}`).digest('hex').slice(0, 12);
+/** 台词自带嗓音就用它，没带才落到这一批的默认音色 */
+const VOICE_OF = (line) => line.voice ?? VOICE;
+const RATE_OF = (line) => line.rate ?? RATE;
 
 /**
  * 载句只要最后那个音节：载句与目标之间的静音就是切点（倒数第二段静音之后）。
@@ -68,7 +69,7 @@ function tailStart(mp3) {
 async function synth(tts, line, out) {
   const mp3 = `/tmp/edge-${crypto.randomBytes(6).toString('hex')}.mp3`;
   try {
-    const result = await tts.generate(line.said, VOICE, { rate: RATE });
+    const result = await tts.generate(line.said, VOICE_OF(line), { rate: RATE_OF(line) });
     fs.writeFileSync(mp3, result.audio);
     const seek = line.keep === 'tail' ? ['-ss', String(tailStart(mp3))] : [];
     execFileSync('ffmpeg', ['-y', '-v', 'quiet', ...seek, '-i', mp3, '-af', TRIM, '-c:a', 'aac', '-b:a', '32k', '-ar', '24000', '-ac', '1', out], {
@@ -90,7 +91,7 @@ let skipped = 0;
 
 for (const [text, value] of texts) {
   const line = typeof value === 'string' ? { said: value } : value;
-  const id = key(line.said, line.keep);
+  const id = clipKey(line, { voice: VOICE, rate: RATE });
   manifest[text] = id;
   const out = new URL(`${id}.m4a`, OUT_DIR);
   // 同音共用一条音频（的/得）：只合成一次，否则两个写入抢同一个文件

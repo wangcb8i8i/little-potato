@@ -8,12 +8,15 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 import { displaySyllable } from '../src/learn/pinyin.ts';
-import { collectLines } from './audio-lines.mjs';
+import { collectLines, EN_VOICE } from './audio-lines.mjs';
 import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } from '../src/learn/judge/index.ts';
 import { planWordRounds } from '../src/learn/teachBack.ts';
 import { blendHint, stepsHint, toneHint, BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND } from '../src/learn/feedback.ts';
 import { buildPages, pagePlan } from './pages.mjs';
 import { HINTS, TEACH_HINT } from '../src/learn/hints.ts';
+import { neighborsOf, pictureOf, diffsOf } from '../src/learn/enAttrs.ts';
+import { planEnLesson, retryEn, enHint } from '../src/learn/enPlan.ts';
+import { rng as seedRng } from '../src/learn/rng.ts';
 
 const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const chars = read('src/learn/data/chars.json');
@@ -431,6 +434,7 @@ const { planMathLesson, MATH_LEVELS } = await vite.ssrLoadModule('/src/learn/mat
 const { planCharLesson, CHAR_LEVELS, teachCardsFor } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
 const { planLesson: planPy, rng } = await vite.ssrLoadModule('/src/learn/lesson.ts');
 const { PINYIN_LEVELS } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
+const { SHAPES } = await vite.ssrLoadModule('/src/components/Pics.tsx');
 const { monotone, acceptableSeq } = await vite.ssrLoadModule('/src/learn/sequence.ts');
 const { reviewLevel } = await vite.ssrLoadModule('/src/learn/review.ts');
 
@@ -920,7 +924,7 @@ check('诊断句都有预生成音频', () => {
 
 section('进度 progress.ts');
 
-const { recordResult, standing, pickTargets, arcFrame, teachTargets, shiftDay, daysBetween, markEntered, unvisitedToday, visitNo, dueUnitsOf, retryOf, EMPTY_BOOK } = await import('../src/learn/progress.ts');
+const { recordResult, standing, pickTargets, arcFrame, teachTargets, shiftDay, daysBetween, markEntered, unvisitedToday, visitNo, dueUnitsOf, retryOf, dueSoonOf, EMPTY_BOOK } = await import('../src/learn/progress.ts');
 const K = 'syl:ba';
 const run = (book, correct, day) => recordResult(book, K, correct, day);
 
@@ -1334,6 +1338,270 @@ check('演示卡：拼音与算术只在第一遍摆，识字摆的是还没稳�
   }
   assert(!planCharLesson(level, steady, '2026-01-02', 13, true).screens.some((s) => s.kind === 'teach'), '已稳的关还在讲');
   return `${level.id}：第 1 遍讲 ${taught1.join('')}，第 2 遍讲 ${taught2.join('')}`;
+});
+
+section('英语 enLevels.json');
+
+const enLevels = read('src/learn/data/enLevels.json');
+const enPics = read('src/learn/data/enPics.json');
+
+check('六关，每关 8 句，practice 与句数一致', () => {
+  assert(enLevels.length === 6, `实际 ${enLevels.length} 关`);
+  for (const level of enLevels) {
+    assert(level.phrases.length === 8, `${level.id} 有 ${level.phrases.length} 句`);
+    assert(level.practice === 8, `${level.id} 的 practice 是 ${level.practice}`);
+  }
+  return `${enLevels.reduce((sum, l) => sum + l.phrases.length, 0)} 句`;
+});
+
+check('同一关里的短语不重复', () => {
+  for (const level of enLevels) {
+    const seen = new Set();
+    for (const phrase of level.phrases) {
+      assert(!seen.has(phrase.text), `${level.id} 里「${phrase.text}」出现了两次`);
+      seen.add(phrase.text);
+    }
+  }
+  return null;
+});
+
+check('四块的取值都在画图词表里', () => {
+  const objs = new Set(enLevels.flatMap((l) => l.phrases.map((p) => p.obj)));
+  for (const level of enLevels) {
+    for (const phrase of level.phrases) {
+      assert(enPics.counts.includes(phrase.n), `${phrase.text} 的个数是 ${phrase.n}`);
+      if ('color' in phrase) assert(phrase.color in enPics.colors, `${phrase.text} 的颜色 ${phrase.color} 不在词表`);
+      if ('size' in phrase) assert(phrase.size in enPics.sizes, `${phrase.text} 的尺寸 ${phrase.size} 不在词表`);
+    }
+  }
+  return `${objs.size} 个物体，${Object.keys(enPics.colors).length} 个颜色`;
+});
+
+check('每句都至少有三个「只差一块」的邻居', () => {
+  const short = [];
+  for (const level of enLevels) {
+    for (const phrase of level.phrases) {
+      const n = neighborsOf(phrase, level.phrases).length;
+      if (n < 3) short.push(`${level.id}「${phrase.text}」${n} 个`);
+    }
+  }
+  assert(short.length === 0, `错项凑不够：${short.join('，')}`);
+  return null;
+});
+
+check('不同短语画不出同一张图', () => {
+  const owner = new Map();
+  for (const level of enLevels) {
+    for (const phrase of level.phrases) {
+      const pic = pictureOf(phrase);
+      assert(
+        !owner.has(pic) || owner.get(pic) === phrase.text,
+        `「${owner.get(pic)}」与「${phrase.text}」都画成 ${pic}，这道题会有两个正确答案`,
+      );
+      owner.set(pic, phrase.text);
+    }
+  }
+  return `${owner.size} 张图`;
+});
+
+check('每个物体会画，且有本来的颜色', () => {
+  const objs = new Set(enLevels.flatMap((l) => l.phrases.map((p) => p.obj)));
+  const noColour = [...objs].filter((obj) => !enPics.plain[obj]);
+  assert(noColour.length === 0, `没有本来的颜色：${noColour.join('，')}`);
+  const dead = Object.keys(enPics.plain).filter((obj) => !objs.has(obj));
+  assert(dead.length === 0, `画了却没人用：${dead.join('，')}`);
+  return `${objs.size} 个物体`;
+});
+
+check('每个短语都有英文音频，且不是中文嗓子念的', () => {
+  const lines = collectLines(new URL('../', import.meta.url));
+  const missing = [];
+  const wrongVoice = [];
+  for (const level of enLevels) {
+    for (const phrase of level.phrases) {
+      if (!audio[phrase.text]) missing.push(phrase.text);
+      const line = lines.get(phrase.text);
+      if (typeof line === 'string' || line?.voice !== EN_VOICE) wrongVoice.push(phrase.text);
+    }
+  }
+  assert(missing.length === 0, `缺音频：${missing.join('，')}`);
+  assert(wrongVoice.length === 0, `没有自带英文音色：${wrongVoice.join('，')}`);
+  return `${enLevels.reduce((sum, l) => sum + l.phrases.length, 0)} 句`;
+});
+
+section('英语出题 enPlan.ts');
+
+check('一趟 8 题，首尾标不记分，待回炉排在最前', () => {
+  const empty = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  for (const level of enLevels) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const plan = planEnLesson(level, empty, '2026-01-01', seed);
+      const items = plan.screens.filter((s) => s.kind === 'item');
+      assert(items.length === 8, `${level.id} seed ${seed} 出了 ${items.length} 题`);
+      assert(plan.judged === 8, `${level.id} judged ${plan.judged}`);
+      const tracked = items.filter((s) => !s.untracked);
+      // 首尾最多各一个，且一定在两端
+      assert(items.filter((s) => s.untracked).length <= 2, `${level.id} 免记分超过两题`);
+      if (items[0].untracked) assert(tracked[0] === items[1] || items.length === 1, `${level.id} 热手不在开头`);
+      if (items[items.length - 1].untracked) assert(tracked[tracked.length - 1] === items[items.length - 2], `${level.id} 收束不在结尾`);
+    }
+  }
+  return '6 关 × 20 个种子';
+});
+
+check('每题的图：答案在场且只一个；四选一全差一块，全场选邻居在场', () => {
+  const empty = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  let items = 0;
+  for (const level of enLevels) {
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const screen of planEnLesson(level, empty, '2026-01-01', seed).screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        items += 1;
+        const texts = item.options.map((o) => o.text);
+        assert(new Set(texts).size === texts.length, `${item.id} 场上有两张一样的图：${texts.join('/')}`);
+        assert(
+          texts.filter((t) => t === item.answer).length === 1,
+          `${item.id} 答案在场上出现了 ${texts.filter((t) => t === item.answer).length} 次`,
+        );
+        const answer = item.options.find((o) => o.text === item.answer);
+        const siblings = item.options.filter((o) => o.text !== item.answer);
+        if (item.kind === 'en-pick') {
+          assert(item.options.length === 4, `${item.id} 摆了 ${item.options.length} 张`);
+          const loose = siblings.filter((o) => diffsOf(o, answer) !== 1);
+          assert(loose.length === 0, `${item.id} 的干扰项差的不止一块：${loose.map((o) => o.text).join('，')}`);
+        } else {
+          // 六张里自己找：差两块的图必然在场（一关凑不出六句全差一块的），所以只保证邻居够三个
+          assert(item.options.length === Math.min(6, level.phrases.length), `${item.id} 场上摆了 ${item.options.length} 张`);
+          const near = siblings.filter((o) => diffsOf(o, answer) === 1);
+          assert(near.length >= 3, `${item.id} 全场里差一块的邻居只有 ${near.length} 个`);
+        }
+      }
+    }
+  }
+  return `${items} 道题`;
+});
+
+check('同一趟不重出同一句；换一天重新抽', () => {
+  const empty = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  for (const level of enLevels) {
+    const plan = planEnLesson(level, empty, '2026-01-01', 7);
+    const answers = plan.screens.filter((s) => s.kind === 'item').map((s) => s.item.answer);
+    assert(new Set(answers).size === answers.length, `${level.id} 同一趟里有重复的句子`);
+    const again = planEnLesson(level, empty, '2026-01-01', 8);
+    const order = again.screens.filter((s) => s.kind === 'item').map((s) => s.item.answer).join('|');
+    assert(order !== answers.join('|'), `${level.id} 换个种子还是同一个顺序`);
+  }
+  return null;
+});
+
+check('回炉换形制：同一句话，场子摊开', () => {
+  const empty = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  const level = enLevels[0];
+  for (const screen of planEnLesson(level, empty, '2026-01-01', 3).screens) {
+    if (screen.kind !== 'item') continue;
+    const again = retryEn(level, screen.item, seedRng(5), `${screen.item.id}-r`);
+    assert(again.answer === screen.item.answer, '回炉换了句子');
+    assert(again.kind !== screen.item.kind, '回炉还是同一种题');
+    assert(again.options.some((o) => o.text === again.answer), '回炉的答案不在场上');
+  }
+  return null;
+});
+
+check('答错的诊断只差一块时才说得出口', () => {
+  const level = enLevels[2];
+  const apple = level.phrases[0]; // a red apple
+  const other = level.phrases[1]; // a green apple
+  const far = level.phrases[3]; // a green candy
+  assert(enHint(other, apple) === '颜色不对', `差颜色说的是：${enHint(other, apple)}`);
+  assert(enHint(far, apple) === null, `差两块不该诊断，却说：${enHint(far, apple)}`);
+  return '差一块说得出口，差两块不猜';
+});
+
+section('英语的图');
+
+check('每个物体都有画法，且画法都用得上', () => {
+  const objs = new Set(enLevels.flatMap((l) => l.phrases.map((p) => p.obj)));
+  const missing = [...objs].filter((obj) => !(obj in SHAPES));
+  assert(missing.length === 0, `没有画法：${missing.join('，')}（会退成球，孩子看到两张一样的图）`);
+  const unused = Object.keys(SHAPES).filter((obj) => !objs.has(obj));
+  assert(unused.length === 0, `画了却没人用：${unused.join('，')}`);
+  return `${Object.keys(SHAPES).length} 个画法`;
+});
+
+check('英语短语的每个字母都在字形子集里', () => {
+  const covered = new Set(read('src/learn/data/fontCoverage.json'));
+  const missing = new Set();
+  for (const level of enLevels) for (const phrase of level.phrases) {
+    for (const ch of phrase.text) if (!covered.has(ch)) missing.add(ch);
+  }
+  assert(missing.size === 0, `缺字形：${[...missing].join(' ')}（跑 npm run font）`);
+  return `${covered.size} 个字形`;
+});
+
+section('英语复习');
+
+check('复习跨关收齐到期的句子，干扰项从见过的句子里取', () => {
+  const due = ['a red apple', 'three small cats', 'a ball'];
+  const book = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  for (const text of due) book.units[`en:${text}`] = { state: 'learning', seen: 2, right: 1, wrong: 1, last: '2026-01-01', due: '2026-01-01' };
+  // 另外两句只见过、今天不到期
+  for (const text of ['a green apple', 'a big dog']) book.units[`en:${text}`] = { state: 'learning', seen: 2, right: 2, wrong: 0, last: '2026-01-02', due: '2026-02-01' };
+
+  const level = reviewLevel('en', book, '2026-01-02');
+  assert(level, '没有复习课');
+  const texts = level.phrases.map((p) => p.text).sort();
+  assert(texts.length === 3, `复习只收了 ${texts.length} 句：${texts.join('，')}`);
+  assert(due.every((t) => texts.includes(t)), `丢了：${due.filter((t) => !texts.includes(t)).join('，')}`);
+
+  // 场上必须出得来"差一块"的邻居：a red apple 的换色来自 a green apple
+  const pool = level.draw ?? level.phrases;
+  const apple = pool.find((p) => p.text === 'a red apple');
+  const near = neighborsOf(apple, pool).map((p) => p.text);
+  assert(near.includes('a green apple'), `干扰项凑不出换色：${near.join('，')}`);
+
+  // 池子里不许有重复的句子：a ball / a car / a bear 在关一关二都有
+  const poolTexts = pool.map((p) => p.text);
+  assert(new Set(poolTexts).size === poolTexts.length, `干扰项池里有重复：${poolTexts.length} 条只有 ${new Set(poolTexts).size} 个不同句子`);
+
+  const plan = planEnLesson(level, book, '2026-01-02', 3);
+  const items = plan.screens.filter((s) => s.kind === 'item');
+  assert(items.length >= 3, `复习只出了 ${items.length} 题`);
+  for (const s of items) {
+    const it = s.item;
+    assert(it.options.some((o) => o.text === it.answer), `${it.id} 的答案不在场上`);
+    const optTexts = it.options.map((o) => o.text);
+    assert(new Set(optTexts).size === optTexts.length, `${it.id} 场上有两张一样的图：${optTexts.join('/')}`);
+  }
+  return `${texts.length} 句到期，出了 ${items.length} 题`;
+});
+
+section('收尾那句话');
+
+check('「明天还会见到」只取这一科，不串味', () => {
+  const book = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  const rec = (due) => ({ state: 'learning', seen: 2, right: 1, wrong: 1, last: '2026-01-01', due });
+  // 四科都有明天到期的：收尾只能看见自己那一科
+  for (const ch of ['人', '我', '一']) book.units[`char:${ch}`] = rec('2026-01-02');
+  for (const syl of ['ba1', 'ma2']) book.units[`syl:${syl}`] = rec('2026-01-02');
+  for (const t of ['a ball', 'two cars']) book.units[`en:${t}`] = rec('2026-01-02');
+  book.units['math:carry20-1'] = rec('2026-01-02');
+  // 后天到期的：不该出现在明天那一句里
+  book.units['char:天'] = rec('2026-01-05');
+
+  const char = dueSoonOf(book, 'char', '2026-01-01');
+  const en = dueSoonOf(book, 'en', '2026-01-01');
+  const syl = dueSoonOf(book, 'syl', '2026-01-01');
+  const math = dueSoonOf(book, 'math', '2026-01-01');
+
+  assert(char.join('') === '人我一', `识字取到的是 ${char.join(' ')}`);
+  assert(en.join('|') === 'a ball|two cars', `英语取到的是 ${en.join('|')}`);
+  assert(syl.length === 2, `拼音取到 ${syl.length} 个`);
+  assert(math.length === 1, `算术取到 ${math.length} 个`);
+  // 英语不再恒空：以前 kind==='en' 掉进 return []，收尾屏永远列不出英语句子
+  assert(en.length > 0, '英语的到期句子取不到（四科的账串在一起了）');
+  assert(dueSoonOf(book, 'char', '2026-01-01', 2).length === 2, 'limit 不生效');
+  return `识字 ${char.join('')} / 英语 ${en.join(' ')}`;
 });
 
 section('与原始输入对账');

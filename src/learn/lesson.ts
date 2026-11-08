@@ -6,8 +6,12 @@
  */
 import { displaySyllable } from './pinyin';
 import { byBase, type Level, type TeachCard } from './levels/pinyin';
+import type { EnPhrase } from './enAttrs';
 import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
 import { planKinds } from './sequence';
+import { rng } from './rng';
+
+export { rng };
 
 export type Item =
   | {
@@ -118,23 +122,24 @@ export type Item =
       speak: string;
       options: string[];
       answer: string[];
+    }
+  | {
+      kind: 'en-pick' | 'en-find';
+      id: string;
+      unit: string;
+      /** 正确的那一句：念的就是它 */
+      speak: string;
+      levelId: string;
+      /** 场上的图。选项是四块拼出来的，不是一句话一张画 */
+      options: EnPhrase[];
+      /** 正确那张图的短语文本 */
+      answer: string;
     };
 
 export type Screen =
   | { kind: 'teach'; card: TeachCard; index: number }
   /** untracked：热手与收束的题。摆了花但不动进度——它不是测量，不能推进到期日 */
   | { kind: 'item'; item: Item; index: number; retry: boolean; untracked?: boolean };
-
-export function rng(seed: number): () => number {
-  let a = seed * 2654435761;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function sample<T>(items: readonly T[], k: number, rand: () => number): T[] {
   const pool = [...items];

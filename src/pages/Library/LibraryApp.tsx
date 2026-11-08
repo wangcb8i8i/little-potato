@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
+import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLesson';
 import { clearBook, loadBook, saveBook } from '@/learn/libraryStore';
 import { dayKey, markEntered, standing, unvisitedToday, type Book } from '@/learn/progress';
 import { isReviewId, reviewLevel, type ReviewBank } from '@/learn/review';
@@ -11,10 +12,11 @@ import { LessonPage, type LessonLevel } from '@/pages/Lesson2/LessonPage';
 
 type View = 'entry' | 'catalog' | 'lesson';
 
-/** 一关管的单元：拼音看音节、识字看字、算术看题号 */
+/** 一关管的单元：拼音看音节、识字看字、算术看题号、英语看句子 */
 const unitsFor = (level: LessonLevel) => {
   if (level.bank === 'char') return { pool: (level as CharLevel).chars, kind: 'char' as const };
   if (level.bank === 'math') return { pool: unitsOf(level as MathLevel), kind: 'math' as const };
+  if (level.bank === 'en') return { pool: unitsOfEn(level as EnLevel), kind: 'en' as const };
   return { pool: (level as Level).pool, kind: 'syl' as const };
 };
 
@@ -46,6 +48,7 @@ export function LibraryApp() {
   const nextPinyin = useMemo(() => nextOf(PINYIN_LEVELS), [nextOf]);
   const nextChar = useMemo(() => nextOf(CHAR_LEVELS), [nextOf]);
   const nextMath = useMemo(() => nextOf(MATH_LEVELS as unknown as LessonLevel[]), [nextOf]);
+  const nextEn = useMemo(() => nextOf(EN_LEVELS as unknown as LessonLevel[]), [nextOf]);
 
   const enter = useCallback(
     (chosen: LessonLevel) => {
@@ -65,10 +68,11 @@ export function LibraryApp() {
         enter(review);
         return;
       }
-      const next = bank === 'pinyin' ? nextPinyin : bank === 'char' ? nextChar : nextMath;
+      const next =
+        bank === 'pinyin' ? nextPinyin : bank === 'char' ? nextChar : bank === 'en' ? nextEn : nextMath;
       if (next) enter(next);
     },
-    [book, enter, nextChar, nextMath, nextPinyin, today],
+    [book, enter, nextChar, nextEn, nextMath, nextPinyin, today],
   );
 
   /** 「再玩一关」要真的换一关：把当前这一关再上一遍，孩子会重又碰到同一批字 */
@@ -79,7 +83,9 @@ export function LibraryApp() {
         ? CHAR_LEVELS
         : level.bank === 'math'
           ? (MATH_LEVELS as unknown as LessonLevel[])
-          : PINYIN_LEVELS;
+          : level.bank === 'en'
+            ? (EN_LEVELS as unknown as LessonLevel[])
+            : PINYIN_LEVELS;
     // 复习课后接新关：到期清单刚被清过，再来一趟复习也是空的
     const next = isReviewId(level.id)
       ? nextOf(list)
@@ -97,6 +103,7 @@ export function LibraryApp() {
       { key: 'pinyin', name: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[], next: nextPinyin },
       { key: 'char', name: '识字', levels: CHAR_LEVELS as readonly LessonLevel[], next: nextChar },
       { key: 'math', name: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[], next: nextMath },
+      { key: 'en', name: '英语', levels: EN_LEVELS as unknown as readonly LessonLevel[], next: nextEn },
     ];
     const lastAt = groups.map((g) =>
       g.levels.reduce((best, l) => {
@@ -113,7 +120,7 @@ export function LibraryApp() {
       doneToday: g.levels.some((l) => book.enteredAt[l.id] === today),
       resume: lastAt[i] !== '' && i === latest && !!g.next,
     }));
-  }, [book, today, nextPinyin, nextChar, nextMath]);
+  }, [book, today, nextPinyin, nextChar, nextMath, nextEn]);
 
   const pickStation = useCallback(
     (key: string) => {

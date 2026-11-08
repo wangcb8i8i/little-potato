@@ -4,6 +4,7 @@ import { Bean } from '@/components/Bean';
 import { FlowerBand, type FlowerSlot, type Grow } from '@/components/Flowers';
 import { LearnedStrip } from '@/components/LearnedStrip';
 import type { TeachRound } from '@/learn/teachBack';
+import { Pic } from '@/components/Pics';
 
 /**
  * 读一页。
@@ -155,6 +156,11 @@ export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onDone,
           disabled={phase !== 'fix'}
         >
           <span className="teacher__word">
+            {round.unit.pic && (
+              <span className="teacher__pic">
+                <Pic phrase={round.unit.pic} />
+              </span>
+            )}
             <span>{round.unit.text}</span>
             {round.unit.py && <span className="teacher__py">{round.unit.py}</span>}
           </span>

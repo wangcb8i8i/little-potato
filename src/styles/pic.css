@@ -1,0 +1,168 @@
+/* 英语科的图：一句话 = 物体 × 颜色 × 尺寸 × 个数 */
+
+.pic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  color: var(--tint, #b98a5e);
+  transform: scale(var(--pic-scale, 1));
+  transition: transform 0.2s;
+}
+
+.pic__one {
+  display: block;
+  aspect-ratio: 1;
+}
+
+.pic__one > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 场上的一张图：整张卡片可点，图跟着卡片的尺寸走 */
+.enboard {
+  display: grid;
+  gap: 10px;
+  /* 宽屏上让它铺满，一张图会有半个屏幕那么大：图再清楚也没有意义 */
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.enboard--rail {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.enboard--field {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.enboard__card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: #fffaf0;
+  box-shadow: 0 3px 0 rgba(74, 63, 51, 0.14);
+  /* 平板上的手指比指针粗：卡片本身就是可点区，不靠图去接 */
+  min-height: 84px;
+  transition:
+    transform 0.14s,
+    border-color 0.14s,
+    background 0.14s;
+}
+
+.enboard__card:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.enboard__card.is-right {
+  border-color: #7fb46a;
+  background: #f2fbee;
+}
+
+.enboard__card.is-wrong {
+  border-color: #d9756c;
+  background: #fdf1ef;
+}
+
+.enboard--field .enboard__card {
+  min-height: 96px;
+  padding: 6px;
+}
+
+
+
+/* ---------- 图鉴（?pics） ---------- */
+
+.pics {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  color: #4a3f33;
+}
+
+.pics h1 {
+  margin: 32px 0 12px;
+  font-size: 20px;
+}
+
+.pics h2 {
+  margin: 20px 0 10px;
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+.pics__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+/* 一关八句，八列正好一行一关 */
+@media (min-width: 760px) {
+  .pics__grid {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+
+.pics__grid--objs {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+
+.pics__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 132px;
+  margin: 0;
+  padding: 8px 6px 6px;
+  border-radius: 16px;
+  background: #fffaf0;
+  text-align: center;
+}
+
+.pics__cell .pic {
+  max-height: 96px;
+}
+
+.pics__cell figcaption {
+  margin-top: 4px;
+  font-family: var(--font-kai);
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.pics__board {
+  max-width: 460px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.pics__board button {
+  margin-top: 12px;
+}
+
+/* 教卡上的画：只给零基础那一科，别科的卡没有这一块 */
+.tcard__pic {
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 4px;
+}
+
+/* 读一页：英语的牌上有画，光有字零基础的孩子不知道在指什么 */
+.teacher__pic {
+  display: block;
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 6px;
+}

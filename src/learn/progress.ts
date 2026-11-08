@@ -59,7 +59,7 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / DAY);
 }
 
-export type UnitKind = 'syl' | 'char' | 'math';
+export type UnitKind = 'syl' | 'char' | 'math' | 'en';
 
 export function unitKey(kind: UnitKind, id: string): string {
   return `${kind}:${id}`;
@@ -149,6 +149,21 @@ export function dueUnitsOf(book: Book, kind: UnitKind, today: string): string[] 
   return rows
     .sort((a, b) => (a.due === b.due ? a.id.localeCompare(b.id) : a.due < b.due ? -1 : 1))
     .map((row) => row.id);
+}
+
+/**
+ * 明天还会再见到的几块——只取这一科。
+ *
+ * 全书是一本书，四科共用：不过滤就会在英语课的收尾屏上写「明天还会见到：人、我、一」，
+ * 那是识字课的字，跟这一趟没有关系。收尾那句话说的是「这一科明天还见」，
+ * 不是「这本书明天还有事」。
+ */
+export function dueSoonOf(book: Book, kind: UnitKind, today: string, limit = 3): string[] {
+  const head = `${kind}:`;
+  return Object.entries(book.units)
+    .filter(([key, record]) => key.startsWith(head) && record.due <= shiftDay(today, 1))
+    .map(([key]) => key.slice(head.length))
+    .slice(0, limit);
 }
 
 /**

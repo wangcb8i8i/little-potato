@@ -43,6 +43,14 @@ const PHRASES = [
   '调不对，再听一遍',
   '第一步不对',
   '第二步不对',
+  // 英语的两道题面
+  '听一听，是哪一张',
+  '听一听，在图里把它找出来',
+  // 英语答错第一击的四种诊断：差哪一块说哪一块
+  '换一样东西',
+  '个数不对',
+  '颜色不对',
+  '大小不对',
 ];
 
 /**
@@ -52,9 +60,13 @@ const PHRASES = [
  */
 const CARRIER = new Map([['wo3', { said: '是，我', keep: 'tail' }]]);
 
+/** 英语的音色与语速。中文 −20% 是给「听懂指令」留的余量，英语整句照抄会拖得不像话 */
+export const EN_VOICE = 'en-US-AriaNeural';
+const EN_RATE = '-10%';
+
 /**
  * @param {URL} root 仓库根目录（带结尾斜杠的 URL）
- * @returns {Map<string, string | { said: string, keep: 'tail' }>} 查找串 → 朗读串（或载句 + 剪法）
+ * @returns {Map<string, string | { said: string, keep?: 'tail', voice?: string, rate?: string }>} 查找串 → 朗读串（或载句 + 剪法 / 自带嗓音）
  */
 export function collectLines(root) {
   const read = (path) => JSON.parse(fs.readFileSync(new URL(path, root), 'utf8'));
@@ -62,6 +74,14 @@ export function collectLines(root) {
   const add = (key, said = key) => {
     if (!key || lines.has(key)) return;
     lines.set(key, CARRIER.get(key) ?? said);
+  };
+  /**
+   * 自带嗓音的台词。中文那 2321 条走上面的 `add`，不许换写法：
+   * 没有 voice 的行才落回全局音色，键才会与历史逐字节相同。
+   */
+  const addVoiced = (key, voice, rate) => {
+    if (!key || lines.has(key)) return;
+    lines.set(key, { said: key, voice, rate });
   };
 
   // 识字读音：轻声字只能喂汉字本身（见 pinyin.ts spokenChar）
@@ -99,6 +119,12 @@ export function collectLines(root) {
   // 一页词：识字关与拼音关的产物，孩子的收尾要听见自己读的这一页
   for (const page of Object.values(read('src/learn/data/pages.json'))) {
     for (const word of page) add(word.w);
+  }
+
+  // 英语短语：与中文不是一个嗓子。音色写在这里而不是全局，因为中文那 2321 条
+  // 的键里写的是全局默认值——换全局音色会把中文整批重做
+  for (const level of read('src/learn/data/enLevels.json')) {
+    for (const phrase of level.phrases) addVoiced(phrase.text, EN_VOICE, EN_RATE);
   }
 
   return lines;

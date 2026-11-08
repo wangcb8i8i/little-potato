@@ -258,25 +258,31 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: clamp(136px, 14.5vw, 186px);
+  /* 四块站牌并排：手机上一块只有 25% 的宽度，136px 会直接顶到一起 */
+  width: clamp(84px, 15vw, 186px);
   pointer-events: auto;
   transform: translateX(-50%);
   animation: home-rise 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
 }
-.sign[data-side='left'] {
-  left: 16%;
-  bottom: 26%;
+.sign[data-side='a'] {
+  left: 13%;
+  bottom: 24%;
   animation-delay: 0.04s;
 }
-.sign[data-side='mid'] {
-  left: 55%;
-  bottom: 29%;
-  animation-delay: 0.12s;
+.sign[data-side='b'] {
+  left: 37%;
+  bottom: 27%;
+  animation-delay: 0.1s;
 }
-.sign[data-side='right'] {
-  left: 86%;
-  bottom: 26%;
-  animation-delay: 0.2s;
+.sign[data-side='c'] {
+  left: 63%;
+  bottom: 27%;
+  animation-delay: 0.17s;
+}
+.sign[data-side='d'] {
+  left: 87%;
+  bottom: 24%;
+  animation-delay: 0.24s;
 }
 
 @keyframes home-rise {
@@ -348,6 +354,10 @@
   letter-spacing: 0.04em;
   color: #8a6238;
   opacity: 0.9;
+  /* 列向 flex 的子项默认不肯缩到内容以下：少了这一行，长关名会顶着牌面溢出去 */
+  min-width: 0;
+  width: 100%;
+  text-align: center;
 }
 
 .sign__post {
@@ -461,11 +471,17 @@
   cursor: pointer;
   scale: 1.1;
 }
-.home__bean[data-face='left'] {
-  transform: translateX(-50%) rotate(-5deg) translateX(-6px);
+.home__bean[data-face='a'] {
+  transform: translateX(-50%) rotate(-6deg) translateX(-9px);
 }
-.home__bean[data-face='right'] {
-  transform: translateX(-50%) rotate(5deg) translateX(6px);
+.home__bean[data-face='b'] {
+  transform: translateX(-50%) rotate(-2deg) translateX(-3px);
+}
+.home__bean[data-face='c'] {
+  transform: translateX(-50%) rotate(2deg) translateX(3px);
+}
+.home__bean[data-face='d'] {
+  transform: translateX(-50%) rotate(6deg) translateX(9px);
 }
 
 .bean--idle {
@@ -596,17 +612,17 @@
   .sign {
     width: clamp(112px, 26vw, 148px);
   }
-  .sign[data-side='left'] {
-    left: 19%;
+  .sign[data-side='a'] {
+    bottom: 27%;
+  }
+  .sign[data-side='b'] {
     bottom: 30%;
   }
-  .sign[data-side='mid'] {
-    left: 55%;
-    bottom: 33%;
-  }
-  .sign[data-side='right'] {
-    left: 87%;
+  .sign[data-side='c'] {
     bottom: 30%;
+  }
+  .sign[data-side='d'] {
+    bottom: 27%;
   }
   .sign__post {
     height: 44px;
@@ -625,5 +641,36 @@
   .sign[data-resume='true'] .sign__flag,
   .home__bubble i {
     animation: none;
+  }
+}
+
+
+/* ---------- 窄屏：四块站牌并排，字让给图标 ---------- */
+/* 孩子认的是图标与「走过没」，关名本来就只给家长看 */
+@media (max-width: 520px) {
+  .sign {
+    width: 21vw;
+  }
+  .sign__board {
+    padding: 8px 5px 7px;
+    border-radius: 15px 15px 10px 10px;
+    gap: 1px;
+  }
+  .sign__icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .sign__name {
+    margin-top: 3px;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    text-indent: 0.04em;
+  }
+  .sign__sub {
+    display: none;
+  }
+  .sign__post {
+    width: 13px;
+    height: 44px;
   }
 }

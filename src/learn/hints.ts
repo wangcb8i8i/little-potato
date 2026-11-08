@@ -16,6 +16,8 @@ export const HINTS = {
   'math-fill': '在数字板上拿一个数放进去',
   'math-model': '先听一句话，定用加还是用减',
   'math-place': '把十位和个位分别填上',
+  'en-pick': '听一听，是哪一张',
+  'en-find': '听一听，在图里把它找出来',
 } as const;
 
 /** 教卡那几屏的一句 */

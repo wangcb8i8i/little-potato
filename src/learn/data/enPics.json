@@ -1,0 +1,29 @@
+{
+  "colors": {
+    "red": "#e2574c",
+    "green": "#5aa561"
+  },
+  "sizes": {
+    "big": 1,
+    "small": 0.65
+  },
+  "counts": [1, 2, 3],
+  "plain": {
+    "ball": "#f2a65a",
+    "bear": "#b98a5e",
+    "car": "#6fa8dc",
+    "doll": "#e78fb3",
+    "block": "#f6c667",
+    "train": "#8fb98a",
+    "kite": "#c9a5f6",
+    "drum": "#e08b6c",
+    "apple": "#e2574c",
+    "candy": "#e2574c",
+    "cake": "#e2574c",
+    "grape": "#e2574c",
+    "dog": "#c99a6a",
+    "cat": "#9aa7b8",
+    "duck": "#f3d06a",
+    "fish": "#7fb8c9"
+  }
+}

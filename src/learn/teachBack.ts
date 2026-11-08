@@ -8,7 +8,9 @@
  * 换成一个毫不相干的词，判断就退化成「是不是这个词」。同页的词都已有音频，不新增录音。
  */
 
-export type TeachUnit = { unit: string; text: string; speak: string; py?: string };
+import type { EnPhrase } from './enAttrs.ts';
+
+export type TeachUnit = { unit: string; text: string; speak: string; py?: string; pic?: EnPhrase };
 
 export type TeachRound = { unit: TeachUnit; mimic: string; mimicWrong: boolean };
 

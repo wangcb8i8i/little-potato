@@ -1,0 +1,104 @@
+[
+  {
+    "id": "en-toy",
+    "bank": "en",
+    "title": "玩具",
+    "goal": "听听看，说的是哪一样",
+    "practice": 8,
+    "phrases": [
+      { "text": "a ball", "obj": "ball", "n": 1 },
+      { "text": "a bear", "obj": "bear", "n": 1 },
+      { "text": "a car", "obj": "car", "n": 1 },
+      { "text": "a doll", "obj": "doll", "n": 1 },
+      { "text": "a block", "obj": "block", "n": 1 },
+      { "text": "a train", "obj": "train", "n": 1 },
+      { "text": "a kite", "obj": "kite", "n": 1 },
+      { "text": "a drum", "obj": "drum", "n": 1 }
+    ]
+  },
+  {
+    "id": "en-toy-count",
+    "bank": "en",
+    "title": "两个三个",
+    "goal": "听清楚是几个",
+    "practice": 8,
+    "phrases": [
+      { "text": "a ball", "obj": "ball", "n": 1 },
+      { "text": "two balls", "obj": "ball", "n": 2 },
+      { "text": "three balls", "obj": "ball", "n": 3 },
+      { "text": "a car", "obj": "car", "n": 1 },
+      { "text": "two cars", "obj": "car", "n": 2 },
+      { "text": "three cars", "obj": "car", "n": 3 },
+      { "text": "a bear", "obj": "bear", "n": 1 },
+      { "text": "two bears", "obj": "bear", "n": 2 }
+    ]
+  },
+  {
+    "id": "en-food-color",
+    "bank": "en",
+    "title": "红和绿",
+    "goal": "听出是红还是绿",
+    "practice": 8,
+    "phrases": [
+      { "text": "a red apple", "obj": "apple", "n": 1, "color": "red" },
+      { "text": "a green apple", "obj": "apple", "n": 1, "color": "green" },
+      { "text": "a red candy", "obj": "candy", "n": 1, "color": "red" },
+      { "text": "a green candy", "obj": "candy", "n": 1, "color": "green" },
+      { "text": "a red cake", "obj": "cake", "n": 1, "color": "red" },
+      { "text": "a green cake", "obj": "cake", "n": 1, "color": "green" },
+      { "text": "a red grape", "obj": "grape", "n": 1, "color": "red" },
+      { "text": "a green grape", "obj": "grape", "n": 1, "color": "green" }
+    ]
+  },
+  {
+    "id": "en-food-count",
+    "bank": "en",
+    "title": "又是几个",
+    "goal": "颜色和个数一起听",
+    "practice": 8,
+    "phrases": [
+      { "text": "two red apples", "obj": "apple", "n": 2, "color": "red" },
+      { "text": "three red apples", "obj": "apple", "n": 3, "color": "red" },
+      { "text": "two green apples", "obj": "apple", "n": 2, "color": "green" },
+      { "text": "three green apples", "obj": "apple", "n": 3, "color": "green" },
+      { "text": "two red cakes", "obj": "cake", "n": 2, "color": "red" },
+      { "text": "three red cakes", "obj": "cake", "n": 3, "color": "red" },
+      { "text": "two green cakes", "obj": "cake", "n": 2, "color": "green" },
+      { "text": "three green cakes", "obj": "cake", "n": 3, "color": "green" }
+    ]
+  },
+  {
+    "id": "en-animal-size",
+    "bank": "en",
+    "title": "大和小",
+    "goal": "听出是大还是小",
+    "practice": 8,
+    "phrases": [
+      { "text": "a big dog", "obj": "dog", "n": 1, "size": "big" },
+      { "text": "a small dog", "obj": "dog", "n": 1, "size": "small" },
+      { "text": "a big cat", "obj": "cat", "n": 1, "size": "big" },
+      { "text": "a small cat", "obj": "cat", "n": 1, "size": "small" },
+      { "text": "a big duck", "obj": "duck", "n": 1, "size": "big" },
+      { "text": "a small duck", "obj": "duck", "n": 1, "size": "small" },
+      { "text": "a big fish", "obj": "fish", "n": 1, "size": "big" },
+      { "text": "a small fish", "obj": "fish", "n": 1, "size": "small" }
+    ]
+  },
+  {
+    "id": "en-animal-mix",
+    "bank": "en",
+    "title": "一起来",
+    "goal": "大小和个数一起听",
+    "practice": 8,
+    "phrases": [
+      { "text": "two big dogs", "obj": "dog", "n": 2, "size": "big" },
+      { "text": "three big dogs", "obj": "dog", "n": 3, "size": "big" },
+      { "text": "two small dogs", "obj": "dog", "n": 2, "size": "small" },
+      { "text": "three small dogs", "obj": "dog", "n": 3, "size": "small" },
+      { "text": "two big cats", "obj": "cat", "n": 2, "size": "big" },
+      { "text": "three big cats", "obj": "cat", "n": 3, "size": "big" },
+      { "text": "two small cats", "obj": "cat", "n": 2, "size": "small" },
+      { "text": "three small cats", "obj": "cat", "n": 3, "size": "small" }
+    ]
+  }
+]

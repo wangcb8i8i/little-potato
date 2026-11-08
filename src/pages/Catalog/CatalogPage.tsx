@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
+import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLesson';
 import { dayKey, daysBetween, markUnit, standing, unitKey, type Book } from '@/learn/progress';
 import { Bean } from '@/components/Bean';
 import type { LessonLevel } from '@/pages/Lesson2/LessonPage';
@@ -16,6 +17,7 @@ const STATE_LABEL: Record<string, string> = {
 const unitsFor = (level: LessonLevel) => {
   if (level.bank === 'char') return { pool: (level as CharLevel).chars, kind: 'char' as const };
   if (level.bank === 'math') return { pool: unitsOf(level as MathLevel), kind: 'math' as const };
+  if (level.bank === 'en') return { pool: unitsOfEn(level as EnLevel), kind: 'en' as const };
   return { pool: (level as Level).pool, kind: 'syl' as const };
 };
 const blockedOf = (level: LessonLevel) => ('blocked' in level ? level.blocked : undefined);
@@ -51,6 +53,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
         { title: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[] },
         { title: '识字', levels: CHAR_LEVELS as readonly LessonLevel[] },
         { title: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[] },
+        { title: '英语', levels: EN_LEVELS as unknown as readonly LessonLevel[] },
       ].map((section) => ({
         ...section,
         rows: section.levels.map((level) => ({
