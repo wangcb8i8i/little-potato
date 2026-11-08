@@ -33,11 +33,12 @@ export function Bean({ size = 132, mood = 'calm', pose, className, idle }: Props
           </>
         )}
         {mood === 'happy' ? (
-          <path d="M50 66c2.2 7 6.2 10.6 10 10.6s7.8-3.6 10-10.6Z" fill="#4a3f33" stroke="none" />
+          <path className="bean__mouth" d="M50 66c2.2 7 6.2 10.6 10 10.6s7.8-3.6 10-10.6Z" fill="#4a3f33" stroke="none" />
         ) : mood === 'oops' ? (
-          <path d="M54 72h12" fill="none" stroke="#4a3f33" strokeWidth="2.6" strokeLinecap="round" />
+          <path className="bean__mouth" d="M54 72h12" fill="none" stroke="#4a3f33" strokeWidth="2.6" strokeLinecap="round" />
         ) : (
           <path
+            className="bean__mouth"
             d="M54 71c2 2.6 4 3.6 6 3.6s4-1 6-3.6"
             fill="none"
             stroke="#4a3f33"

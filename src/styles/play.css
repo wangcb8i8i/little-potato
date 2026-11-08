@@ -91,8 +91,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  /* 上边留够：豆子答对时会往上弹，弹到视口外就等于没反应 */
-  padding: 18px 22px 14px;
+  /* 上边留够：豆子答对时会往上弹，贴到视口边就等于没反应 */
+  padding: 42px 22px 14px;
 }
 .play__grow {
   flex: 1;

@@ -204,8 +204,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [sessionWords, setSessionWords] = useState<string[]>([]);
   /** 飞向豆子的那一枚：起点与位移都是量出来的，落点才准 */
   const [fly, setFly] = useState<{ word: string; x: number; y: number; dx: number; dy: number } | null>(null);
-  /** 豆子这一下的动作：吞 / 欢 */
-  const [beanFx, setBeanFx] = useState<'gulp' | 'cheer' | null>(null);
+  /** 它朝词扑过去的位移：两边在中途碰，不是让词飞到一个角落里 */
+  const [meet, setMeet] = useState<{ x: number; y: number } | null>(null);
+  /** 豆子这一下的动作：吞 / 欢 / 没接住。带计数——同一档连着来两次也要重放 */
+  const [beanFx, setBeanFx] = useState<{ kind: 'gulp' | 'cheer' | 'miss'; n: number } | null>(null);
+  /** 屏幕被"撞"一下：答对时整屏极轻地压一拍，重量感就从这来 */
+  const [hit, setHit] = useState(0);
   /** 这一趟读下来的一页：收尾屏与那句话只说这几个 */
   const pageNow = useRef<{ unit: string; text: string; speak: string }[]>([]);
   /** 这一屏错了几回：第一回让他自己改，第二回才教 */
@@ -539,6 +543,15 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     return builtWords.current.length;
   }, []);
 
+  const playBeanFx = useCallback((kind: 'gulp' | 'cheer' | 'miss') => {
+    setBeanFx((prev) => ({ kind, n: (prev?.n ?? 0) + 1 }));
+  }, []);
+
+  const screenHit = useCallback(() => {
+    setHit((n) => n + 1);
+    later(() => setHit((n) => n - 1), 200);
+  }, [later]);
+
   /** 把这一枚词从槽里送到豆子嘴边：位置现量，屏幕大小不同也落在它身上 */
   const flyToBean = useCallback(
     (word: string) => {
@@ -547,8 +560,14 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       if (!from || !to) return;
       const x = from.left + from.width / 2;
       const y = from.top + from.height / 2;
-      setFly({ word, x, y, dx: to.left + to.width / 2 - x, dy: to.top + to.height / 2 - y });
+      const dx = to.left + to.width / 2 - x;
+      const dy = to.top + to.height / 2 - y;
+      // 两边各走 55%：词飞出去，它也扑过来，碰在中间——孩子看的地方
+      setFly({ word, x, y, dx: dx * 0.55, dy: dy * 0.55 });
+      // 它扑的方向与词飞的方向相反：两个向量相加才是「碰在中间」
+      setMeet({ x: -dx * 0.55, y: -dy * 0.55 });
       later(() => setFly(null), 640);
+      later(() => setMeet(null), 760);
     },
     [later],
   );
@@ -694,6 +713,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       if (strikes === 1) {
         // oops 只是豆子和音效：板子锁住但不判对错，答案是第二击的事
         setPhase('oops');
+        playBeanFx('miss');
         later(() => {
           // 拼词错的那一下，豆子念的是他自己拼出来的东西——那是他的成品，不是提示
           if (echo && echo.length) playSequence(echo, { muted });
@@ -707,7 +727,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       scheduleRetry(item, untracked);
       teachAgain(item);
     },
-    [giveBackWhenQuiet, later, muted, say, scheduleRetry, teachAgain],
+    [giveBackWhenQuiet, later, muted, playBeanFx, say, scheduleRetry, teachAgain],
   );
 
   const wrong = useCallback(
@@ -786,13 +806,14 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         flyToBean(item.speak);
         later(() => {
           sfx.gulp();
-          setBeanFx('gulp');
+          playBeanFx('gulp');
+          screenHit();
         }, 300);
-        later(() => say(item.speak), 620);
-        // 每三个词一个更亮的落点：叠一个和弦，它跟着跳一下
+        later(() => say(item.speak), 640);
+        // 每三个词一个更亮的落点：叠一个和弦，它跳起来转半圈
         if (count > 0 && count % 3 === 0) {
-          later(sfx.resolve, 700);
-          later(() => setBeanFx('cheer'), 760);
+          later(sfx.resolve, 720);
+          later(() => playBeanFx('cheer'), 780);
         }
         return;
       }
@@ -800,7 +821,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const echo = filled.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
       wrong(item.unit, item, null, untrackedNow, echo);
     },
-    [correct, flyToBean, later, rememberAll, rememberWord, screen, say, wrong],
+    [correct, flyToBean, later, playBeanFx, rememberAll, rememberWord, screen, screenHit, say, wrong],
   );
 
   /** 把字放进某个槽；同一个字已经在别的槽里就搬过来 */
@@ -1011,7 +1032,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   return (
     <div
-      className={['play lesson2', (phase === 'wrong' || phase === 'oops') ? 'is-oops' : '', warm ? 'is-warm' : '', beat ? 'is-beat' : '']
+      className={['play', 'lesson2', (phase === 'wrong' || phase === 'oops') ? 'is-oops' : '', warm ? 'is-warm' : '', beat ? 'is-beat' : '', hit > 0 ? 'is-hit' : '']
         .filter(Boolean)
         .join(' ')}
       onPointerDown={onFieldDown}
@@ -1025,8 +1046,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
       <div className="play__top">
         <div
-          className={beanFx ? `play__bean is-${beanFx}` : 'play__bean'}
-          key={`${reactNo}-${beanFx ?? ''}`}
+          className={beanFx ? `play__bean is-${beanFx.kind}` : 'play__bean'}
+          key={`${reactNo}-${beanFx?.kind ?? ''}-${beanFx?.n ?? 0}`}
+          style={
+            beanFx?.kind === 'gulp' && meet
+              ? ({ '--bx': `${meet.x}px`, '--by': `${meet.y}px` } as React.CSSProperties)
+              : undefined
+          }
           data-react={reaction ?? (phase === 'wrong' || phase === 'oops' ? 'oops' : undefined)}
         >
           <Bean
@@ -1036,7 +1062,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           />
         </div>
         {/* 表扬跟在豆子旁边说话：它要落在小豆身上，不能压在题面上 */}
-        {praise ? (
+        {praise && !beanFx ? (
           <span className="praise" role="status">
             {praise}
           </span>

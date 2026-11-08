@@ -523,28 +523,197 @@ button.tcard__block:active {
   }
 }
 
-/* 吞下去的那一下：身子一缩一鼓 */
+/*
+ * 吞下去：前探张口 → 猛缩 → 回弹拉长 → 落定。
+ *
+ * 之前的分档按「答得多快」给出，振幅最大也不过 scale 1.07 / 8px——那是提示，不是反应。
+ * 这里三倍振幅、更快的起手，同时让嘴和眼睛跟着动：一个器官动不算反应，整张脸一起动才算。
+ */
+/* 它朝词扑过去：位移由 JS 量出来（--bx/--by），扑到中途就张嘴 */
 .play__bean.is-gulp {
-  animation: bean-gulp 320ms ease-out;
+  animation: bean-meet 700ms cubic-bezier(0.3, 1.05, 0.5, 1);
 }
 
-/* 每三个词的落点：它跟着跳一下 */
-.play__bean.is-cheer {
-  animation: bean-cheer 520ms cubic-bezier(0.3, 1.3, 0.5, 1);
+@keyframes bean-meet {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  26% {
+    transform: translate(var(--bx, 0), var(--by, 0)) scale(1.3);
+  }
+  62% {
+    transform: translate(var(--bx, 0), var(--by, 0)) scale(1.3);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+/* 形变发生在它身上（svg），位置发生在容器上：两件事分开，互不打架 */
+.play__bean svg {
+  transform-origin: 50% 100%;
+}
+
+.play__bean.is-gulp svg {
+  animation: bean-swallow 560ms cubic-bezier(0.2, 0.9, 0.2, 1) 120ms;
+}
+
+@keyframes bean-swallow {
+  0% {
+    transform: translateY(0) scale(1, 1) rotate(0);
+  }
+  12% {
+    transform: translateY(-3px) scale(1.12, 1.16) rotate(-5deg);
+  }
+  30% {
+    transform: translateY(5px) scale(1.34, 0.68) rotate(3deg);
+  }
+  52% {
+    transform: translateY(-6px) scale(0.88, 1.18) rotate(-2deg);
+  }
+  74% {
+    transform: translateY(2px) scale(1.09, 0.93) rotate(0);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0);
+  }
+}
+
+.play__bean.is-gulp .bean__mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bean-chomp 560ms ease-out;
+}
+
+@keyframes bean-chomp {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.5);
+  }
+  30% {
+    transform: scale(0.62);
+  }
+  52% {
+    transform: scale(1.14);
+  }
+}
+
+.play__bean.is-gulp .bean__eyes {
+  animation: bean-eyes-shut 260ms ease-out 130ms both;
+}
+
+@keyframes bean-eyes-shut {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* 每三个词的落点：跳起来转半圈，比"跳一下"再高一档 */
+.play__bean.is-cheer svg {
+  animation: bean-cheer 620ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 
 @keyframes bean-cheer {
   0% {
-    transform: translateY(0) rotate(0);
+    transform: translateY(0) rotate(0) scale(1);
   }
-  35% {
-    transform: translateY(-9px) rotate(-7deg);
+  28% {
+    transform: translateY(-16px) rotate(-12deg) scale(1.06, 0.96);
   }
-  70% {
-    transform: translateY(0) rotate(5deg);
+  55% {
+    transform: translateY(0) rotate(9deg) scale(0.94, 1.06);
+  }
+  78% {
+    transform: translateY(-5px) rotate(-4deg);
   }
   100% {
-    transform: translateY(0) rotate(0);
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+/* 没接住：后仰 → 沉下去 → 左右各扭一下（手忙脚乱地去够，没够着） */
+.play__bean.is-miss svg {
+  animation: bean-miss 520ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes bean-miss {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+  15% {
+    transform: translate(0, -6px) rotate(7deg) scale(0.94, 1.08);
+  }
+  42% {
+    transform: translate(0, 10px) rotate(-6deg) scale(1.12, 0.84);
+  }
+  62% {
+    transform: translate(-6px, 2px) rotate(4deg) scale(1);
+  }
+  80% {
+    transform: translate(6px, 2px) rotate(-3deg) scale(1);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+}
+
+/* 没接住也要张嘴：一条横线看不出"愣住" */
+.play__bean.is-miss .bean__mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bean-gasp 520ms ease-out;
+}
+
+@keyframes bean-gasp {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.6, 2.4);
+  }
+  60% {
+    transform: scale(1.2, 1.5);
+  }
+}
+
+.play__bean.is-miss .bean__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bean-eyes-wide 520ms ease-out;
+}
+
+@keyframes bean-eyes-wide {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  35% {
+    transform: scale(1.45) translateY(1.5px);
+  }
+}
+
+/* 整屏被撞一下：极轻（1.005），只为了让"吞下去"有重量 */
+.play.is-hit {
+  animation: screen-hit 190ms ease-out;
+}
+
+@keyframes screen-hit {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.005);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
