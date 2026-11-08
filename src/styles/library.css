@@ -533,9 +533,19 @@ button.tcard__block:active {
 .play__body > .play__bean {
   position: absolute;
   left: 18px;
-  bottom: 2px;
-  z-index: 3;
+  bottom: 6px;
+  z-index: 4;
   pointer-events: none;
+}
+
+/* 词表抬到花带上方：花在长的时候，这张表不能和它挤同一行 */
+.play__body > .learned {
+  position: absolute;
+  right: 26px;
+  bottom: 122px;
+  z-index: 3;
+  justify-content: flex-end;
+  max-width: 320px;
 }
 
 .play__body > .play__bean .praise {

@@ -973,9 +973,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
                   ? '今天的草地在长花'
                   : '明天还在这儿等你'}
           </h2>
-          {isChar
-            ? sessionWords.length > 0 && <LearnedStrip words={sessionWords} wide />
-            : flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
+          {isChar && sessionWords.length > 0 && <LearnedStrip words={sessionWords} wide />}
+          {flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
           {/* 识字关已经把那几个词摊在本子上了，再念一遍是重复 */}
           {!leaving && !isChar && pageNow.current.length > 0 && (
             <p className="finish__next">
@@ -1219,11 +1218,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </button>
         )}
 
-        {isChar ? (
-          <LearnedStrip words={sessionWords} fresh={sessionWords.length} />
-        ) : (
-          <FlowerBand slots={slots} shown={flowers} grows={grows} />
-        )}
+        {isChar && <LearnedStrip words={sessionWords} fresh={sessionWords.length} />}
+
+        {/* 花对所有科都长：它是「我这一下让场地变了」的即时痕迹，和那张词表不是一回事 */}
+        <FlowerBand slots={slots} shown={flowers} grows={grows} />
 
         {/* 它站在草地上，不在顶栏里：96px 挂在一行工具栏里，怎么动都只是个图标 */}
         <div
