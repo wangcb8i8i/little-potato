@@ -126,6 +126,74 @@ export function stamp(): void {
   src.stop(t + 0.14);
 }
 
+/**
+ * 撞：两张牌合到一起。木质短促，是"我把它合上了"的那一下。
+ * 必须 ≤120ms——紧接着是"吞下去"，两个声音要靠先后分开，不能叠成一团。
+ */
+export function clack(): void {
+  const a = audio();
+  if (!a || muted) return;
+  tone(a.ctx, a.out, 196, a.ctx.currentTime, 0.09, 0.18);
+  tone(a.ctx, a.out, 294, a.ctx.currentTime + 0.01, 0.06, 0.1);
+  if (!noise) {
+    noise = a.ctx.createBuffer(1, Math.ceil(a.ctx.sampleRate * 0.06), a.ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const src = a.ctx.createBufferSource();
+  src.buffer = noise;
+  const band = a.ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 2400;
+  band.Q.value = 0.8;
+  const g = a.ctx.createGain();
+  const t = a.ctx.currentTime;
+  g.gain.setValueAtTime(0.22, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  src.connect(band).connect(g).connect(a.out);
+  src.start(t);
+  src.stop(t + 0.11);
+}
+
+/**
+ * 咕咚：豆子把词吞下去的那一口。
+ *
+ * 一个从 520Hz 滑到 150Hz 的短音——像东西掉进一个软的东西里。
+ * 不是"得分声"：它得听起来像一件发生在它身上的事。
+ */
+export function gulp(): void {
+  const a = audio();
+  if (!a || muted) return;
+  const c = a.ctx;
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(520, t);
+  o.frequency.exponentialRampToValueAtTime(150, t + 0.16);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  o.connect(g).connect(a.out);
+  o.start(t);
+  o.stop(t + 0.26);
+}
+
+/**
+ * 落定：属和弦接主和弦。
+ *
+ * 不用在每一题上——每一题都解决，解决感就没了。留给「第 3 个词」这种节点：
+ * 一个乐句结束，不是又响了一下。
+ */
+export function resolve(): void {
+  const a = audio();
+  if (!a || muted) return;
+  const { ctx: c, out: dest } = a;
+  const t = c.currentTime;
+  [392, 493.88, 587.33].forEach((f) => tone(c, dest, f, t, 0.16, 0.07));
+  [523.25, 659.25, 783.99].forEach((f) => tone(c, dest, f, t + 0.14, 0.42, 0.085));
+}
+
 /** 翻页：一片纸从右往左掠过去，比落册长一档 */
 export function page(): void {
   const a = audio();

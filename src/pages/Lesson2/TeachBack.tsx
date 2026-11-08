@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playOrSpeak, whenQuiet } from '@/speech/clips';
 import { Bean } from '@/components/Bean';
 import { FlowerBand, type FlowerSlot, type Grow } from '@/components/Flowers';
-import { WordBook } from '@/components/WordBook';
+import { LearnedStrip } from '@/components/LearnedStrip';
 import type { TeachRound } from '@/learn/teachBack';
 
 /**
@@ -198,7 +198,7 @@ export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onDone,
           </div>
         )}
 
-        {book ? <WordBook words={book} wide /> : <FlowerBand slots={slots} shown={shown} grows={grows} />}
+        {book ? <LearnedStrip words={book} wide /> : <FlowerBand slots={slots} shown={shown} grows={grows} />}
       </div>
     </div>
   );

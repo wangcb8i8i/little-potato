@@ -17,7 +17,7 @@ import * as sfx from '@/speech/sfx';
 import { cnNumber, localizeNumbers, mathSpeech } from '@/speech/numbers';
 import { Bean } from '@/components/Bean';
 import { FlowerBand, flowerSlots, type Grow } from '@/components/Flowers';
-import { WordBook } from '@/components/WordBook';
+import { LearnedStrip } from '@/components/LearnedStrip';
 import {
   BlendBoard,
   BuildBoard,
@@ -159,6 +159,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [chosen, setChosen] = useState<string[]>([]);
   /** 拼词：每个槽里的字；没填的是 undefined。拖到哪个槽就进哪个槽 */
   const [built, setBuilt] = useState<(string | null)[]>([]);
+  /** 同一份槽位，读的时候用它：两次落手落在同一帧里时，闭包里的 built 还是旧的 */
+  const builtRef = useRef<(string | null)[]>([]);
+  /** 写槽位一律走这里：state 与 ref 同时更新，读的时候就不怕旧值 */
+  const applyBuilt = useCallback((next: (string | null)[]) => {
+    builtRef.current = next;
+    setBuilt(next);
+  }, []);
   const [picks, setPicks] = useState<number[]>([]);
   const [placeSlots, setPlaceSlots] = useState<(number | null)[]>([null, null]);
   const [opPick, setOpPick] = useState<'+' | '-' | null>(null);
@@ -193,8 +200,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const praised = useRef(false);
   /** 这一趟他自己拼出来的词：收尾读的就是这些，不是页面预设的三个 */
   const builtWords = useRef<string[]>([]);
-  /** 同一份词的表，给本子渲染用（ref 变了不会重画） */
+  /** 同一份词的表，给它会的词那行用（ref 变了不会重画） */
   const [sessionWords, setSessionWords] = useState<string[]>([]);
+  /** 飞向豆子的那一枚：起点与位移都是量出来的，落点才准 */
+  const [fly, setFly] = useState<{ word: string; x: number; y: number; dx: number; dy: number } | null>(null);
+  /** 豆子这一下的动作：吞 / 欢 */
+  const [beanFx, setBeanFx] = useState<'gulp' | 'cheer' | null>(null);
   /** 这一趟读下来的一页：收尾屏与那句话只说这几个 */
   const pageNow = useRef<{ unit: string; text: string; speak: string }[]>([]);
   /** 这一屏错了几回：第一回让他自己改，第二回才教 */
@@ -292,7 +303,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setPhase('idle');
     setPicked(null);
     setChosen([]);
-    setBuilt([]);
+    applyBuilt([]);
     setPicks([]);
     setPlaceSlots([null, null]);
     setOpPick(null);
@@ -468,7 +479,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             setChosen(item.answer);
             break;
           case 'char-build':
-            setBuilt([...item.chars]);
+            applyBuilt([...item.chars]);
             break;
           case 'math-place':
             setPlaceSlots([item.tens, item.ones]);
@@ -528,10 +539,24 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     return builtWords.current.length;
   }, []);
 
+  /** 把这一枚词从槽里送到豆子嘴边：位置现量，屏幕大小不同也落在它身上 */
+  const flyToBean = useCallback(
+    (word: string) => {
+      const from = document.querySelector('.build')?.getBoundingClientRect();
+      const to = document.querySelector('.play__bean')?.getBoundingClientRect();
+      if (!from || !to) return;
+      const x = from.left + from.width / 2;
+      const y = from.top + from.height / 2;
+      setFly({ word, x, y, dx: to.left + to.width / 2 - x, dy: to.top + to.height / 2 - y });
+      later(() => setFly(null), 640);
+    },
+    [later],
+  );
+
   const giveBack = useCallback(() => {
     setPicked(null);
     setChosen([]);
-    setBuilt([]);
+    applyBuilt([]);
     setPicks([]);
     setPlaceSlots([null, null]);
     setOpPick(null);
@@ -755,15 +780,19 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       if (ok) {
         correct(item.unit, untrackedNow);
         const count = rememberWord(item.speak) ?? 0;
-        // 印上去的那一下要有重量：落册的声音比「对」厚一档
-        sfx.stamp();
+        // 撞开 → 飞过去 → 它吞下去 → 它把这个词念出来。
+        // 全部收在 950ms 里（箭头本来就等到那时才出），一趟课不会因此变长
+        sfx.clack();
+        flyToBean(item.speak);
+        later(() => {
+          sfx.gulp();
+          setBeanFx('gulp');
+        }, 300);
+        later(() => say(item.speak), 620);
+        // 每三个词一个更亮的落点：叠一个和弦，它跟着跳一下
         if (count > 0 && count % 3 === 0) {
-          // 满三行翻一页：这是这一趟唯一的大拍子
-          later(sfx.page, 240);
-          later(() => playSequence([item.speak, '又读完一页'], { muted }), 260);
-        } else {
-          // 他拼出来的东西要有人念出来：这是「做出 → 被确认」的闭环
-          later(() => say(item.speak), 260);
+          later(sfx.resolve, 700);
+          later(() => setBeanFx('cheer'), 760);
         }
         return;
       }
@@ -771,7 +800,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const echo = filled.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
       wrong(item.unit, item, null, untrackedNow, echo);
     },
-    [correct, later, muted, rememberAll, rememberWord, screen, say, wrong],
+    [correct, flyToBean, later, rememberAll, rememberWord, screen, say, wrong],
   );
 
   /** 把字放进某个槽；同一个字已经在别的槽里就搬过来 */
@@ -779,11 +808,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-build') return;
     const width = screen.item.chars.length;
     if (index < 0 || index >= width) return;
-    const next: (string | null)[] = Array.from({ length: width }, (_, i) => built[i] ?? null);
+    const next: (string | null)[] = Array.from({ length: width }, (_, i) => builtRef.current[i] ?? null);
     const from = next.indexOf(ch);
     if (from >= 0) next[from] = null;
     next[index] = ch;
-    setBuilt(next);
+    applyBuilt(next);
     judgeBuild(next);
   }
 
@@ -791,24 +820,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   function fillNext(ch: string) {
     if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-build') return;
     const width = screen.item.chars.length;
-    const next: (string | null)[] = Array.from({ length: width }, (_, i) => built[i] ?? null);
+    const next: (string | null)[] = Array.from({ length: width }, (_, i) => builtRef.current[i] ?? null);
     if (next.includes(ch)) return;
     const empty = next.findIndex((slot) => !slot);
     if (empty < 0) return;
     next[empty] = ch;
-    setBuilt(next);
+    applyBuilt(next);
     judgeBuild(next);
   }
 
   /** 点槽里的字：拿回托盘 */
   function removeSlot(index: number) {
     if (phase !== 'idle') return;
-    if (!built[index]) return;
-    setBuilt((list) => {
-      const next = [...list];
-      next[index] = null;
-      return next;
-    });
+    if (!builtRef.current[index]) return;
+    const next = [...builtRef.current];
+    next[index] = null;
+    applyBuilt(next);
   }
 
   function toggleFamily(ch: string) {
@@ -920,14 +947,14 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               ? '这次先到这里'
               : isChar
                 ? sessionWords.length
-                  ? `今天你写下了 ${Math.ceil(sessionWords.length / 3)} 页`
+                  ? `今天你教会了它 ${sessionWords.length} 个词`
                   : '明天还在这儿等你'
                 : flowers > 0
                   ? '今天的草地在长花'
                   : '明天还在这儿等你'}
           </h2>
           {isChar
-            ? sessionWords.length > 0 && <WordBook words={sessionWords} wide />
+            ? sessionWords.length > 0 && <LearnedStrip words={sessionWords} wide />
             : flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
           {/* 识字关已经把那几个词摊在本子上了，再念一遍是重复 */}
           {!leaving && !isChar && pageNow.current.length > 0 && (
@@ -998,8 +1025,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
       <div className="play__top">
         <div
-          className="play__bean"
-          key={reactNo}
+          className={beanFx ? `play__bean is-${beanFx}` : 'play__bean'}
+          key={`${reactNo}-${beanFx ?? ''}`}
           data-react={reaction ?? (phase === 'wrong' || phase === 'oops' ? 'oops' : undefined)}
         >
           <Bean
@@ -1021,6 +1048,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           今天先到这里
         </button>
       </div>
+
+      {fly && (
+        <span
+          className="flyword"
+          style={
+            {
+              left: fly.x,
+              top: fly.y,
+              '--dx': `${fly.dx}px`,
+              '--dy': `${fly.dy}px`,
+            } as React.CSSProperties
+          }
+        >
+          {fly.word}
+        </span>
+      )}
 
       <div className="play__body">
         <div className="stage-hint">{hint}</div>
@@ -1138,6 +1181,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               onFill={fillNext}
               onPlace={putSlot}
               onRemove={removeSlot}
+              drop={phase === 'oops'}
             />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
@@ -1173,7 +1217,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </button>
         )}
 
-        {isChar ? <WordBook words={sessionWords} /> : <FlowerBand slots={slots} shown={flowers} grows={grows} />}
+        {isChar ? (
+          <LearnedStrip words={sessionWords} fresh={sessionWords.length} />
+        ) : (
+          <FlowerBand slots={slots} shown={flowers} grows={grows} />
+        )}
       </div>
     </div>
   );

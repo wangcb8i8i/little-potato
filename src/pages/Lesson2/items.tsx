@@ -309,6 +309,7 @@ export function BuildBoard({
   onFill,
   onPlace,
   onRemove,
+  drop,
 }: {
   item: Extract<Item, { kind: 'char-build' }>;
   built: (string | null)[];
@@ -316,6 +317,8 @@ export function BuildBoard({
   onFill: (ch: string) => void;
   onPlace: (ch: string, index: number) => void;
   onRemove: (index: number) => void;
+  /** 没接住：他拼的那个词掉下去（不是被划掉，是掉在它嘴边没人接） */
+  drop?: boolean;
 }) {
   const [ghost, setGhost] = useState<{ ch: string; x: number; y: number } | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -378,7 +381,7 @@ export function BuildBoard({
 
   return (
     <>
-      <div className="build">
+      <div className={drop ? 'build is-drop' : 'build'}>
         {item.chars.map((want, i) => {
           const ch = built[i] ?? null;
           const cls = [
