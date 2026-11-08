@@ -762,6 +762,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     }
     if (ok) {
       correct(item.unit, untrackedNow);
+      // 他拼出来的东西要有人念出来：这是「做出 → 被确认」的闭环，不是只开一朵花
+      later(() => say(item.speak), 260);
       return;
     }
     // 错的成品也念出来：他听见自己造的那个词，比听一句「再试一次」有用

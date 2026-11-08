@@ -171,28 +171,31 @@ function makeFamily(level: CharLevel, rand: () => number, id: string): Item | nu
 
 export function planCharLesson(level: CharLevel, book: Book, today: string, seed: number, teach = true): Plan {
   const rand = rng(seed + 31);
+  // 题量跟着词量走，但要多留三道找字：拼不了词的字也得有机会上场，
+  // 否则这一关的「八成已稳」永远凑不齐，孩子会被卡在第一关出不去。
+  // 只排到词数，第一关就只剩三道题、全是拼词——那也是把孩子锁死在三个词上。
+  // 没有词表的关（复习课）不适用：那里本来就不拼词。
+  const words = wordsOf(level);
+  const practice = words.length ? Math.min(level.practice, words.length + 3) : level.practice;
   const retryAll = retryOf(book, level.chars, 'char');
   // 首尾从已稳的字里取：待回炉那趟不放热手，昨天的错字就是今天的开场
   const frame =
-    level.practice >= 4
+    practice >= 4
       ? arcFrame(book, level.chars, today, 'char', retryAll.length === 0, rand)
       : { head: [], tail: [] };
   const warm = [...frame.head, ...frame.tail];
-  const retry = retryAll.slice(0, Math.max(0, level.practice - warm.length));
-  const targets = [
-    ...frame.head,
-    ...retry,
-    ...pickTargets(
-      book,
-      level.chars,
-      today,
-      Math.max(0, level.practice - retry.length - warm.length),
-      new Set([...retry, ...warm]),
-      'char',
-      rand,
-    ),
-    ...frame.tail,
-  ];
+  const retry = retryAll.slice(0, Math.max(0, practice - warm.length));
+  // 有词的字优先上场：词是这一版的做题主力，拼不了的字只能退回找字，
+  // 让它们占掉短课的名额，孩子就一个词也拼不到
+  const buildable = (ch: string) => words.some((w) => w[0] !== w[1] && w.includes(ch));
+  const skip = new Set([...retry, ...warm]);
+  const need = Math.max(0, practice - retry.length - warm.length);
+  // 先从来得及拼的字里挑，名额没满才轮到拼不了的字：只在挑完之后排序不够——
+  // 挑出来的三个字可能一个都没有词（实测 seed 1 就是三道找字）
+  const wanted = pickTargets(book, level.chars.filter(buildable), today, need, skip, 'char', rand);
+  for (const ch of wanted) skip.add(ch);
+  const filler = pickTargets(book, level.chars.filter((ch) => !buildable(ch)), today, need - wanted.length, skip, 'char', rand);
+  const targets = [...frame.head, ...retry, ...wanted, ...filler, ...frame.tail];
   const untracked = new Set(warm);
   // 教这一次要考的几个里最不熟的，不是固定的前 4 个。
   // 复习课不教：复习考的是「还认不认得」，先讲再考就测不出还记不记得
@@ -214,7 +217,7 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
   const builds: { ch: string; word: string }[] = [];
   for (const ch of targets) {
     // 叠字（天天、人人）在两块牌子下拼不出来，这一版先不做
-    const word = wordsOf(level).find((w) => w[0] !== w[1] && !used.has(w) && w.includes(ch));
+    const word = words.find((w) => w[0] !== w[1] && !used.has(w) && w.includes(ch));
     if (!word) continue;
     used.add(word);
     builds.push({ ch, word });

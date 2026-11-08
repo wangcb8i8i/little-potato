@@ -1135,6 +1135,9 @@ check('同一关再进一遍：题面重抽，不是永远那一批', () => {
     ['识字', (seed) => planCharLesson(CHAR_LEVELS[0], EMPTY, '2026-01-01', seed)],
     ['算术', (seed) => planMathLesson(MATH_LEVELS[0], EMPTY, '2026-01-01', seed)],
   ];
+  // 识字第一关只有三个词、四个可拼的字：一节课就是这三道题，抽不出第三批来。
+  // 「换一批」只在池子比一节课大时才成立，换个关验。
+  cases[1] = ['识字', (seed) => planCharLesson(CHAR_LEVELS.find((l) => (pages[l.id] ?? []).length >= 8) ?? CHAR_LEVELS[0], EMPTY, '2026-01-01', seed)];
   for (const [name, planOf] of cases) {
     const once = unitsOfPlan(planOf(11)).join(',');
     const twice = unitsOfPlan(planOf(97)).join(',');
@@ -1256,18 +1259,23 @@ check('演示卡：拼音与算术只在第一遍摆，识字摆的是还没稳�
     assert(!plan.screens.some((s) => s.kind === 'teach'), `${name}: 第 2 遍还摆了演示卡`);
   }
 
-  const level = CHAR_LEVELS.find((l) => l.chars.length >= 8);
+  // 用词够多的关来验轮换：第一关只有四个可拼的字，两趟必然重叠——
+  // 那正说明它在「优先讲最不熟的」，重叠不是 bug
+  const level = CHAR_LEVELS.find((l) => (pages[l.id] ?? []).length >= 8) ?? CHAR_LEVELS[0];
   const taughtOf = (plan) => plan.screens.filter((s) => s.kind === 'teach').map((s) => s.card.display[0]);
-  const taught1 = taughtOf(planCharLesson(level, EMPTY, '2026-01-01', 11, true));
-  assert(taught1.length === 4, `第一遍讲了 ${taught1.length} 张卡`);
+  const first = planCharLesson(level, EMPTY, '2026-01-01', 11, true);
+  const taught1 = taughtOf(first);
+  const itemCount = first.screens.filter((s) => s.kind === 'item').length;
+  assert(taught1.length === Math.min(4, itemCount), `第一遍讲了 ${taught1.length} 张卡（题目 ${itemCount} 道）`);
 
   // 把这 4 个记成在学：第二遍该讲另外的字，不该复读同一批
   const book = { units: {}, retry: [], enteredAt: {}, visits: {} };
   for (const ch of taught1) {
     book.units[`char:${ch}`] = { state: 'learning', seen: 1, right: 1, wrong: 0, last: '2026-01-01', due: '2026-01-02' };
   }
-  const taught2 = taughtOf(planCharLesson(level, book, '2026-01-02', 12, true));
-  assert(taught2.length === 4, `第二遍讲了 ${taught2.length} 张卡`);
+  const second = planCharLesson(level, book, '2026-01-02', 12, true);
+  const taught2 = taughtOf(second);
+  assert(taught2.length === Math.min(4, second.screens.filter((s) => s.kind === 'item').length), `第二遍讲了 ${taught2.length} 张卡`);
   assert(taught2.every((ch) => !taught1.includes(ch)), `第二遍还在讲第一遍讲过的字：${taught2.join('')}`);
 
   // 已稳的字不上讲台
