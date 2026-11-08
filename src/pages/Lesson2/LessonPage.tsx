@@ -957,7 +957,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <div className="play__hill play__hill--b" />
         </div>
         <div className="finish">
-          <Bean size={92} mood={leaving ? 'calm' : 'happy'} />
+          <Bean size={112} mood={leaving ? 'calm' : 'proud'} />
           <h2 className="finish__title">
             {/*
               识字关做题时没有花，收尾就不能说「草地在长花」——屏幕上不能有一句不成立的话。
@@ -1236,7 +1236,17 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         >
           <Bean
             size={168}
-            mood={phase === 'right' ? 'happy' : phase === 'wrong' || phase === 'oops' ? 'oops' : 'calm'}
+            mood={
+              beanFx?.kind === 'cheer'
+                ? 'grin'
+                : phase === 'right'
+                  ? 'happy'
+                  : phase === 'wrong'
+                    ? 'droop'
+                    : phase === 'oops'
+                      ? 'gasp'
+                      : 'focus'
+            }
             pose={pose ?? (beat ? 'turn' : undefined)}
           />
           {praise && !beanFx ? (

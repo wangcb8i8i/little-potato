@@ -167,7 +167,7 @@ export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onDone,
           disabled={phase !== 'ask'}
           aria-label="点小豆，让他跟着你读"
         >
-          <Bean size={150} mood={phase === 'won' ? 'happy' : 'calm'} pose={pose ?? undefined} />
+          <Bean size={172} mood={phase === 'won' ? 'grin' : 'focus'} pose={pose ?? undefined} />
         </button>
 
         {phase === 'judge' && (
