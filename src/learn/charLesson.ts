@@ -97,15 +97,18 @@ function makeBuild(level: CharLevel, word: string, rand: () => number, id: strin
   };
 }
 
+/** 读音去掉声调，只剩声母韵母：同音节异调的两个字，在三声被合成拉平的音源下分不开 */
+const baseOf = (ch: string) => (CHAR_BY_CH.get(ch)?.speak ?? '').replace(/\d$/, '');
+
 function distractors(level: CharLevel, target: string, rand: () => number, k: number): string[] {
-  const inLevel = shuffled(
-    level.chars.filter((c) => c !== target),
-    rand,
-  );
+  const base = baseOf(target);
+  // 同音节异调的字不能做干扰项：孤立三声在音源里是平的，孩子选错不是因为不认得
+  const usable = (c: string) => c !== target && baseOf(c) !== base;
+  const inLevel = shuffled(level.chars.filter(usable), rand);
   if (inLevel.length >= k) return inLevel.slice(0, k);
   // 小关（4–5 字）干扰不够：选项正好是本关全部的字，孩子可以一个一个排掉
   const outside = shuffled(
-    ALL_CHARS.filter((c) => c !== target && !inLevel.includes(c)),
+    ALL_CHARS.filter((c) => usable(c) && !inLevel.includes(c)),
     rand,
   );
   return [...inLevel, ...outside].slice(0, k);

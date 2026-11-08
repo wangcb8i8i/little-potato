@@ -90,6 +90,70 @@ export function right(): void {
   tone(a.ctx, a.out, 783.99, t + 0.055, 0.16, 0.18);
 }
 
+/**
+ * 落册：一个词被印到本子上。
+ *
+ * 比「对」厚一档——低频一点点、加一层纸面的沙沙，落下去有重量。
+ * 收在 200ms 内：紧接着要念这个词，音效不能压住人声。
+ */
+export function stamp(): void {
+  const a = audio();
+  if (!a || muted) return;
+  const { ctx: c, out: dest } = a;
+  const t = c.currentTime;
+
+  // 木头/桌面的那一下
+  tone(c, dest, 196, t, 0.09, 0.16);
+  tone(c, dest, 294, t + 0.01, 0.07, 0.1);
+
+  // 纸面的沙沙：一小段噪声，收得很快
+  if (!noise) {
+    noise = c.createBuffer(1, Math.ceil(c.sampleRate * 0.06), c.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  const band = c.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 2600;
+  band.Q.value = 0.8;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.28, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  src.connect(band).connect(g).connect(dest);
+  src.start(t);
+  src.stop(t + 0.14);
+}
+
+/** 翻页：一片纸从右往左掠过去，比落册长一档 */
+export function page(): void {
+  const a = audio();
+  if (!a || muted) return;
+  const { ctx: c, out: dest } = a;
+  const t = c.currentTime;
+  if (!noise) {
+    noise = c.createBuffer(1, Math.ceil(c.sampleRate * 0.06), c.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const band = c.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 0.7;
+  band.frequency.setValueAtTime(900, t);
+  band.frequency.exponentialRampToValueAtTime(3200, t + 0.22);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.3, t + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  src.connect(band).connect(g).connect(dest);
+  src.start(t);
+  src.stop(t + 0.32);
+}
+
 /** 花开：三个音轻轻铺开，接在「对」后面，比它更软更长 */
 export function bloom(): void {
   const a = audio();

@@ -8,6 +8,7 @@ import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
 import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
+import { HINTS, TEACH_HINT } from '@/learn/hints';
 import pagesJson from '@/learn/data/pages.json';
 import { dayKey, recordResult, shiftDay, unitKey, visitNo, type Book } from '@/learn/progress';
 import { isReviewId } from '@/learn/review';
@@ -16,6 +17,7 @@ import * as sfx from '@/speech/sfx';
 import { cnNumber, localizeNumbers, mathSpeech } from '@/speech/numbers';
 import { Bean } from '@/components/Bean';
 import { FlowerBand, flowerSlots, type Grow } from '@/components/Flowers';
+import { WordBook } from '@/components/WordBook';
 import {
   BlendBoard,
   BuildBoard,
@@ -38,35 +40,12 @@ import { TeachBack } from './TeachBack';
 const PRAISE = ['对了', '真棒', '答对了', '好厉害'];
 
 /** 每道题顶上那句话。孩子不认字，真正起作用的是同时念出来的题干音 */
-function hintOf(item: Item, isChar: boolean): string {
-  switch (item.kind) {
-    case 'blend':
-      return '听一听，把两块推到中间';
-    case 'tone':
-      return '听一听，标在哪、是第几声';
-    case 'char-compose':
-      return '这两块合起来是哪个字';
-    case 'char-family':
-      return '点出所有带这个偏旁的字';
-    case 'char-build':
-      return '听一个词，把它拼出来';
-    case 'char-find':
-      return '听一听，是哪一个字';
-    case 'math-steps':
-      return '填两个数，先把前面的数凑成整十';
-    case 'math-fill':
-      return '在数字板上拿一个数放进去';
-    case 'math-model':
-      return '先听一句话，定用加还是用减';
-    case 'math-place':
-      return '把十位和个位分别填上';
-    default:
-      return isChar ? '听一听，是哪一个字' : '听一听，是哪一个';
-  }
+function hintOf(item: Item): string {
+  return HINTS[item.kind] ?? HINTS['char-find'];
 }
 
-function instructionOf(screen: Screen, isChar: boolean): string {
-  return screen.kind === 'teach' ? '先看一遍，跟着读' : hintOf(screen.item, isChar);
+function instructionOf(screen: Screen): string {
+  return screen.kind === 'teach' ? TEACH_HINT : hintOf(screen.item);
 }
 
 /** 示范卡上的一块能不能念：汉字念字音，韵母/整体认读念音节，声母念呼读音 */
@@ -214,6 +193,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const praised = useRef(false);
   /** 这一趟他自己拼出来的词：收尾读的就是这些，不是页面预设的三个 */
   const builtWords = useRef<string[]>([]);
+  /** 同一份词的表，给本子渲染用（ref 变了不会重画） */
+  const [sessionWords, setSessionWords] = useState<string[]>([]);
   /** 这一趟读下来的一页：收尾屏与那句话只说这几个 */
   const pageNow = useRef<{ unit: string; text: string; speak: string }[]>([]);
   /** 这一屏错了几回：第一回让他自己改，第二回才教 */
@@ -325,7 +306,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     handToken.current += 1;
     if (!screen) return;
     // 先说要干什么，再念这道题本身：孩子不认字，任务句是他唯一能知道「这屏要干什么」的通道
-    const hint = instructionOf(screen, isChar);
+    const hint = instructionOf(screen);
     if (screen.kind === 'teach') playSequence([hint, ...teachLine(screen.card, isMath)], { muted });
     else playSequence([hint, speakOfItem(screen.item)], { muted });
     // 语音没念完他还没开始想：分级的计时起点是这一刻，不是屏幕出现那一下
@@ -527,7 +508,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    */
   const speakQuestion = useCallback(
     (item: Item) => {
-      playSequence([hintOf(item, isChar), speakOfItem(item)], { muted });
+      playSequence([hintOf(item), speakOfItem(item)], { muted });
       armQuiet();
     },
     [armQuiet, isChar, muted, speakOfItem],
@@ -538,8 +519,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    *
    * 错一次就揭晓答案，等于把「想一下」这一步从中间抽走——他会学会等你先给答案。
    */
+  /** 记下一个成品词，回这一趟已有几个（本子靠它决定印几行、翻几页） */
   const rememberWord = useCallback((word: string) => {
-    if (!builtWords.current.includes(word)) builtWords.current.push(word);
+    if (!builtWords.current.includes(word)) {
+      builtWords.current.push(word);
+      setSessionWords([...builtWords.current]);
+    }
+    return builtWords.current.length;
   }, []);
 
   const giveBack = useCallback(() => {
@@ -768,16 +754,24 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       }
       if (ok) {
         correct(item.unit, untrackedNow);
-        rememberWord(item.speak);
-        // 他拼出来的东西要有人念出来：这是「做出 → 被确认」的闭环，不是只开一朵花
-        later(() => say(item.speak), 260);
+        const count = rememberWord(item.speak) ?? 0;
+        // 印上去的那一下要有重量：落册的声音比「对」厚一档
+        sfx.stamp();
+        if (count > 0 && count % 3 === 0) {
+          // 满三行翻一页：这是这一趟唯一的大拍子
+          later(sfx.page, 240);
+          later(() => playSequence([item.speak, '又读完一页'], { muted }), 260);
+        } else {
+          // 他拼出来的东西要有人念出来：这是「做出 → 被确认」的闭环
+          later(() => say(item.speak), 260);
+        }
         return;
       }
       // 错的成品也念出来：他听见自己造的那个词，比听一句「再试一次」有用
       const echo = filled.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
       wrong(item.unit, item, null, untrackedNow, echo);
     },
-    [correct, later, rememberAll, screen, say, wrong],
+    [correct, later, muted, rememberAll, rememberWord, screen, say, wrong],
   );
 
   /** 把字放进某个槽；同一个字已经在别的槽里就搬过来 */
@@ -944,7 +938,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   if (!screen) return null;
 
-  const hint = instructionOf(screen, isChar);
+  const hint = instructionOf(screen);
   /** 第一击的板子：锁住、但不判对错——答案是第二击（重演）的事 */
   const verdict: Verdict = phase === 'oops' ? 'locked' : phase;
   const revealed = phase === 'right' || phase === 'wrong' || phase === 'replay';
@@ -1020,7 +1014,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <>
             <TeachBoard
               card={screen.card}
-              onHear={() => playSequence([instructionOf(screen, isChar), ...teachLine(screen.card, isMath)], { muted })}
+              onHear={() => playSequence([instructionOf(screen), ...teachLine(screen.card, isMath)], { muted })}
               onHearPart={
                 isMath
                   ? undefined
@@ -1164,7 +1158,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </button>
         )}
 
-        <FlowerBand slots={slots} shown={flowers} grows={grows} />
+        {isChar ? <WordBook words={sessionWords} /> : <FlowerBand slots={slots} shown={flowers} grows={grows} />}
       </div>
     </div>
   );

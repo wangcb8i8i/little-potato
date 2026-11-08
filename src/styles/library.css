@@ -447,6 +447,75 @@ button.tcard__block:active {
 
 /* ---------- 识字的场 ---------- */
 
+/* ---------- 今天的本子 ---------- */
+
+/* 做题时右下角那本册子：每拼对一个词印一行，满三行翻页 */
+/* 压在草地上（那片地本来就是空的），不参与纵向排布——竖着放会把屏撑破 */
+.wbook {
+  position: absolute;
+  right: 26px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.wbook__leaf {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  min-width: 176px;
+  padding: 10px 18px;
+  border-radius: 8px 14px 14px 8px;
+  background: #fffdf6;
+  border-left: 6px solid #e8d9b4;
+  box-shadow: 0 6px 0 #e4dcc6, 0 16px 26px rgba(120, 104, 70, 0.16);
+  animation: page-turn 320ms ease-out;
+}
+
+.wbook__word {
+  font-family: var(--font-kai);
+  font-size: 30px;
+  line-height: 1.2;
+  color: #3a4a34;
+  animation: word-stamp 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.wbook__empty {
+  font-size: 15px;
+  color: #b9ad92;
+}
+
+.wbook__no {
+  font-size: 15px;
+  color: #a2957c;
+}
+
+@keyframes word-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.35);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes page-turn {
+  from {
+    opacity: 0;
+    transform: translateX(26px) rotate(1.6deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) rotate(0);
+  }
+}
+
 /* ---------- 拼词 ---------- */
 
 /* 两个格子：空着是虚线，填上就变成一张小牌；顺序从左往右，和词序一致 */

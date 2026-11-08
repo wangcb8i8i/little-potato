@@ -163,9 +163,20 @@ function drawOf(level: Level): readonly string[] {
   return level.draw ?? level.pool;
 }
 
+/**
+ * 出题用的声调：一、二、四声。
+ *
+ * 合成出来的**孤立**三声只有一个两半音的浅坑，与一声同为平调——实测凹陷 1.7（mǎ）、
+ * 1.8（kǒu）、0.7（nǐ），而放进词里是 6–7 半音（人口 / 一口）。换语速、标点、借载句都不改变。
+ * 所以「听出这是第几声」这类题不出三声：音源本身支撑不了这个判断，考它是不公平的。
+ * 三声靠词来学（拼词、读一页读的都是词）。
+ */
+const AUDIBLE_TONES = [1, 2, 4] as const;
+const audibleTone = (rand: () => number) => AUDIBLE_TONES[Math.floor(rand() * AUDIBLE_TONES.length)];
+
 function makePick(level: Level, base: string, rand: () => number, id: string): PinyinItem {
   const syl = byBase.get(base)!;
-  const tone = (1 + Math.floor(rand() * 4)) as 1 | 2 | 3 | 4;
+  const tone = audibleTone(rand);
   const right = displaySyllable(`${base}${tone}`);
   const draw = distinctBases(drawOf(level), base, rand, 12);
   // 抽题范围只有一两个音节时（一天的复习就可能这样），干扰项从整张表里补：
@@ -216,7 +227,7 @@ function makeBlend(level: Level, base: string, rand: () => number, id: string): 
 
 function makeTone(base: string, rand: () => number, id: string): PinyinItem {
   const syl = byBase.get(base)!;
-  const tone = (1 + Math.floor(rand() * 4)) as 1 | 2 | 3 | 4;
+  const tone = audibleTone(rand);
   return {
     kind: 'tone',
     id,

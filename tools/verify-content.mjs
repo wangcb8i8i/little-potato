@@ -13,6 +13,7 @@ import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } f
 import { planWordRounds } from '../src/learn/teachBack.ts';
 import { blendHint, stepsHint, toneHint, BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND } from '../src/learn/feedback.ts';
 import { buildPages, pagePlan } from './pages.mjs';
+import { HINTS, TEACH_HINT } from '../src/learn/hints.ts';
 
 const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const chars = read('src/learn/data/chars.json');
@@ -1230,6 +1231,54 @@ check('词多就以拼词为主，词少就把它当稀缺题型穿插', () => {
   }
   assert(builds / items >= 0.45, `词够的关拼词只占 ${((builds / items) * 100).toFixed(0)}%`);
   return `词够的关拼词占 ${((builds / items) * 100).toFixed(0)}%`;
+});
+
+check('每题顶上那句话都有音频（它是孩子唯一知道要干什么的通道）', () => {
+  const audio = read('src/learn/audio.json');
+  const lines = [...Object.values(HINTS), TEACH_HINT];
+  const missing = lines.filter((line) => !audio[line]);
+  assert(missing.length === 0, `缺：${missing.join('、')}`);
+  return `${lines.length} 句`;
+});
+
+check('孤立音节不出三声题：音源撑不住这个判断', () => {
+  let n = 0;
+  for (const level of PINYIN_LEVELS) {
+    for (let seed = 1; seed <= 8; seed++) {
+      const plan = planPy(level, EMPTY, '2026-01-01', seed);
+      for (const screen of plan.screens) {
+        if (screen.kind !== 'item') continue;
+        const it = screen.item;
+        n += 1;
+        if (it.kind === 'tone') assert(it.answer.tone !== 3, `tone 题出了三声：${it.id}`);
+        if (it.kind === 'pick') assert(!String(it.speak).endsWith('3'), `听音选形出了三声：${it.id}`);
+      }
+    }
+  }
+  return `${n} 道拼音题`;
+});
+
+check('识字的干扰项里没有「同音节异调」的字', () => {
+  const baseOf = (ch) => (chars.find((c) => c.ch === ch)?.speak ?? '').replace(/\d$/, '');
+  let n = 0;
+  for (const level of CHAR_LEVELS) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const plan = planCharLesson(level, EMPTY, '2026-01-01', seed);
+      for (const screen of plan.screens) {
+        // 归族题看的是字形（哪些字带这个偏旁），不靠听，声调不参与判断
+        if (screen.kind !== 'item' || !screen.item.options || screen.item.kind === 'char-family') continue;
+        const it = screen.item;
+        const answers = [it.answer];
+        const bases = new Set(answers.map(baseOf));
+        n += 1;
+        for (const option of it.options) {
+          if (answers.includes(option)) continue;
+          assert(!bases.has(baseOf(option)), `${level.id}: 「${option}」与答案同音节异调，音源分不开`);
+        }
+      }
+    }
+  }
+  return `${n} 道识字题`;
 });
 
 check('复习课一张教卡都不摆', () => {
