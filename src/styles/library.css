@@ -494,6 +494,21 @@ button.tcard__block:active {
   color: #a2957c;
 }
 
+/* 收尾摊开的整本：所有词一页摊完，不再翻页 */
+.wbook.is-wide {
+  position: static;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+
+.wbook.is-wide .wbook__leaf {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 560px;
+  gap: 12px 22px;
+  border-left-width: 10px;
+}
+
 @keyframes word-stamp {
   from {
     opacity: 0;

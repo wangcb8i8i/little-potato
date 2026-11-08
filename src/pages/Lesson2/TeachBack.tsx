@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playOrSpeak, whenQuiet } from '@/speech/clips';
 import { Bean } from '@/components/Bean';
 import { FlowerBand, type FlowerSlot, type Grow } from '@/components/Flowers';
+import { WordBook } from '@/components/WordBook';
 import type { TeachRound } from '@/learn/teachBack';
 
 /**
@@ -24,6 +25,8 @@ type Props = {
   /** 教会一次开一朵花：这片草地按「他做过的事」长，不按题量长 */
   onBloom: () => void;
   onDone: () => void;
+  /** 识字关不给花：这一趟的成绩是本子，不是草地 */
+  book?: string[];
 };
 
 type Phase = 'ask' | 'mimic' | 'judge' | 'fix' | 'won';
@@ -33,7 +36,7 @@ const ASK_GAP = 250;
 /** 「小豆学会了」之后停留多久 */
 const WIN_MS = 1500;
 
-export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onDone }: Props) {
+export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onDone, book }: Props) {
   const [at, setAt] = useState(0);
   const [phase, setPhase] = useState<Phase>('ask');
   const [pose, setPose] = useState<'squint' | 'turn' | null>(null);
@@ -195,7 +198,7 @@ export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onDone 
           </div>
         )}
 
-        <FlowerBand slots={slots} shown={shown} grows={grows} />
+        {book ? <WordBook words={book} wide /> : <FlowerBand slots={slots} shown={shown} grows={grows} />}
       </div>
     </div>
   );

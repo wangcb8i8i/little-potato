@@ -887,6 +887,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     return (
       <TeachBack
         rounds={teaching}
+        book={isChar ? sessionWords : undefined}
         muted={muted}
         slots={slots}
         shown={flowers}
@@ -909,13 +910,27 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <div className="play__hill play__hill--b" />
         </div>
         <div className="finish">
-          <Bean size={92} mood="happy" />
+          <Bean size={92} mood={leaving ? 'calm' : 'happy'} />
           <h2 className="finish__title">
-            {/* 一朵没开时不能说「草地在长花」：屏幕上不能有一句不成立的话 */}
-            {flowers > 0 ? '今天的草地在长花' : '明天还在这儿等你'}
+            {/*
+              识字关做题时没有花，收尾就不能说「草地在长花」——屏幕上不能有一句不成立的话。
+              中途离开与走完也不该是同一句话：一个是「今天就到这」，一个是「你做完了」。
+            */}
+            {leaving
+              ? '这次先到这里'
+              : isChar
+                ? sessionWords.length
+                  ? `今天你写下了 ${Math.ceil(sessionWords.length / 3)} 页`
+                  : '明天还在这儿等你'
+                : flowers > 0
+                  ? '今天的草地在长花'
+                  : '明天还在这儿等你'}
           </h2>
-          {flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
-          {pageNow.current.length > 0 && (
+          {isChar
+            ? sessionWords.length > 0 && <WordBook words={sessionWords} wide />
+            : flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
+          {/* 识字关已经把那几个词摊在本子上了，再念一遍是重复 */}
+          {!leaving && !isChar && pageNow.current.length > 0 && (
             <p className="finish__next">
               今天你拼出来的词：<b>{pageNow.current.map((unit) => unit.text).join(' · ')}</b>
             </p>
