@@ -562,10 +562,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const y = from.top + from.height / 2;
       const dx = to.left + to.width / 2 - x;
       const dy = to.top + to.height / 2 - y;
-      // 两边各走 55%：词飞出去，它也扑过来，碰在中间——孩子看的地方
-      setFly({ word, x, y, dx: dx * 0.55, dy: dy * 0.55 });
-      // 它扑的方向与词飞的方向相反：两个向量相加才是「碰在中间」
-      setMeet({ x: -dx * 0.55, y: -dy * 0.55 });
+      // 词飞到底：它站在地上，不该为了接一口食跳起来；换成它抬一下身子去接
+      setFly({ word, x, y, dx, dy });
+      setMeet({ x: 0, y: -14 });
       later(() => setFly(null), 640);
       later(() => setMeet(null), 760);
     },
@@ -1045,30 +1044,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       </div>
 
       <div className="play__top">
-        <div
-          className={beanFx ? `play__bean is-${beanFx.kind}` : 'play__bean'}
-          key={`${reactNo}-${beanFx?.kind ?? ''}-${beanFx?.n ?? 0}`}
-          style={
-            beanFx?.kind === 'gulp' && meet
-              ? ({ '--bx': `${meet.x}px`, '--by': `${meet.y}px` } as React.CSSProperties)
-              : undefined
-          }
-          data-react={reaction ?? (phase === 'wrong' || phase === 'oops' ? 'oops' : undefined)}
-        >
-          <Bean
-            size={64}
-            mood={phase === 'right' ? 'happy' : phase === 'wrong' || phase === 'oops' ? 'oops' : 'calm'}
-            pose={pose ?? (beat ? 'turn' : undefined)}
-          />
-        </div>
-        {/* 表扬跟在豆子旁边说话：它要落在小豆身上，不能压在题面上 */}
-        {praise && !beanFx ? (
-          <span className="praise" role="status">
-            {praise}
-          </span>
-        ) : (
-          <span className="lesson2__name">{level.title}</span>
-        )}
+        <span className="lesson2__name">{level.title}</span>
         <span className="play__grow" />
         <button type="button" className="play__exit" onClick={() => setLeaving(true)}>
           今天先到这里
@@ -1248,6 +1224,29 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         ) : (
           <FlowerBand slots={slots} shown={flowers} grows={grows} />
         )}
+
+        {/* 它站在草地上，不在顶栏里：96px 挂在一行工具栏里，怎么动都只是个图标 */}
+        <div
+          className={beanFx ? `play__bean is-${beanFx.kind}` : 'play__bean'}
+          key={`${reactNo}-${beanFx?.kind ?? ''}-${beanFx?.n ?? 0}`}
+          style={
+            beanFx?.kind === 'gulp' && meet
+              ? ({ '--bx': `${meet.x}px`, '--by': `${meet.y}px` } as React.CSSProperties)
+              : undefined
+          }
+          data-react={reaction ?? (phase === 'wrong' || phase === 'oops' ? 'oops' : undefined)}
+        >
+          <Bean
+            size={168}
+            mood={phase === 'right' ? 'happy' : phase === 'wrong' || phase === 'oops' ? 'oops' : 'calm'}
+            pose={pose ?? (beat ? 'turn' : undefined)}
+          />
+          {praise && !beanFx ? (
+            <span className="praise" role="status">
+              {praise}
+            </span>
+          ) : null}
+        </div>
       </div>
     </div>
   );
