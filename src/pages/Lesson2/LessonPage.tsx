@@ -178,8 +178,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [phase, setPhase] = useState<Phase>('idle');
   const [picked, setPicked] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
-  /** 拼词：已经填进格子的字，按顺序 */
-  const [built, setBuilt] = useState<string[]>([]);
+  /** 拼词：每个槽里的字；没填的是 undefined。拖到哪个槽就进哪个槽 */
+  const [built, setBuilt] = useState<(string | null)[]>([]);
   const [picks, setPicks] = useState<number[]>([]);
   const [placeSlots, setPlaceSlots] = useState<(number | null)[]>([null, null]);
   const [opPick, setOpPick] = useState<'+' | '-' | null>(null);
@@ -212,6 +212,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const advancing = useRef(false);
   /** 这一趟已经喊过一回了：重复应该变成「更熟」，不是「复读」 */
   const praised = useRef(false);
+  /** 这一趟他自己拼出来的词：收尾读的就是这些，不是页面预设的三个 */
+  const builtWords = useRef<string[]>([]);
   /** 这一趟读下来的一页：收尾屏与那句话只说这几个 */
   const pageNow = useRef<{ unit: string; text: string; speak: string }[]>([]);
   /** 这一屏错了几回：第一回让他自己改，第二回才教 */
@@ -404,8 +406,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       setAt(at + 1);
       return;
     }
-    // 最后一题做完了：这一关有一页词就先进第三拍，没东西就直接收尾
-    const rounds = planWordRounds(PAGES[level.id] ?? [], rand, level.bank === 'pinyin');
+    // 最后一题做完了：有东西可读就先进第三拍，没东西就直接收尾。
+    // 识字读的是他这一趟真拼出来的词——预设的那三个不是他的成品
+    const page = level.bank === 'char' ? builtWords.current.map((w) => ({ w })) : (PAGES[level.id] ?? []);
+    const rounds = planWordRounds(page, rand, level.bank === 'pinyin');
     if (rounds.length) {
       pageNow.current = rounds.map((round) => round.unit);
       setTeaching(rounds);
@@ -534,6 +538,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    *
    * 错一次就揭晓答案，等于把「想一下」这一步从中间抽走——他会学会等你先给答案。
    */
+  const rememberWord = useCallback((word: string) => {
+    if (!builtWords.current.includes(word)) builtWords.current.push(word);
+  }, []);
+
   const giveBack = useCallback(() => {
     setPicked(null);
     setChosen([]);
@@ -745,36 +753,68 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     );
   }
 
-  /** 点字块：填进下一个格子；填满就判，没有「确定」这一步 */
-  function pickBlock(ch: string) {
-    if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-build') return;
-    const item = screen.item;
-    if (built.length >= item.chars.length || built.includes(ch)) return;
-    const next = [...built, ch];
-    setBuilt(next);
-    if (next.length < item.chars.length) return;
+  /** 槽都填满了就判 */
+  const judgeBuild = useCallback(
+    (next: (string | null)[]) => {
+      if (!screen || screen.kind !== 'item' || screen.item.kind !== 'char-build') return;
+      const item = screen.item;
+      if (!item.chars.every((_, i) => next[i])) return;
+      const filled = next.map((ch) => ch as string);
+      const ok = judgeOrder(filled, item.chars).ok;
+      const untrackedNow = Boolean(screen.untracked);
+      // 两个字一起记：拼对了说明两个都认得，拼错了说明至少有一个不认
+      if (!untrackedNow) {
+        rememberAll(item.chars.map((c) => [unitKey('char', c), ok] as [string, boolean]));
+      }
+      if (ok) {
+        correct(item.unit, untrackedNow);
+        rememberWord(item.speak);
+        // 他拼出来的东西要有人念出来：这是「做出 → 被确认」的闭环，不是只开一朵花
+        later(() => say(item.speak), 260);
+        return;
+      }
+      // 错的成品也念出来：他听见自己造的那个词，比听一句「再试一次」有用
+      const echo = filled.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
+      wrong(item.unit, item, null, untrackedNow, echo);
+    },
+    [correct, later, rememberAll, screen, say, wrong],
+  );
 
-    const ok = judgeOrder(next, item.chars).ok;
-    const untrackedNow = Boolean(screen.untracked);
-    // 两个字一起记：拼对了说明两个都认得，拼错了说明至少有一个不认
-    if (!untrackedNow) {
-      rememberAll(item.chars.map((c) => [unitKey('char', c), ok] as [string, boolean]));
-    }
-    if (ok) {
-      correct(item.unit, untrackedNow);
-      // 他拼出来的东西要有人念出来：这是「做出 → 被确认」的闭环，不是只开一朵花
-      later(() => say(item.speak), 260);
-      return;
-    }
-    // 错的成品也念出来：他听见自己造的那个词，比听一句「再试一次」有用
-    const echo = next.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
-    wrong(item.unit, item, null, untrackedNow, echo);
+  /** 把字放进某个槽；同一个字已经在别的槽里就搬过来 */
+  function putSlot(ch: string, index: number) {
+    if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-build') return;
+    const width = screen.item.chars.length;
+    if (index < 0 || index >= width) return;
+    const next: (string | null)[] = Array.from({ length: width }, (_, i) => built[i] ?? null);
+    const from = next.indexOf(ch);
+    if (from >= 0) next[from] = null;
+    next[index] = ch;
+    setBuilt(next);
+    judgeBuild(next);
   }
 
-  /** 点格子：把那个字拿回来重填 */
-  function unbuild(index: number) {
+  /** 点一下字牌：填进第一个空槽 */
+  function fillNext(ch: string) {
+    if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-build') return;
+    const width = screen.item.chars.length;
+    const next: (string | null)[] = Array.from({ length: width }, (_, i) => built[i] ?? null);
+    if (next.includes(ch)) return;
+    const empty = next.findIndex((slot) => !slot);
+    if (empty < 0) return;
+    next[empty] = ch;
+    setBuilt(next);
+    judgeBuild(next);
+  }
+
+  /** 点槽里的字：拿回托盘 */
+  function removeSlot(index: number) {
     if (phase !== 'idle') return;
-    setBuilt((list) => list.filter((_, i) => i !== index));
+    if (!built[index]) return;
+    setBuilt((list) => {
+      const next = [...list];
+      next[index] = null;
+      return next;
+    });
   }
 
   function toggleFamily(ch: string) {
@@ -883,7 +923,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           {flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
           {pageNow.current.length > 0 && (
             <p className="finish__next">
-              今天你读下来这一页：<b>{pageNow.current.map((unit) => unit.text).join(' · ')}</b>
+              今天你拼出来的词：<b>{pageNow.current.map((unit) => unit.text).join(' · ')}</b>
             </p>
           )}
           <p className="finish__next">
@@ -1082,7 +1122,14 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'char-build' && (
           <>
-            <BuildBoard item={screen.item} built={built} verdict={verdict} onBlock={pickBlock} onSlot={unbuild} />
+            <BuildBoard
+              item={screen.item}
+              built={built}
+              verdict={verdict}
+              onFill={fillNext}
+              onPlace={putSlot}
+              onRemove={removeSlot}
+            />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>

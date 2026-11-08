@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { displaySyllable } from '@/learn/pinyin';
 import type { Item } from '@/learn/lesson';
 import { SpeakerGlyph } from '@/components/Glyph';
@@ -296,40 +296,112 @@ export function CharField({
 }
 
 /**
- * 拼词：上面两个格子，下面一片字块。
+ * 拼词：把字牌推到格子里。
  *
- * 点一块填进左边的空，点格子里的字拿回来。填满就判，没有「确定」按钮——
- * 六岁孩子多一步操作就多一次走神，拼满自然就是交卷。
+ * 拖是主路——「拿起来、推过去」才有做出的手感；但**点一下照样作数**：
+ * 平板上拖拽误触多（见拼读那块的注释），误拖不能把孩子卡在屏上。
+ * 拖到一半松在空处 = 收回托盘，不是判定。
  */
 export function BuildBoard({
   item,
   built,
   verdict,
-  onBlock,
-  onSlot,
+  onFill,
+  onPlace,
+  onRemove,
 }: {
   item: Extract<Item, { kind: 'char-build' }>;
-  built: string[];
+  built: (string | null)[];
   verdict: Verdict;
-  onBlock: (ch: string) => void;
-  onSlot: (index: number) => void;
+  onFill: (ch: string) => void;
+  onPlace: (ch: string, index: number) => void;
+  onRemove: (index: number) => void;
 }) {
-  const full = built.length >= item.chars.length;
-  const judged = verdict === 'wrong' || verdict === 'replay';
+  const [ghost, setGhost] = useState<{ ch: string; x: number; y: number } | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const drag = useRef<{ ch: string; from: number | null; moved: boolean; x: number; y: number } | null>(null);
+  /** 上一次由指针手势处理的时间：同一次落下会再补一个 click，别让它判两次 */
+  const handled = useRef(0);
+  const locked = verdict !== 'idle';
+  const full = item.chars.every((_, i) => built[i]);
+
+  const slotAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y)?.closest('[data-slot]');
+    return el ? Number(el.getAttribute('data-slot')) : null;
+  };
+
+  const down = (ch: string, from: number | null) => (event: React.PointerEvent) => {
+    if (locked) return;
+    event.preventDefault();
+    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    drag.current = { ch, from, moved: false, x: event.clientX, y: event.clientY };
+    setGhost({ ch, x: event.clientX, y: event.clientY });
+  };
+
+  const move = (event: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (Math.hypot(event.clientX - d.x, event.clientY - d.y) > 6) d.moved = true;
+    setGhost({ ch: d.ch, x: event.clientX, y: event.clientY });
+    setOver(slotAt(event.clientX, event.clientY));
+  };
+
+  const up = (event: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    const target = slotAt(event.clientX, event.clientY);
+    setGhost(null);
+    setOver(null);
+
+    // 没动过 = 点：填下一个空，或者把槽里的拿回来
+    if (!d.moved) {
+      handled.current = Date.now();
+      if (d.from === null) onFill(d.ch);
+      else onRemove(d.from);
+      return;
+    }
+    if (target !== null) onPlace(d.ch, target);
+    else if (d.from !== null) onRemove(d.from);
+  };
+
+  /**
+   * 键盘与读屏走的是 click，不走指针手势。
+   * 只认 pointerdown/up 的话，这两条路会一起失灵——真手指没问题，替代输入全是死的。
+   */
+  const tap = (ch: string, from: number | null) => {
+    if (locked) return;
+    if (Date.now() - handled.current < 350) return;
+    if (from === null) onFill(ch);
+    else onRemove(from);
+  };
+
   return (
     <>
       <div className="build">
         {item.chars.map((want, i) => {
-          const ch = built[i];
+          const ch = built[i] ?? null;
           const cls = [
             'build__slot',
             ch ? 'is-on' : '',
-            judged && ch ? (ch === want ? 'is-right' : 'is-wrong') : '',
+            over === i ? 'is-over' : '',
+            (verdict === 'wrong' || verdict === 'replay') && ch ? (ch === want ? 'is-right' : 'is-wrong') : '',
           ]
             .filter(Boolean)
             .join(' ');
           return (
-            <button key={i} type="button" className={cls} onClick={() => onSlot(i)} disabled={!ch || verdict !== 'idle'}>
+            <button
+              key={i}
+              type="button"
+              data-slot={i}
+              className={cls}
+              onPointerDown={down(ch ?? want, ch ? i : null)}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+              onClick={() => tap(ch ?? want, ch ? i : null)}
+              disabled={locked && !ch}
+            >
               {ch ?? '?'}
             </button>
           );
@@ -343,14 +415,23 @@ export function BuildBoard({
               key={`${ch}-${i}`}
               type="button"
               className={taken ? 'charcard is-picked' : 'charcard'}
-              onClick={() => onBlock(ch)}
-              disabled={taken || full || verdict !== 'idle'}
+              onPointerDown={taken || full || locked ? undefined : down(ch, null)}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+              onClick={() => tap(ch, null)}
+              disabled={taken || full || locked}
             >
               {ch}
             </button>
           );
         })}
       </div>
+      {ghost && (
+        <span className="build__ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
+          {ghost.ch}
+        </span>
+      )}
     </>
   );
 }

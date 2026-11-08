@@ -483,6 +483,30 @@ button.tcard__block:active {
   box-shadow: 0 6px 0 #f0c2bf;
 }
 
+/* 拖过来的字在哪个槽上：槽自己亮起来，孩子知道松手会落在哪 */
+.build__slot.is-over {
+  border: 3px dashed #f6c96b;
+  background: #fff8e8;
+}
+
+/* 跟着手指走的那张牌：不挡命中测试（pointer-events: none），否则永远落不进槽里 */
+.build__ghost {
+  position: fixed;
+  z-index: 40;
+  transform: translate(-50%, -50%) scale(1.06);
+  pointer-events: none;
+  width: 92px;
+  height: 100px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #fff;
+  font-family: var(--font-kai);
+  font-size: 46px;
+  color: #2c4630;
+  box-shadow: 0 8px 0 #c9d8c4, 0 18px 30px rgba(44, 70, 48, 0.18);
+}
+
 .charfield {
   display: grid;
   grid-template-columns: repeat(3, minmax(96px, 128px));
