@@ -93,7 +93,7 @@ function Mouth({ mood }: { mood: Mood }) {
   }
 }
 
-/** 小豆（小土豆）：豆子伙伴。扁平色块，不描边；只换表情与歪头，不变形、不换装。
+/** 小土豆（小土豆）：豆子伙伴。扁平色块，不描边；只换表情与歪头，不变形、不换装。
  *  `idle` 打开待机的呼吸与眨眼，只有一直看着他的页面（首页）需要。 */
 export function Bean({ size = 132, mood = 'calm', pose, className, idle }: Props) {
   const tilt = mood === 'gasp' ? 'rotate(-9 60 74)' : pose === 'turn' ? 'rotate(-13 60 74)' : undefined;

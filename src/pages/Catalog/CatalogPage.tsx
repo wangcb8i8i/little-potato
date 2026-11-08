@@ -66,7 +66,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `小豆进度-${today}.json`;
+    link.download = `小土豆进度-${today}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }

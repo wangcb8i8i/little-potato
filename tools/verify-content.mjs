@@ -802,7 +802,7 @@ check('拼音页的注音与字表一致', () => {
   return null;
 });
 
-check('同页至少两个词共一个字（小豆读错时差别只有一块）', () => {
+check('同页至少两个词共一个字（小土豆读错时差别只有一块）', () => {
   const bad = [];
   for (const { id, cand, page } of pagePlan()) {
     if (page.length < 2) continue;
@@ -830,7 +830,7 @@ check('一页里的每个词都有预生成音频', () => {
   return `${new Set(Object.values(pages).flat().map((p) => p.w)).size} 个词`;
 });
 
-check('小豆读错时一定换成了同页的另一个词，且两头都留一轮', () => {
+check('小土豆读错时一定换成了同页的另一个词，且两头都留一轮', () => {
   let wrongRounds = 0;
   let rightRounds = 0;
   for (const [id, page] of Object.entries(pages)) {
@@ -845,15 +845,15 @@ check('小豆读错时一定换成了同页的另一个词，且两头都留一�
       const rounds = planWordRounds(page, rand);
       assert(rounds.length === Math.min(3, page.length), `${id}: 轮数 ${rounds.length}`);
       for (const round of rounds) {
-        assert(words.has(round.mimic), `${id}: 小豆念了页外的「${round.mimic}」`);
+        assert(words.has(round.mimic), `${id}: 小土豆念了页外的「${round.mimic}」`);
         assert(
           round.mimicWrong === (round.mimic !== round.unit.speak),
           '念的是原词却标成了念错，孩子按「对」永远过不了',
         );
       }
       const wrong = rounds.filter((r) => r.mimicWrong).length;
-      assert(wrong >= 1, `${id}: 整页小豆全读对了：这一拍等于没有在读`);
-      assert(wrong <= rounds.length - 1, `${id}: 整页小豆全读错了：他会以为小豆在耍他`);
+      assert(wrong >= 1, `${id}: 整页小土豆全读对了：这一拍等于没有在读`);
+      assert(wrong <= rounds.length - 1, `${id}: 整页小土豆全读错了：他会以为小土豆在耍他`);
       wrongRounds += wrong;
       rightRounds += rounds.length - wrong;
     }
@@ -875,7 +875,7 @@ check('带调写法能反查出唯一读音（答错时要念出他点的那一�
   return `${seen.size} 个写法`;
 });
 
-check('小豆可能念的每一个音都有音频（拼音四调 + 同关的字）', () => {
+check('小土豆可能念的每一个音都有音频（拼音四调 + 同关的字）', () => {
   const audio = read('src/learn/audio.json');
   const missing = new Set();
   for (const syl of syllables) for (const tone of syl.tones) if (!audio[tone]) missing.add(tone);

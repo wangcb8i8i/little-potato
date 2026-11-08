@@ -12,7 +12,7 @@ export type HomeStation = {
   resume: boolean;
 };
 
-const GREETING = '小豆在这儿，我们开始吧';
+const GREETING = '小土豆在这儿，我们开始吧';
 
 /** 三条路的形状：起点是路口的岔心，终点落在各自站牌脚下。横竖屏各一套坐标。 */
 const ROADS = {
@@ -176,7 +176,7 @@ export function HomePage({ stations, onPick, onParents }: Props) {
         className="home__bean"
         data-face={facing}
         onClick={greet}
-        aria-label="听小豆说"
+        aria-label="听小土豆说"
       >
         {talking && (
           <span className="home__bubble" aria-hidden>

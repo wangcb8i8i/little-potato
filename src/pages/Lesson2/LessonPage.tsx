@@ -188,7 +188,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [done, setDone] = useState(false);
   /** 中途按了「今天先到这里」：不直接送回首页，先走一遍收尾 */
   const [leaving, setLeaving] = useState(false);
-  /** 做完全部题之后的第三拍：他当老师教小豆。空=这趟没东西可教，直接收尾 */
+  /** 做完全部题之后的第三拍：他当老师教小土豆。空=这趟没东西可教，直接收尾 */
   const [teaching, setTeaching] = useState<TeachRound[] | null>(null);
 
   const retried = useRef(new Map<string, number>());
@@ -929,7 +929,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     }
   }
 
-  // 第三拍：他当老师。演完才进收尾——收尾屏上的「教会了小豆这几块」是它留下的痕迹
+  // 第三拍：他当老师。演完才进收尾——收尾屏上的「教会了小土豆这几块」是它留下的痕迹
   if (teaching) {
     return (
       <TeachBack
