@@ -13,7 +13,7 @@ import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } f
 import { planWordRounds } from '../src/learn/teachBack.ts';
 import { blendHint, stepsHint, toneHint, BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND } from '../src/learn/feedback.ts';
 import { buildPages, pagePlan } from './pages.mjs';
-import { HINTS, TEACH_HINT } from '../src/learn/hints.ts';
+import { HINTS, SAY_HINT, TEACH_HINT } from '../src/learn/hints.ts';
 import { neighborsOf, pictureOf, diffsOf } from '../src/learn/enAttrs.ts';
 import { planEnLesson, retryEn, enHint } from '../src/learn/enPlan.ts';
 import { rng as seedRng } from '../src/learn/rng.ts';
@@ -289,6 +289,24 @@ check('词表：两字词，两个字都在表内', () => {
     }
   }
   return `${words.length} 字 / ${words.reduce((s, x) => s + x.words.length, 0)} 词`;
+});
+
+check('字卡上带得下音和词：只有字形不算一张卡', () => {
+  const pageData = read('src/learn/data/pages.json');
+  const wordOf = new Set();
+  for (const [id, page] of Object.entries(pageData)) {
+    if (!id.startsWith('ch-')) continue;
+    for (const word of page) for (const ch of [...word.w]) wordOf.add(ch);
+  }
+  const pyOf = new Map(chars.map((c) => [c.ch, c.py]));
+  const pool = charLevels.flatMap((level) => level.chars);
+  const noPy = pool.filter((ch) => !pyOf.get(ch));
+  assert(noPy.length === 0, `没有读音的卡：${noPy.slice(0, 12).join('')}`);
+  const noWord = pool.filter((ch) => !wordOf.has(ch));
+  const cover = 1 - noWord.length / pool.length;
+  // 不要求全覆盖（词表只给了一部分字），但不许悄无声息地掉到七成以下
+  assert(cover >= 0.7, `带词的卡只剩 ${(cover * 100).toFixed(0)}%`);
+  return `${pool.length} 张卡，${(cover * 100).toFixed(0)}% 带词`;
 });
 
 // ---------- 算术题池 ----------
@@ -1239,7 +1257,7 @@ check('词多就以拼词为主，词少就把它当稀缺题型穿插', () => {
 
 check('每题顶上那句话都有音频（它是孩子唯一知道要干什么的通道）', () => {
   const audio = read('src/learn/audio.json');
-  const lines = [...Object.values(HINTS), TEACH_HINT];
+  const lines = [...Object.values(HINTS), TEACH_HINT, SAY_HINT];
   const missing = lines.filter((line) => !audio[line]);
   assert(missing.length === 0, `缺：${missing.join('、')}`);
   return `${lines.length} 句`;

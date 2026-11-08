@@ -46,7 +46,8 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-/** 教：每张卡一个字。有部件的讲部件，独体的讲字形从哪来。 */
+/** 教：每张卡一个字。有部件的讲部件，独体的讲字形从哪来。
+ *  卡上还要有读音和一个词：只摆一个字，孩子看到的是形状，不是字。 */
 function teachCardOf(ch: string): TeachCard {
   const entry = CHAR_BY_CH.get(ch);
   const made = COMPOSE_BY_RESULT.get(ch);
@@ -54,6 +55,8 @@ function teachCardOf(ch: string): TeachCard {
     parts: made ? made.parts : [],
     display: [ch],
     speak: entry?.speak ?? ch,
+    py: entry?.py,
+    word: WORD_OF.get(ch),
     note: made
       ? `${made.parts.map((p) => `「${p}」`).join(' + ')}，合起来就是「${ch}」`
       : entry?.parts.length === 2
@@ -68,7 +71,28 @@ export function teachCardsFor(chars: readonly string[]): TeachCard[] {
   return chars.map(teachCardOf);
 }
 
-const PAGES = pagesJson as Record<string, { w: string }[]>;
+const PAGES = pagesJson as Record<string, { w: string; py?: string }[]>;
+
+/**
+ * 一个字配一个词。
+ *
+ * 词只从识字关的词表里取：那份表的词两边的字都已经进过场，而且词的音频在清单里
+ * （`tools/audio-lines.mjs` 会把每页的词都排进去），点一下就能听，不用另配录音。
+ */
+const WORD_OF = (() => {
+  const map = new Map<string, { text: string; py?: string; speak: string }>();
+  for (const [id, page] of Object.entries(PAGES)) {
+    if (!id.startsWith('ch-')) continue;
+    for (const word of page) {
+      for (const ch of [...word.w]) {
+        // 关的先后就是字的先后：先出现的词是他先走到的地方
+        if (map.has(ch)) continue;
+        map.set(ch, { text: word.w, py: word.py, speak: word.w });
+      }
+    }
+  }
+  return map;
+})();
 
 /** 一关备着的那几个词：两个字都在这关及更早的关出现过（见 tools/pages.mjs） */
 const wordsOf = (level: CharLevel): string[] => (PAGES[level.id] ?? []).map((p) => p.w);

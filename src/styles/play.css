@@ -351,6 +351,13 @@
   background: #e0796b;
   color: #fff;
 }
+/* 第一击：他拼出来的那个音摆在这儿，但没有判定。
+   不能借用 is-right 的绿——那个绿是「对了」，借了就等于当场揭晓了错的那个答案。 */
+.out.is-made {
+  background: #fff;
+  color: #2c4630;
+  box-shadow: inset 0 0 0 2px #d9c9ac;
+}
 /* 重演：两侧候选退到后面，注意力收到中间那一次相撞上。此时不接受输入 */
 .board.is-demo .siding {
   opacity: 0.4;
@@ -393,6 +400,49 @@
   display: grid;
   place-items: center;
   animation: replay-nudge 1.6s ease-in-out infinite;
+}
+
+/* 答对之后的第二拍：这一下交给他念。
+   位置就是箭头的位置——他习惯了「这里出现东西就该点」，不用学一套新手势。 */
+.saybeat {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 46px;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: #2c4630;
+  box-shadow: 0 6px 0 #d9c9ac, 0 16px 30px rgba(44, 70, 48, 0.12);
+  font-family: var(--font-kai);
+  animation: saybeat-in 300ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.saybeat svg {
+  color: #7d8f7f;
+}
+
+.saybeat__line {
+  font-size: clamp(40px, 6.4vw, 64px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+}
+
+.saybeat__line.is-small {
+  font-size: clamp(30px, 4.6vw, 46px);
+}
+
+@keyframes saybeat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes replay-nudge {
   0%,

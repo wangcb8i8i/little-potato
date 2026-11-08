@@ -10,7 +10,7 @@ import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
 import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
-import { HINTS, TEACH_HINT } from '@/learn/hints';
+import { HINTS, SAY_HINT, TEACH_HINT } from '@/learn/hints';
 import pagesJson from '@/learn/data/pages.json';
 import { dayKey, dueSoonOf, recordResult, unitKey, visitNo, type Book, type UnitKind } from '@/learn/progress';
 import { isReviewId } from '@/learn/review';
@@ -18,6 +18,7 @@ import { playOrSpeak, playSequence, stopAudio, whenQuiet } from '@/speech/clips'
 import * as sfx from '@/speech/sfx';
 import { cnNumber, localizeNumbers, mathSpeech } from '@/speech/numbers';
 import { Bean } from '@/components/Bean';
+import { SpeakerGlyph } from '@/components/Glyph';
 import { FlowerBand, flowerSlots, type Grow } from '@/components/Flowers';
 import { LearnedStrip } from '@/components/LearnedStrip';
 import {
@@ -127,6 +128,12 @@ const PAGES = pagesJson as Record<string, { w: string; py?: string }[]>;
 
 type Phase = 'idle' | 'right' | 'wrong' | 'replay' | 'oops';
 
+/**
+ * 答对之后的第二拍：这一下交给他开口。
+ * lines 是屏幕上那一两行大字，speak 是小土豆要念回去的那一句（算术那一拍没有现成句子，留 null）。
+ */
+type SayBeat = { lines: string[]; speak: string | null };
+
 export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props) {
   const today = dayKey();
   const seed = useRef(Math.floor(Math.random() * 1e6)).current;
@@ -184,6 +191,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [reactNo, setReactNo] = useState(0);
   /** 答对之后：花演完了，箭头出来了，等他点 */
   const [nextReady, setNextReady] = useState(false);
+  /** 答对之后那一拍：等他开口。它比箭头早一步——他念完，小土豆才念回去，才出箭头 */
+  const [sayBeat, setSayBeat] = useState<SayBeat | null>(null);
   /** 单题型关换不了题型，只能靠天色与一次停住换口气 */
   const [warm, setWarm] = useState(false);
   const [beat, setBeat] = useState(false);
@@ -307,6 +316,27 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     [],
   );
 
+  /**
+   * 答对之后要不要把这一下交给他念。
+   *
+   * 拼合与凑十是「做」的动作，选形、找字不是——所以只有这两个题型多出第二拍。
+   */
+  const sayOfItem = useCallback((item: Item): SayBeat | undefined => {
+    if (item.kind === 'blend') return { lines: [displaySyllable(item.answer)], speak: item.speak };
+    if (item.kind === 'math-steps') {
+      const [first, second] = item.steps;
+      const sign = item.op === '+' ? '+' : '−';
+      const mid = item.op === '+' ? item.a + first : item.a - first;
+      const end = item.op === '+' ? item.a + item.b : item.a - item.b;
+      // 过程那两句话音频里没有：小土豆念不了就不念，屏幕上摆出来让他自己读
+      return {
+        lines: [`${item.a} ${sign} ${first} = ${mid}`, `${mid} ${sign} ${second} = ${end}`],
+        speak: null,
+      };
+    }
+    return undefined;
+  }, []);
+
   useEffect(() => {
     setPhase('idle');
     setPicked(null);
@@ -321,6 +351,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setPose(null);
     setReaction(null);
     setNextReady(false);
+    setSayBeat(null);
     advancing.current = false;
     handToken.current += 1;
     if (!screen) return;
@@ -616,6 +647,26 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   }, [giveBack]);
 
   /**
+   * 他念完了（或不想念）：点那一块，小土豆把这一句念回去，然后才出往下箭头。
+   *
+   * 念回去不是为了纠正（没有语音识别），是给他一个能对上的一把尺子。
+   */
+  const sayIt = useCallback(() => {
+    const beat = sayBeat;
+    if (!beat) return;
+    setSayBeat(null);
+    if (!beat.speak) {
+      setNextReady(true);
+      return;
+    }
+    const token = ++handToken.current;
+    say(beat.speak);
+    void whenQuiet().then(() => {
+      if (handToken.current === token) setNextReady(true);
+    });
+  }, [say, sayBeat]);
+
+  /**
    * 第二次还错：这才教。
    *
    * 重念这道题再揭晓——识字与拼音的题面只有声音（屏幕上是待选的字），
@@ -673,7 +724,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    * 时长因此分裂成 1000 / 1300 两套。
    */
   const showRight = useCallback(
-    (unit: string) => {
+    (unit: string, beat?: SayBeat) => {
       const tier = gradeOf(unit);
       lastTier.current = tier;
       const options = GROWS[tier];
@@ -702,15 +753,16 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       sfx.right();
       // 花开的那一声要落在花长出来之后，早于它就成了「对的音效」而不是「花开的声音」
       later(sfx.bloom, 150);
-      later(() => setNextReady(true), NEXT_ARROW_MS);
+      // 该他开口的那一科：花长完之后不问「往下」，先问「该你了」
+      later(() => (beat ? setSayBeat(beat) : setNextReady(true)), NEXT_ARROW_MS);
     },
     [celebrate, gradeOf, later, looks],
   );
 
   const correct = useCallback(
-    (unit: string, untracked = false) => {
+    (unit: string, untracked = false, beat?: SayBeat) => {
       if (!untracked) remember(unit, true);
-      showRight(unit);
+      showRight(unit, beat);
     },
     [remember, showRight],
   );
@@ -761,7 +813,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       wrong(unit, item, hint, untracked);
       return;
     }
-    correct(unit, untracked);
+    correct(unit, untracked, sayOfItem(item));
   }
 
   function pickOption(value: string) {
@@ -1098,7 +1150,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       )}
 
       <div className="play__body">
-        <div className="stage-hint">{hint}</div>
+        <div className="stage-hint">{sayBeat ? SAY_HINT : hint}</div>
 
         {screen.kind === 'teach' && (
           <>
@@ -1110,6 +1162,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             <TeachBoard
               card={screen.card}
               onHear={() => playSequence([instructionOf(screen), ...teachLine(screen.card, isMath)], { muted })}
+              onHearWord={(word) => say(word.speak)}
               onHearPart={
                 isMath
                   ? undefined
@@ -1196,7 +1249,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             ) : (
               <FillBoard item={screen.item} filled={picks} verdict={verdict} />
             )}
-            <NumberPad options={screen.item.options} used={picks} onPick={pickNumber} disabled={phase !== 'idle'} />
+            {/* 凑十要两个数，两个数可能一模一样（7+6 就是 3、3）：拿过一个不等于这个数没了 */}
+            <NumberPad
+              options={screen.item.options}
+              used={screen.item.kind === 'math-steps' ? [] : picks}
+              onPick={pickNumber}
+              disabled={phase !== 'idle'}
+            />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -1240,6 +1299,18 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             done={revealed}
             answer={screen.item.answer}
           />
+        )}
+
+        {/* 答对之后的第二拍：这一下交给他念。点它，小土豆把这一句念回去 */}
+        {sayBeat && (
+          <button type="button" className="saybeat" onClick={sayIt} aria-label={SAY_HINT}>
+            {sayBeat.lines.map((line, i) => (
+              <b key={`${i}-${line}`} className={sayBeat.lines.length > 1 ? 'saybeat__line is-small' : 'saybeat__line'}>
+                {line}
+              </b>
+            ))}
+            {sayBeat.speak && <SpeakerGlyph size={22} />}
+          </button>
         )}
 
         {/* 什么时候往下，由孩子的手指头决定：答对之后与重演之后是同一个箭头 */}

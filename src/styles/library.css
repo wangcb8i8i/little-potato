@@ -216,6 +216,53 @@ button.tcard__block:active {
   line-height: 1.6;
 }
 
+/* 识字卡上的读音：字在卡上，音必须在同一张卡上 */
+.tcard__py {
+  margin: 16px 0 0;
+  font-size: var(--font-lg);
+  letter-spacing: 0.14em;
+  color: #5c7a5f;
+}
+
+/* 一个词：比起一句解释更像一个能拿起来看的实物，所以它是一个可点的牌 */
+.tcard__word {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  font-family: var(--font-kai);
+  color: var(--color-text);
+  font-size: var(--font-md);
+  box-shadow: 0 5px 0 #d9c9ac, 0 10px 20px rgba(44, 70, 48, 0.08);
+}
+
+.tcard__word:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #d9c9ac;
+}
+
+.tcard__word-tag {
+  font-family: system-ui, sans-serif;
+  font-size: var(--font-xs);
+  color: var(--color-text-muted);
+  letter-spacing: 0.08em;
+}
+
+.tcard__word b {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.tcard__word-py {
+  font-family: system-ui, sans-serif;
+  font-size: var(--font-sm);
+  color: #5c7a5f;
+}
+
 .tcard__hear,
 .go-on {
   margin-top: 26px;

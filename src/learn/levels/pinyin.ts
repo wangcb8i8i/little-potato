@@ -47,6 +47,12 @@ export type TeachCard = {
   speak: string;
   /** 一句话讲这一张在教什么，给家长看，不念给孩子 */
   note: string;
+  /**
+   * 识字卡才填：这个字的读音与一个含它的词。
+   * 卡上只摆一个字时，孩子看到的只有字形——音和用法都得从别处补。
+   */
+  py?: string;
+  word?: { text: string; py?: string; speak: string };
 };
 
 export type Level = {

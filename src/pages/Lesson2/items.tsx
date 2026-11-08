@@ -112,7 +112,7 @@ export function BlendBoard({
           <span className="merge__arrow">+</span>
           <div className={ym ? 'slot is-on' : 'slot'}>{ym ?? '?'}</div>
           <span className="merge__arrow">→</span>
-          <div className={done ? (verdict === 'wrong' ? 'out is-wrong' : 'out is-right') : 'out'}>
+          <div className={done ? (verdict === 'wrong' ? 'out is-wrong' : verdict === 'locked' ? 'out is-made' : 'out is-right') : 'out'}>
             {made ?? '?'}
           </div>
         </div>
@@ -219,10 +219,21 @@ export function TeachBoard({
   card,
   onHear,
   onHearPart,
+  onHearWord,
 }: {
-  card: { parts: string[]; sep?: string; display: string[]; outSep?: string; speak: string; note: string };
+  card: {
+    parts: string[];
+    sep?: string;
+    display: string[];
+    outSep?: string;
+    speak: string;
+    note: string;
+    py?: string;
+    word?: { text: string; py?: string; speak: string };
+  };
   onHear: () => void;
   onHearPart?: (part: string, index: number) => void;
+  onHearWord?: (word: { text: string; py?: string; speak: string }) => void;
 }) {
   return (
     <>
@@ -251,7 +262,21 @@ export function TeachBoard({
           ))}
         </div>
       </div>
+      {card.py && <p className="tcard__py">{card.py}</p>}
       <p className="tcard__note">{card.note}</p>
+      {card.word && (
+        <button
+          type="button"
+          className="tcard__word"
+          onClick={() => onHearWord?.(card.word!)}
+          disabled={!onHearWord}
+        >
+          <span className="tcard__word-tag">一个词</span>
+          <b>{card.word.text}</b>
+          {card.word.py && <span className="tcard__word-py">{card.word.py}</span>}
+          <SpeakerGlyph size={18} />
+        </button>
+      )}
       <button type="button" className="tcard__hear" onClick={onHear}>
         <SpeakerGlyph size={22} /> 听一遍
       </button>
