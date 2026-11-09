@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { displaySyllable } from '@/learn/pinyin';
 import { planLesson, retryFor, rng, type Item, type Screen } from '@/learn/lesson';
 import { speakOfPart, type Level, type TeachCard } from '@/learn/levels/pinyin';
-import { planCharLesson, retryChar, CHAR_BY_CH, type CharLevel } from '@/learn/charLesson';
+import { planCharLesson, retryChar, CHAR_BY_CH, strokesOf, type CharLevel } from '@/learn/charLesson';
 import { planMathLesson, planMathReview, retryMath, type MathLevel } from '@/learn/mathLesson';
 import { planEnLesson, planEnRounds, retryEn, enHint, type EnItem, type EnTeachCard } from '@/learn/enPlan';
 import type { EnLevel } from '@/learn/enAttrs';
@@ -13,7 +13,7 @@ import { parentLine } from '@/learn/summary';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
 import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
-import { HINTS, SAY_HINT, TEACH_HINT } from '@/learn/hints';
+import { HINTS, SAY_HINT, TEACH_HINT, WRITE_HINT } from '@/learn/hints';
 import pagesJson from '@/learn/data/pages.json';
 import { dayKey, dueSoonOf, recordResult, unitKey, visitNo, type Book, type UnitKind } from '@/learn/progress';
 import { isReviewId } from '@/learn/review';
@@ -42,6 +42,7 @@ import {
   type Verdict,
 } from './items';
 import { TeachBack } from './TeachBack';
+import { WriteBoard } from './WriteBoard';
 import { EnBoard } from './EnBoard';
 import { Pic } from '@/components/Pics';
 
@@ -198,6 +199,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [sayBeat, setSayBeat] = useState<SayBeat | null>(null);
   /** 第一击的梯子：下一屏之前一直留在场上 */
   const [narrow, setNarrow] = useState<Narrow>(NO_NARROW);
+  /** 描红：写着哪一个字。一次课里同一个字只描一次 */
+  const [write, setWrite] = useState<string | null>(null);
+  const written = useRef(new Set<string>());
   /** 单题型关换不了题型，只能靠天色与一次停住换口气 */
   const [warm, setWarm] = useState(false);
   const [beat, setBeat] = useState(false);
@@ -367,6 +371,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setNextReady(false);
     setSayBeat(null);
     setNarrow(NO_NARROW);
+    setWrite(null);
     tried.current = {};
     advancing.current = false;
     handToken.current += 1;
@@ -739,8 +744,18 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    * 答对之后的整个世界。三科、十个题型共用这一处——归族题原先复制了一份，
    * 时长因此分裂成 1000 / 1300 两套。
    */
+  /**
+   * 答对之后要不要让他描一笔。只在有笔顺数据的字上摆——没数据宁可不写，也不教错笔顺。
+   */
+  const writeOf = useCallback((item: Item): string | undefined => {
+    if (item.kind !== 'char-find' && item.kind !== 'char-compose') return undefined;
+    if (!strokesOf(item.ch) || written.current.has(item.ch)) return undefined;
+    written.current.add(item.ch);
+    return item.ch;
+  }, []);
+
   const showRight = useCallback(
-    (unit: string, beat?: SayBeat) => {
+    (unit: string, beat?: SayBeat, trace?: string) => {
       const tier = gradeOf(unit);
       lastTier.current = tier;
       const options = GROWS[tier];
@@ -770,15 +785,21 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       // 花开的那一声要落在花长出来之后，早于它就成了「对的音效」而不是「花开的声音」
       later(sfx.bloom, 150);
       // 该他开口的那一科：花长完之后不问「往下」，先问「该你了」
-      later(() => (beat ? setSayBeat(beat) : setNextReady(true)), NEXT_ARROW_MS);
+      later(() => {
+        if (beat) setSayBeat(beat);
+        else if (trace) {
+          setWrite(trace);
+          say(WRITE_HINT);
+        } else setNextReady(true);
+      }, NEXT_ARROW_MS);
     },
-    [celebrate, gradeOf, later, looks],
+    [celebrate, gradeOf, later, looks, say],
   );
 
   const correct = useCallback(
-    (unit: string, untracked = false, beat?: SayBeat) => {
+    (unit: string, untracked = false, beat?: SayBeat, trace?: string) => {
       if (!untracked) remember(unit, true);
-      showRight(unit, beat);
+      showRight(unit, beat, trace);
     },
     [remember, showRight],
   );
@@ -840,7 +861,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       wrong(unit, item, hint, untracked);
       return;
     }
-    correct(unit, untracked, sayOfItem(item));
+    correct(unit, untracked, sayOfItem(item), writeOf(item));
   }
 
   function pickOption(value: string) {
@@ -1216,7 +1237,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       )}
 
       <div className="play__body">
-        <div className="stage-hint">{sayBeat ? SAY_HINT : hint}</div>
+        <div className="stage-hint">{sayBeat ? SAY_HINT : write ? WRITE_HINT : hint}</div>
 
         {screen.kind === 'teach' && (
           <>
@@ -1399,6 +1420,18 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             ))}
             {sayBeat.speak && <SpeakerGlyph size={22} />}
           </button>
+        )}
+
+        {/* 描红：只在有笔顺数据的字上出现，写完最后一笔才出箭头 */}
+        {write && (
+          <WriteBoard
+            char={write}
+            strokes={strokesOf(write)!}
+            onDone={() => {
+              setWrite(null);
+              setNextReady(true);
+            }}
+          />
         )}
 
         {/* 什么时候往下，由孩子的手指头决定：答对之后与重演之后是同一个箭头 */}

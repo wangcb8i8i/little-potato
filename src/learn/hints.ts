@@ -29,3 +29,6 @@ export const TEACH_HINT = '先看一遍，跟着读';
  * 和「读一页」用的是同一句——那是同一个动作（开口），没道理用两种说法。
  */
 export const SAY_HINT = '大声读出来';
+
+/** 描红那一拍：字摆在那儿，一笔一笔跟着点写 */
+export const WRITE_HINT = '跟着点，一笔一笔写';

@@ -431,6 +431,112 @@ button.tcard__block:active {
   letter-spacing: 0.08em;
 }
 
+/* ---------- 描红 ---------- */
+
+/* 他描的线就是判的线：字本身画在场上，不垫字体 */
+.write {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.write__box {
+  width: clamp(200px, 30vh, 300px);
+  height: clamp(200px, 30vh, 300px);
+  border-radius: var(--radius-md);
+  background: #fffdf7;
+  box-shadow: 0 8px 0 #e6dcc6, 0 18px 30px rgba(44, 70, 48, 0.1);
+  /* 手指在上面走的时候不能把页面带着滑 */
+  touch-action: none;
+}
+
+.write__box[data-miss='1'],
+.write__box[data-miss='2'] {
+  animation: write-shake 0.3s;
+}
+
+.write__box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.write__grid {
+  stroke: #e6dcc6;
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+  fill: none;
+}
+
+.write__stroke {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 7;
+}
+
+/* 还没写的笔衬托在很淡处；该写的那一笔稍亮，但不给答案以外的信息 */
+.write__stroke.is-todo {
+  stroke: #e6dcc6;
+}
+
+.write__stroke.is-now {
+  stroke: #efe3c8;
+}
+
+/* 写过的笔是他自己的痕迹，留深色 */
+.write__stroke.is-done {
+  stroke: #2c4630;
+}
+
+.write__dot {
+  fill: #f59e0b;
+  opacity: 0.9;
+  animation: write-breath 1.4s ease-in-out infinite;
+}
+
+.write__live {
+  fill: none;
+  stroke: #3f9f6e;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.write__say {
+  margin: 0;
+  font-size: var(--font-xs);
+  color: var(--color-text-muted);
+}
+
+@keyframes write-breath {
+  0%,
+  100% {
+    r: 5;
+    opacity: 0.55;
+  }
+  50% {
+    r: 7;
+    opacity: 1;
+  }
+}
+
+@keyframes write-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-6px);
+  }
+  60% {
+    transform: translateX(5px);
+  }
+}
+
 /* 给家长的那一句：与孩子那几行用一根细线隔开——两种读者，两套语言 */
 .finish__parent {
   margin: 18px 0 0;

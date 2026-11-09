@@ -13,8 +13,9 @@ import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } f
 import { planWordRounds } from '../src/learn/teachBack.ts';
 import { blendHint, stepsHint, toneHint, BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND } from '../src/learn/feedback.ts';
 import { parentLine, PARENT_WORD } from '../src/learn/summary.ts';
+import { judgeTrace } from '../src/learn/stroke.ts';
 import { buildPages, pagePlan } from './pages.mjs';
-import { HINTS, SAY_HINT, TEACH_HINT } from '../src/learn/hints.ts';
+import { HINTS, SAY_HINT, TEACH_HINT, WRITE_HINT } from '../src/learn/hints.ts';
 import { neighborsOf, pictureOf, diffsOf } from '../src/learn/enAttrs.ts';
 import { planEnLesson, retryEn, enHint } from '../src/learn/enPlan.ts';
 import { rng as seedRng } from '../src/learn/rng.ts';
@@ -308,6 +309,41 @@ check('字卡上带得下音和词：只有字形不算一张卡', () => {
   // 不要求全覆盖（词表只给了一部分字），但不许悄无声息地掉到七成以下
   assert(cover >= 0.7, `带词的卡只剩 ${(cover * 100).toFixed(0)}%`);
   return `${pool.length} 张卡，${(cover * 100).toFixed(0)}% 带词`;
+});
+
+// ---------- 描红 ----------
+
+section('描红 stroke.ts / strokes.json');
+
+check('笔顺数据的形状与笔数对得上', () => {
+  // 笔数写死：悄悄多一笔少一笔，是这类产品最难发现的错
+  const COUNT = { 人: 2, 一: 1, 口: 3, 日: 4, 月: 4, 山: 3 };
+  const strokes = read('src/learn/data/strokes.json');
+  for (const [ch, list] of Object.entries(strokes)) {
+    assert(charSet.has(ch), `${ch} 不在字表`);
+    assert(COUNT[ch] === list.length, `${ch} 应该有 ${COUNT[ch]} 笔，写的是 ${list.length}`);
+    for (const stroke of list) {
+      assert(stroke.length >= 2, `${ch} 有一笔少于两个点`);
+      for (const [x, y] of stroke) {
+        assert(x >= 0 && x <= 100 && y >= 0 && y <= 100, `${ch} 有点出了方格：${x},${y}`);
+      }
+    }
+  }
+  return `${Object.keys(strokes).length} 个字 / ${Object.values(strokes).reduce((s, l) => s + l.length, 0)} 笔`;
+});
+
+check('描红的判定：起点、方向、长度、拐点四件事', () => {
+  const line = [[20, 20], [80, 80]];
+  assert(judgeTrace([[22, 22], [78, 78]], line), '照着写反而不认');
+  assert(!judgeTrace([[80, 80], [20, 20]], line), '写反了也认');
+  assert(!judgeTrace([[60, 24], [82, 78]], line), '起点差太多也认');
+  assert(!judgeTrace([[22, 22], [30, 30]], line), '拖这么短也认');
+
+  // 横折：从左上横到右上再折下——对角斜线不该算
+  const bent = [[20, 20], [80, 20], [80, 80]];
+  assert(judgeTrace([[20, 20], [50, 20], [80, 20], [80, 80]], bent), '沿着折线写反而不认');
+  assert(!judgeTrace([[20, 20], [80, 80]], bent), '一条斜线把横折抄过去了');
+  return '六条都对';
 });
 
 // ---------- 算术题池 ----------
@@ -1356,7 +1392,7 @@ check('词多就以拼词为主，词少就把它当稀缺题型穿插', () => {
 
 check('每题顶上那句话都有音频（它是孩子唯一知道要干什么的通道）', () => {
   const audio = read('src/learn/audio.json');
-  const lines = [...Object.values(HINTS), TEACH_HINT, SAY_HINT];
+  const lines = [...Object.values(HINTS), TEACH_HINT, SAY_HINT, WRITE_HINT];
   const missing = lines.filter((line) => !audio[line]);
   assert(missing.length === 0, `缺：${missing.join('、')}`);
   return `${lines.length} 句`;

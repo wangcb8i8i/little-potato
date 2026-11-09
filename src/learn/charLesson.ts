@@ -12,6 +12,8 @@ import charLevelsJson from './data/charLevels.json';
 import pagesJson from './data/pages.json';
 import composeJson from './data/compose.json';
 import charsJson from './data/chars.json';
+import strokesJson from './data/strokes.json';
+import type { StrokeShape } from './stroke.ts';
 import { rng, type Item, type Plan, type Screen } from './lesson';
 import { planKinds } from './sequence';
 import { arcFrame, pickTargets, retryOf, teachTargets, unitKey, type Book } from './progress';
@@ -36,6 +38,15 @@ const ALL_CHARS = (charsJson as CharEntry[]).map((c) => c.ch);
 
 const COMPOSE = composeJson as { ch: string; parts: string[]; kind: string }[];
 const COMPOSE_BY_RESULT = new Map(COMPOSE.map((c) => [c.ch, c]));
+
+/**
+ * 笔顺：每笔是一串坐标（0–100，y 向下）。没有数据的字不摆描红——宁可不教，不教错。
+ */
+export const STROKES = strokesJson as unknown as Record<string, StrokeShape[]>;
+
+export function strokesOf(ch: string): StrokeShape[] | null {
+  return STROKES[ch] ?? null;
+}
 
 function shuffled<T>(items: readonly T[], rand: () => number): T[] {
   const out = [...items];
