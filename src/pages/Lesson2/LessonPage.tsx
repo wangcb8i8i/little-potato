@@ -8,6 +8,8 @@ import { planEnLesson, planEnRounds, retryEn, enHint, type EnItem, type EnTeachC
 import type { EnLevel } from '@/learn/enAttrs';
 import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
 import { narrowOf, NO_NARROW, type Narrow } from '@/learn/narrow';
+import { appendSession } from '@/learn/sessionLog';
+import { parentLine } from '@/learn/summary';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
 import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
@@ -243,6 +245,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 他这一下落的到底是哪一块：划梯子时要绕开它（划掉他刚点过的等于白划） */
   const tried = useRef<{ one?: string | null; sm?: string | null; ym?: string | null }>({});
   const grew = useRef<Grow[]>([]);
+  /** 这一趟错在哪一类（诊断句 → 次数）：收尾那句给家长的从这里挑第一个 */
+  const hintTally = useRef(new Map<string, number>());
+  const wrongCount = useRef(0);
+  /** 这一趟的痕迹只写一次：收尾屏会重绘好几次 */
+  const logged = useRef(false);
   const lastTier = useRef<Tier | null>(null);
 
   const judged = plan.judged;
@@ -789,6 +796,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const strike = useCallback(
     (item: Item, hint: string | null, untracked: boolean, echo?: string[]) => {
       sfx.wrong();
+      wrongCount.current += 1;
+      // 没给诊断的那几处统一记在「再试一次」名下：给家长的那句话总能指个方向
+      const mark = hint ?? '再试一次';
+      hintTally.current.set(mark, (hintTally.current.get(mark) ?? 0) + 1);
 
       const strikes = (struck.current.get(item.id) ?? 0) + 1;
       struck.current.set(item.id, strikes);
@@ -1032,6 +1043,24 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     }
   }
 
+  // 这一趟留下一条痕迹：走到哪儿、判了几题、错在哪一类。收尾屏与中途离开都记
+  useEffect(() => {
+    if (logged.current || (!done && !leaving)) return;
+    logged.current = true;
+    const top = [...hintTally.current.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    appendSession({
+      levelId: level.id,
+      title: level.title,
+      bank: level.bank,
+      reached: done ? screens.length : at + 1,
+      screens: screens.length,
+      judged: screens.filter((s) => s.kind === 'item').length,
+      wrong: wrongCount.current,
+      topHint: top,
+      done,
+    });
+  }, [at, done, leaving, level, screens]);
+
   // 第三拍：他当老师。演完才进收尾——收尾屏上的「教会了小土豆这几块」是它留下的痕迹
   if (teaching) {
     return (
@@ -1088,6 +1117,19 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           )}
           <p className="finish__next">
             明天还会见到这几块：<b>{soonUnits.map((unit) => unit.text).join('、') || '新的内容'}</b>
+          </p>
+          {/* 上面几句是孩子的；这一行是给家长的——他不在旁边，也看得见今天卡在哪 */}
+          <p className="finish__parent">
+            <span>给家长</span>
+            {parentLine({
+              judged: screens.filter((s) => s.kind === 'item').length,
+              wrong: wrongCount.current,
+              topHint: [...hintTally.current.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+              due: soonUnits.length,
+              done,
+              reached: at + 1,
+              screens: screens.length,
+            })}
           </p>
           <button type="button" className="finish__go" onClick={onExit}>
             回草地

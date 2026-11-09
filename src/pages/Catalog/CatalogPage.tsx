@@ -3,7 +3,8 @@ import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
 import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLesson';
-import { dayKey, daysBetween, markUnit, standing, unitKey, type Book } from '@/learn/progress';
+import { dayKey, daysBetween, markUnit, shiftDay, standing, unitKey, type Book } from '@/learn/progress';
+import { loadSessions } from '@/learn/sessionLog';
 import { Bean } from '@/components/Bean';
 import type { LessonLevel } from '@/pages/Lesson2/LessonPage';
 
@@ -46,6 +47,20 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
   const today = dayKey();
   const [confirmReset, setConfirmReset] = useState(false);
   const [spread, setSpread] = useState<string | null>(null);
+
+  /** 每一关最近一趟走到哪：家长想知道的不是「总分」，是「他每回都做到一半」 */
+  const lastRun = useMemo(() => {
+    const map = new Map<string, { reached: number; screens: number; done: boolean }>();
+    for (const row of loadSessions()) map.set(row.levelId, row);
+    return map;
+  }, [book]);
+
+  /** 最近 7 天：家长真正在意的是「有没有天天来」 */
+  const week = useMemo(() => {
+    const limit = shiftDay(today, -6);
+    const rows = loadSessions().filter((row) => row.day >= limit);
+    return { days: new Set(rows.map((row) => row.day)).size, runs: rows.length };
+  }, [book, today]);
 
   const sections = useMemo(
     () =>
@@ -107,6 +122,8 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
 
       <p className="lib__lede">
         共 {total} 关，已经稳了 {solid} 关。每一关都能重做、能跳，顺序只是建议。
+        {week.runs > 0 && `
+        最近 7 天：${week.days} 天有练习，共 ${week.runs} 趟。`}
       </p>
 
       {sections.map((section) => (
@@ -167,6 +184,11 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
                           {stand.solid} / {stand.total} 个记住了 · 真做过的 {stand.seen} 个 ·{' '}
                           {whenText(stand.last, today)}
                           {stand.due > 0 && ` · 今天该复习 ${stand.due} 个`}
+                          {lastRun.get(level.id) && !lastRun.get(level.id)!.done && (
+                            <>
+                              {' · '}上次做到第 {lastRun.get(level.id)!.reached}/{lastRun.get(level.id)!.screens} 屏
+                            </>
+                          )}
                         </>
                       )}
                     </p>

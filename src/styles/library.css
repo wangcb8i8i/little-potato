@@ -431,6 +431,28 @@ button.tcard__block:active {
   letter-spacing: 0.08em;
 }
 
+/* 给家长的那一句：与孩子那几行用一根细线隔开——两种读者，两套语言 */
+.finish__parent {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(61, 50, 38, 0.12);
+  max-width: 620px;
+  font-size: var(--font-xs);
+  color: #6f6557;
+  line-height: 1.6;
+}
+
+.finish__parent span {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 184, 77, 0.18);
+  color: #8a6a34;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
 .finish__go {
   margin-top: 18px;
   min-height: var(--tap-min);

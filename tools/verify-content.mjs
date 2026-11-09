@@ -12,6 +12,7 @@ import { collectLines, EN_VOICE } from './audio-lines.mjs';
 import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } from '../src/learn/judge/index.ts';
 import { planWordRounds } from '../src/learn/teachBack.ts';
 import { blendHint, stepsHint, toneHint, BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND } from '../src/learn/feedback.ts';
+import { parentLine, PARENT_WORD } from '../src/learn/summary.ts';
 import { buildPages, pagePlan } from './pages.mjs';
 import { HINTS, SAY_HINT, TEACH_HINT } from '../src/learn/hints.ts';
 import { neighborsOf, pictureOf, diffsOf } from '../src/learn/enAttrs.ts';
@@ -1718,6 +1719,54 @@ check('「明天还会见到」只取这一科，不串味', () => {
   assert(en.length > 0, '英语的到期句子取不到（四科的账串在一起了）');
   assert(dueSoonOf(book, 'char', '2026-01-01', 2).length === 2, 'limit 不生效');
   return `识字 ${char.join('')} / 英语 ${en.join(' ')}`;
+});
+
+section('给家长的那一句 summary.ts');
+
+check('每一句诊断都有家长版说法', () => {
+  // 真实的诊断句从判定内核里取：加一句诊断忘了配词，这一句就会指不出方向
+  const seen = new Set([
+    BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND,
+    blendHint({ sm: 'x', ym: 'y' }, { sm: 'x', ym: 'z' }),
+    toneHint({ at: 0, tone: 1 }, { at: 1, tone: 2 }),
+    stepsHint([1, 2], [3, 4]),
+    stepsHint([3, 2], [3, 4]),
+    '再试一次',
+  ].filter(Boolean));
+  // 英语的四种差一块，从真题里拿
+  for (const level of read('src/learn/data/enLevels.json')) {
+    for (const a of level.phrases) {
+      for (const b of level.phrases) {
+        const hint = enHint(a, b);
+        if (hint) seen.add(hint);
+      }
+    }
+  }
+  const missing = [...seen].filter((hint) => !(hint in PARENT_WORD));
+  assert(missing.length === 0, `没配家长版说法：${missing.join('、')}`);
+  return `${seen.size} 句`;
+});
+
+check('家长那一句在四种处境下都成立', () => {
+  const base = { judged: 12, wrong: 0, topHint: null, due: 3, done: true, reached: 12, screens: 16 };
+  const perfect = parentLine(base);
+  assert(perfect.includes('12 题') && perfect.includes('3 块'), `一次没卡时说得不对：${perfect}`);
+
+  const oneMiss = parentLine({ ...base, wrong: 1, topHint: TONE_TONE });
+  assert(oneMiss.includes('声调') && !oneMiss.includes('都卡'), `只错一次不该说「都」：${oneMiss}`);
+
+  const many = parentLine({ ...base, wrong: 4, topHint: TONE_TONE });
+  assert(many.includes('4 次') && many.includes('都卡在声调上'), `多次错时说得不对：${many}`);
+
+  const vague = parentLine({ ...base, wrong: 2, topHint: '再试一次' });
+  assert(!vague.includes('卡在') && !vague.includes('undefined'), `无名词不该硬编：${vague}`);
+
+  const left = parentLine({ ...base, done: false, reached: 7 });
+  assert(left.includes('第 7 屏') && left.includes('16'), `中途离开说得不对：${left}`);
+
+  const idle = parentLine({ ...base, judged: 0, wrong: 0 });
+  assert(idle.includes('示范'), `只看了示范时说得不对：${idle}`);
+  return perfect;
 });
 
 section('与原始输入对账');
