@@ -21,15 +21,18 @@ type Props = {
   picked: string | null;
   onPick: (text: string) => void;
   locked?: boolean;
+  narrowed?: string[];
 };
 
-export function EnBoard({ item, picked, onPick, locked }: Props) {
+export function EnBoard({ item, picked, onPick, locked, narrowed }: Props) {
   const layout = item.kind === 'en-pick' ? 'rail' : 'field';
   return (
     <div className={`enboard enboard--${layout}`}>
       {item.options.map((option) => {
+        const out = narrowed?.includes(option.text) ?? false;
         const cls = [
           'enboard__card',
+          out ? 'is-out' : '',
           picked === option.text ? (option.text === item.answer ? 'is-right' : 'is-wrong') : '',
           !locked && picked && option.text === item.answer && option.text !== picked ? 'is-right' : '',
         ]
@@ -41,7 +44,7 @@ export function EnBoard({ item, picked, onPick, locked }: Props) {
             type="button"
             className={cls}
             onClick={() => onPick(option.text)}
-            disabled={locked || picked !== null}
+            disabled={locked || picked !== null || out}
             aria-label={option.text}
           >
             <Pic phrase={option} />

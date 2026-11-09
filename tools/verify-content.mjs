@@ -619,6 +619,104 @@ check('示范卡的话都说得完整', () => {
   return `${cards.length} 张卡的 note`;
 });
 
+// ---------- 第一击的梯子 ----------
+
+section('第一击的梯子 narrow.ts');
+
+const { narrowOf, optionListOf, answerListOf } = await vite.ssrLoadModule('/src/learn/narrow.ts');
+
+check('划掉的永远是错的：答案留在场上，划完至少剩两个', () => {
+  // 三块以下不划（划一个就等于指答案），六块划两个、四块划一个
+  const four = narrowOf({ kind: 'pick', options: ['a', 'b', 'c', 'd'], answer: 'a' }, seedRng(3));
+  assert(four.one.length === 1, `四选一只该划一个，划了 ${four.one.length} 个`);
+  const three = narrowOf({ kind: 'pick', options: ['a', 'b', 'c'], answer: 'a' }, seedRng(3));
+  assert(three.one.length === 0, `三选一不该划，划了 ${three.one.length} 个`);
+
+  let n = 0;
+  const look = (item, tried) => {
+    const narrowed = narrowOf(item, seedRng(11), tried);
+    n += 1;
+    if (item.kind === 'blend') {
+      assert(!narrowed.sm.includes(item.answerSm), `${item.id} 划掉了正确的声母`);
+      assert(!narrowed.ym.includes(item.answerYm), `${item.id} 划掉了正确的韵母`);
+      assert(narrowed.sm.length + narrowed.ym.length > 0, `${item.id} 两块都错却没划`);
+      return;
+    }
+    const options = optionListOf(item);
+    const answers = answerListOf(item);
+    // 归族（多选）、拼词（两格）、标调（两个维度）不划：划一块帮不上忙
+    if (!options.length) {
+      assert(narrowed.one.length === 0, `${item.kind} 不该划却划了`);
+      return;
+    }
+    // 先划他没碰过的：他试过的那个已经被这一下排除了，再划它一阶就白搭了
+    if (tried?.one && !answers.includes(tried.one)) {
+      const fresh = options.filter((v) => !answers.includes(v) && v !== tried.one);
+      if (fresh.length >= narrowed.one.length) {
+        assert(!narrowed.one.includes(tried.one), `${item.id} 划掉了他刚点过的那个`);
+      }
+    }
+    for (const gone of narrowed.one) {
+      assert(options.includes(gone), `${item.id} 划了场外的东西：${gone}`);
+      assert(!answers.includes(gone), `${item.id}（${item.kind}）划掉了答案：${gone}`);
+    }
+    assert(
+      options.length - narrowed.one.length >= 2,
+      `${item.id} 划完只剩 ${options.length - narrowed.one.length} 个候选`,
+    );
+  };
+
+  for (const level of PINYIN_LEVELS) {
+    for (let seed = 1; seed <= 4; seed++) {
+      for (const screen of planPy(level, EMPTY, '2026-01-01', seed).screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        // 给他一次「两块都填错」的最差情况：两边都该被划
+        look(item, {
+          one: optionListOf(item).find((v) => !answerListOf(item).includes(v)) ?? null,
+          sm: item.smPool ? (item.smPool.find((v) => v !== item.answerSm) ?? null) : null,
+          ym: item.ymPool ? (item.ymPool.find((v) => v !== item.answerYm) ?? null) : null,
+        });
+      }
+    }
+  }
+  for (const level of CHAR_LEVELS) {
+    for (let seed = 1; seed <= 4; seed++) {
+      for (const screen of planCharLesson(level, EMPTY, '2026-01-01', seed).screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        const opts = optionListOf(item);
+        // 拿一个错的当「他刚才点的那个」，逼着划梯子绕开它
+        const wrongOne = opts.find((v) => !answerListOf(item).includes(v)) ?? null;
+        look(item, { one: wrongOne });
+      }
+    }
+  }
+  for (const level of MATH_LEVELS) {
+    for (let seed = 1; seed <= 4; seed++) {
+      for (const screen of planMathLesson(level, EMPTY, '2026-01-01', seed).screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        const opts = optionListOf(item);
+        const wrongOne = opts.find((v) => !answerListOf(item).includes(v)) ?? null;
+        look(item, { one: wrongOne });
+      }
+    }
+  }
+  for (const level of read('src/learn/data/enLevels.json')) {
+    for (let seed = 1; seed <= 4; seed++) {
+      for (const screen of planEnLesson(level, EMPTY, '2026-01-01', seed).screens) {
+        if (screen.kind !== 'item') continue;
+        const item = screen.item;
+        const opts = optionListOf(item);
+        const wrongOne = opts.find((v) => !answerListOf(item).includes(v)) ?? null;
+        look(item, { one: wrongOne });
+      }
+    }
+  }
+  return `${n} 道题`;
+});
+
 // ---------- 音频 ----------
 
 section('音频 audio.json');

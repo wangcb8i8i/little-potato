@@ -24,18 +24,22 @@ export function PickBoard({
   picked,
   onPick,
   locked,
+  narrowed,
 }: {
   item: Extract<Item, { kind: 'pick' }>;
   picked: string | null;
   onPick: (option: string) => void;
   locked?: boolean;
+  narrowed?: string[];
 }) {
   return (
     <div className="pickrail">
       <div className="pickrail__line" />
       {item.options.map((option) => {
+        const out = narrowed?.includes(option) ?? false;
         const cls = [
           'pickrail__card',
+          out ? 'is-out' : '',
           picked === option ? (option === item.answer ? 'is-right' : 'is-wrong') : '',
           !locked && picked && option === item.answer && option !== picked ? 'is-right' : '',
         ]
@@ -47,7 +51,7 @@ export function PickBoard({
             type="button"
             className={cls}
             onClick={() => onPick(option)}
-            disabled={locked || picked !== null}
+            disabled={locked || picked !== null || out}
           >
             <span>{option}</span>
           </button>
@@ -68,15 +72,21 @@ export function BlendBoard({
   ym,
   verdict,
   onPick,
+  narrowedSm,
+  narrowedYm,
 }: {
   item: Extract<Item, { kind: 'blend' }>;
   sm: string | null;
   ym: string | null;
   verdict: Verdict;
   onPick: (side: 'sm' | 'ym', value: string) => void;
+  narrowedSm?: string[];
+  narrowedYm?: string[];
 }) {
   const done = sm !== null && ym !== null;
   const made = done ? displaySyllable(`${sm}${ym}`) : null;
+  const isOut = (side: 'sm' | 'ym', value: string) =>
+    (side === 'sm' ? narrowedSm : narrowedYm)?.includes(value) ?? false;
   const blockClass = (side: 'sm' | 'ym', value: string) => {
     const picked = side === 'sm' ? sm === value : ym === value;
     const right = side === 'sm' ? item.answerSm === value : item.answerYm === value;
@@ -87,6 +97,7 @@ export function BlendBoard({
     }
     // 重演时那两块一直是绿的：孩子看到的不是「我又选了一次」，是「答案一直是这两块」
     if (verdict === 'replay') return right ? 'blk is-answer' : 'blk';
+    if (isOut(side, value)) return 'blk is-out';
     return picked ? 'blk is-picked' : 'blk';
   };
   return (
@@ -99,7 +110,7 @@ export function BlendBoard({
             type="button"
             className={blockClass('sm', value)}
             onClick={() => onPick('sm', value)}
-            disabled={done}
+            disabled={done || isOut('sm', value)}
           >
             {value}
           </button>
@@ -125,7 +136,7 @@ export function BlendBoard({
             type="button"
             className={blockClass('ym', value)}
             onClick={() => onPick('ym', value)}
-            disabled={done}
+            disabled={done || isOut('ym', value)}
           >
             {value}
           </button>
@@ -293,25 +304,29 @@ export function CharField({
   answer,
   onPick,
   locked,
+  narrowed,
 }: {
   options: string[];
   picked: string | null;
   answer: string;
   onPick: (ch: string) => void;
   locked?: boolean;
+  narrowed?: string[];
 }) {
   return (
     <div className="charfield">
       {options.map((ch) => {
+        const out = narrowed?.includes(ch) ?? false;
         const cls = [
           'charcard',
+          out ? 'is-out' : '',
           picked === ch ? (ch === answer ? 'is-right' : 'is-wrong') : '',
           !locked && picked && ch === answer && ch !== picked ? 'is-right' : '',
         ]
           .filter(Boolean)
           .join(' ');
         return (
-          <button key={ch} type="button" className={cls} onClick={() => onPick(ch)} disabled={locked || picked !== null}>
+          <button key={ch} type="button" className={cls} onClick={() => onPick(ch)} disabled={locked || picked !== null || out}>
             {ch}
           </button>
         );
@@ -538,23 +553,26 @@ export function NumberPad({
   used,
   onPick,
   disabled,
+  narrowed,
 }: {
   options: number[];
   used: number[];
   onPick: (value: number) => void;
   disabled: boolean;
+  narrowed?: string[];
 }) {
   return (
     <div className="numpad">
       {options.map((value, i) => {
         const taken = used.includes(value);
+        const out = narrowed?.includes(String(value)) ?? false;
         return (
           <button
             key={`${value}-${i}`}
             type="button"
-            className={taken ? 'numcard is-picked' : 'numcard'}
+            className={out ? 'numcard is-out' : taken ? 'numcard is-picked' : 'numcard'}
             onClick={() => onPick(value)}
-            disabled={disabled || taken}
+            disabled={disabled || taken || out}
           >
             {value}
           </button>

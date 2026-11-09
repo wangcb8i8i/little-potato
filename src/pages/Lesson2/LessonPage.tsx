@@ -7,6 +7,7 @@ import { planMathLesson, planMathReview, retryMath, type MathLevel } from '@/lea
 import { planEnLesson, planEnRounds, retryEn, enHint, type EnItem, type EnTeachCard } from '@/learn/enPlan';
 import type { EnLevel } from '@/learn/enAttrs';
 import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
+import { narrowOf, NO_NARROW, type Narrow } from '@/learn/narrow';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
 import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
@@ -193,6 +194,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [nextReady, setNextReady] = useState(false);
   /** 答对之后那一拍：等他开口。它比箭头早一步——他念完，小土豆才念回去，才出箭头 */
   const [sayBeat, setSayBeat] = useState<SayBeat | null>(null);
+  /** 第一击的梯子：下一屏之前一直留在场上 */
+  const [narrow, setNarrow] = useState<Narrow>(NO_NARROW);
   /** 单题型关换不了题型，只能靠天色与一次停住换口气 */
   const [warm, setWarm] = useState(false);
   const [beat, setBeat] = useState(false);
@@ -235,6 +238,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const handToken = useRef(0);
   /** 开花的样子用独立的随机序列：与抽题共用一条会把回炉题型也扰动了 */
   const looks = useRef(rng(seed + 991)).current;
+  /** 划梯子用独立的随机流：与抽题、开花分开，改哪一头都不会扰动另两头 */
+  const narrowRand = useRef(rng(seed + 631)).current;
+  /** 他这一下落的到底是哪一块：划梯子时要绕开它（划掉他刚点过的等于白划） */
+  const tried = useRef<{ one?: string | null; sm?: string | null; ym?: string | null }>({});
   const grew = useRef<Grow[]>([]);
   const lastTier = useRef<Tier | null>(null);
 
@@ -352,6 +359,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setReaction(null);
     setNextReady(false);
     setSayBeat(null);
+    setNarrow(NO_NARROW);
+    tried.current = {};
     advancing.current = false;
     handToken.current += 1;
     if (!screen) return;
@@ -772,6 +781,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    *
    * @param hint 诊断句（缺声母/韵母、标调位置/声调、第几步）；没有就不说
    */
+  const makeNarrow = useCallback(
+    (item: Item): Narrow => narrowOf(item, narrowRand, tried.current),
+    [narrowRand],
+  );
+
   const strike = useCallback(
     (item: Item, hint: string | null, untracked: boolean, echo?: string[]) => {
       sfx.wrong();
@@ -780,6 +794,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       struck.current.set(item.id, strikes);
 
       if (strikes === 1) {
+        // 先摆梯子：诊断句念完把板子还给他时，已经被排除的那几块已经能看见了
+        setNarrow(makeNarrow(item));
         // oops 只是豆子和音效：板子锁住但不判对错，答案是第二击的事
         setPhase('oops');
         playBeanFx('miss');
@@ -796,7 +812,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       scheduleRetry(item, untracked);
       teachAgain(item);
     },
-    [giveBackWhenQuiet, later, muted, playBeanFx, say, scheduleRetry, teachAgain],
+    [giveBackWhenQuiet, later, makeNarrow, muted, playBeanFx, say, scheduleRetry, teachAgain],
   );
 
   const wrong = useCallback(
@@ -821,6 +837,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     const item = screen.item;
     if (item.kind === 'en-pick' || item.kind === 'en-find') {
       setPicked(value);
+      tried.current = { one: value };
       const answer = item.options.find((o) => o.text === item.answer);
       const chose = item.options.find((o) => o.text === value);
       // 差的是哪一块就说哪一块：颜色、个数、大小、还是换了个东西
@@ -830,6 +847,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     }
     if (item.kind !== 'pick' && item.kind !== 'char-find' && item.kind !== 'char-compose') return;
     setPicked(value);
+    tried.current = { one: value };
     judgeAndReport(item, judgePick(value, item.answer).ok, item.unit);
   }
 
@@ -839,6 +857,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     const next = side === 'sm' ? { ...blend, sm: value } : { ...blend, ym: value };
     setBlend(next);
     if (!next.sm || !next.ym) return;
+    tried.current = { sm: next.sm, ym: next.ym };
     const answer = { sm: item.answerSm, ym: item.answerYm };
     judgeAndReport(
       item,
@@ -950,6 +969,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const next: (number | null)[] = placeSlots[0] === null ? [value, placeSlots[1]] : [placeSlots[0], value];
       setPlaceSlots(next);
       if (next[0] === null || next[1] === null) return;
+      tried.current = { one: String(next[0]) };
       judgeAndReport(item, next[0] === item.tens && next[1] === item.ones, item.unit);
       return;
     }
@@ -957,11 +977,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       if (!opPick) return; // 先定运算
       const next = [value];
       setPicks(next);
+      tried.current = { one: String(value) };
       judgeAndReport(item, opPick === item.op && value === item.answer, item.unit);
       return;
     }
     if (item.kind === 'math-fill') {
       setPicks([value]);
+      tried.current = { one: String(value) };
       judgeAndReport(item, value === item.answer, item.unit);
       return;
     }
@@ -969,6 +991,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const next = [...picks, value];
       setPicks(next);
       if (next.length < 2) return;
+      // 诊断句说的是「第一步不对」：划梯子时先绕开他填的第一个
+      tried.current = { one: String(next[0]) };
       judgeAndReport(
         item,
         next[0] === item.steps[0] && next[1] === item.steps[1],
@@ -1180,7 +1204,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'pick' && (
           <>
-            <PickBoard item={screen.item} picked={picked} locked={phase === 'oops'} onPick={pickOption} />
+            <PickBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -1189,7 +1213,15 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'blend' && (
           <>
-            <BlendBoard item={screen.item} sm={blend.sm} ym={blend.ym} verdict={verdict} onPick={pickBlend} />
+            <BlendBoard
+              item={screen.item}
+              sm={blend.sm}
+              ym={blend.ym}
+              verdict={verdict}
+              narrowedSm={narrow.sm}
+              narrowedYm={narrow.ym}
+              onPick={pickBlend}
+            />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -1206,7 +1238,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         )}
 
         {screen.kind === 'item' && (screen.item.kind === 'en-pick' || screen.item.kind === 'en-find') && (
-          <EnBoard item={screen.item} picked={picked} locked={phase === 'oops'} onPick={pickOption} />
+          <EnBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
         )}
 
         {screen.kind === 'item' && (screen.item.kind === 'char-find' || screen.item.kind === 'char-compose') && (
@@ -1217,6 +1249,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               picked={picked}
               answer={screen.item.answer}
               locked={phase === 'oops'}
+              narrowed={narrow.one}
               onPick={pickOption}
             />
             <div className="ear-row">
@@ -1234,7 +1267,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               disabled={phase !== 'idle'}
             />
             {opPick && (
-              <NumberPad options={screen.item.options} used={picks} onPick={pickNumber} disabled={phase !== 'idle'} />
+              <NumberPad
+                options={screen.item.options}
+                used={picks}
+                narrowed={narrow.one}
+                onPick={pickNumber}
+                disabled={phase !== 'idle'}
+              />
             )}
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
@@ -1253,6 +1292,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             <NumberPad
               options={screen.item.options}
               used={screen.item.kind === 'math-steps' ? [] : picks}
+              narrowed={narrow.one}
               onPick={pickNumber}
               disabled={phase !== 'idle'}
             />
@@ -1265,7 +1305,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         {screen.kind === 'item' && screen.item.kind === 'math-place' && (
           <>
             <PlaceBoard slots={placeSlots} value={screen.item.value} verdict={verdict} />
-            <NumberPad options={screen.item.options} used={placeSlots.filter((x): x is number => x !== null)} onPick={pickNumber} disabled={phase !== 'idle'} />
+            <NumberPad
+              options={screen.item.options}
+              used={placeSlots.filter((x): x is number => x !== null)}
+              narrowed={narrow.one}
+              onPick={pickNumber}
+              disabled={phase !== 'idle'}
+            />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
