@@ -53,6 +53,33 @@ export type Item =
       options: string[];
       answer: string;
     }
+  /**
+   * 闪现回忆：字先亮一下再撑掉，然后从场上找它。
+   * 和「听音找字」考的不是同一件事——那个是耳朵记住音、眼睛在场上找；
+   * 这个要先把**形**记住。所以它的题面不念这个字的音，念了就是另一道找字题。
+   */
+  | {
+      kind: 'char-flash';
+      id: string;
+      unit: string;
+      ch: string;
+      speak: string;
+      options: string[];
+      answer: string;
+    }
+  /**
+   * 形近字：问法就是「听音找字」，换的是手上那副牌——干扰项强制取自形近组。
+   * 在屏上它不靠新动作立住，靠「光看字形分不出来」这一件事。
+   */
+  | {
+      kind: 'char-near';
+      id: string;
+      unit: string;
+      ch: string;
+      speak: string;
+      options: string[];
+      answer: string;
+    }
   | {
       kind: 'char-compose';
       id: string;
@@ -81,6 +108,19 @@ export type Item =
       op: '+' | '-';
       b: number;
       steps: [number, number];
+      options: number[];
+    }
+  | {
+      kind: 'math-pair';
+      id: string;
+      unit: string;
+      a: number;
+      op: '+' | '-';
+      b: number;
+      /** 凑成整十那个空：还差几 / 先减掉几 */
+      answer: number;
+      /** 凑到哪个整十数上 */
+      target: number;
       options: number[];
     }
   | {

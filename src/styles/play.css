@@ -218,6 +218,13 @@
   transform-origin: 60px 56px;
 }
 
+/* 他在想的时候它也在想。只出现一次、只停留一会儿：
+   一直在动就变成了催他 */
+.bean--think .bean__eyes {
+  transform: translateY(-1.6px);
+  transform-origin: 60px 56px;
+}
+
 /* ---------- 题面 ---------- */
 .ear {
   width: 64px;
@@ -421,6 +428,24 @@
 
 .saybeat svg {
   color: #7d8f7f;
+}
+
+/* 他念完、豆子应了一声：算式亮一下。一个「我听见了」的回声，
+   没有判对错的意思——算术那一拍没有现成句子可念，这是唯一的回应 */
+.saybeat.is-heard {
+  animation: saybeat-heard 0.62s ease-out both;
+}
+
+@keyframes saybeat-heard {
+  0% {
+    box-shadow: 0 0 0 0 rgba(240, 195, 126, 0.6);
+  }
+  40% {
+    box-shadow: 0 0 0 12px rgba(240, 195, 126, 0.16);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(240, 195, 126, 0);
+  }
 }
 
 .saybeat__line {

@@ -36,6 +36,7 @@ import {
   NumberPad,
   PickBoard,
   PlaceBoard,
+  PairBoard,
   StepsBoard,
   TeachBoard,
   ToneBoard,
@@ -106,6 +107,22 @@ const RETRY_GAP = 3;
 
 /** 语音念完之后多久算「想了一会儿」。全图唯一凭经验拍的数，按他实际反应改 */
 const THINK_MS = 2500;
+
+/** 想了这么久还没落手，豆子跟他一起想一下：短于这个数就成了催他 */
+const THINK_WAIT_MS = 8000;
+/** 「一起想」停留多久：只够被看见，不够变成表演 */
+const THINK_SHOW_MS = 1800;
+
+/** 梯子落下来的第一级要等他回过神：错音、豆子、诊断句都在抢这一刻 */
+const LADDER_GAP = 320;
+/** 两块之间的间隔：一级一级落，才看得出「范围在变小」 */
+const LADDER_STEP = 280;
+/** 他念完、豆子应一声之后，等这个数才出箭头 */
+const HEARD_MS = 720;
+
+/** 闪现题：字亮多久、拿掉之后空多久再摆候选。空档留给「刚才那个形」散掉 */
+const FLASH_MS = 2000;
+const FLASH_GAP = 450;
 
 /** 他刚才是怎么答的。三档只决定「哪一类反应」，不决定好坏 */
 type Tier = 'fast' | 'slow' | 'retry';
@@ -197,6 +214,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [nextReady, setNextReady] = useState(false);
   /** 答对之后那一拍：等他开口。它比箭头早一步——他念完，小土豆才念回去，才出箭头 */
   const [sayBeat, setSayBeat] = useState<SayBeat | null>(null);
+  /** 他念完了、豆子应了一声：算式亮一下。算术那一拍没有可念的句子，只剩这一个回应 */
+  const [heard, setHeard] = useState(false);
+  /** 他在想：语音念完超过 THINK_SHOW_MS 还没有动作，豆子跟他一起想一下（一屏只一次） */
+  const [think, setThink] = useState(false);
+  /** 闪现回忆的时序：wait 等指令念完 → show 亮字 → gap 空一下 → hide 摆候选 */
+  const [flash, setFlash] = useState<'wait' | 'show' | 'gap' | 'hide'>('hide');
   /** 第一击的梯子：下一屏之前一直留在场上 */
   const [narrow, setNarrow] = useState<Narrow>(NO_NARROW);
   /** 描红：写着哪一个字。一次课里同一个字只描一次 */
@@ -249,6 +272,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 他这一下落的到底是哪一块：划梯子时要绕开它（划掉他刚点过的等于白划） */
   const tried = useRef<{ one?: string | null; sm?: string | null; ym?: string | null }>({});
   const grew = useRef<Grow[]>([]);
+  /** 这一屏已经陪他想过一回了 */
+  const thought = useRef(false);
+  /** phase 的 ref 版：定时器里要问「他现在是不是还在想」 */
+  const phaseRef = useRef<Phase>('idle');
   /** 这一趟错在哪一类（诊断句 → 次数）：收尾那句给家长的从这里挑第一个 */
   const hintTally = useRef(new Map<string, number>());
   const wrongCount = useRef(0);
@@ -287,9 +314,19 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     const token = ++quietToken.current;
     quietAt.current = null;
     void whenQuiet().then(() => {
-      if (quietToken.current === token) quietAt.current = performance.now();
+      if (quietToken.current !== token) return;
+      quietAt.current = performance.now();
+      // 他在想的时候豆子也在想。一屏只一次：反复动就成了催他
+      if (thought.current) return;
+      const id = window.setTimeout(() => {
+        if (quietToken.current !== token || phaseRef.current !== 'idle') return;
+        thought.current = true;
+        setThink(true);
+        later(() => setThink(false), THINK_SHOW_MS);
+      }, THINK_WAIT_MS);
+      timers.current.push(id);
     });
-  }, []);
+  }, [later]);
 
   const say = useCallback(
     (text: string) => {
@@ -302,6 +339,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   useEffect(() => {
     sfx.setMuted(muted);
   }, [muted]);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   /** 这一趟是哪一科：收尾那句话只说这一科，全书共用的账不能串味 */
   const subjectKind: UnitKind = isChar ? 'char' : isMath ? 'math' : isEn ? 'en' : 'syl';
@@ -326,6 +367,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   const speakOfItem = useCallback(
     (item: Item): string => {
+      // 闪现题的题面是那个字的形：念出来就变成听音找字了
+      if (item.kind === 'char-flash') return '';
+      // 凑十找朋友只问一个空：念整道算式（八加五）会把题面念成另一道题
+      if (item.kind === 'math-pair') return '';
       if (item.kind === 'math-fill' || item.kind === 'math-steps') return mathSpeech(item.a, item.op, item.b);
       if (item.kind === 'math-model') return localizeNumbers(item.text);
       if (item.kind === 'math-place') return cnNumber(item.value);
@@ -373,16 +418,32 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setNarrow(NO_NARROW);
     setWrite(null);
     tried.current = {};
+    setHeard(false);
+    setThink(false);
+    setFlash('hide');
+    thought.current = false;
     advancing.current = false;
     handToken.current += 1;
     if (!screen) return;
     // 先说要干什么，再念这道题本身：孩子不认字，任务句是他唯一能知道「这屏要干什么」的通道
     const hint = instructionOf(screen);
     if (screen.kind === 'teach') playSequence([hint, ...teachLine(screen.card, isMath)], { muted });
-    else playSequence([hint, speakOfItem(screen.item)], { muted });
+    else playSequence([hint, speakOfItem(screen.item)].filter(Boolean), { muted });
     // 语音没念完他还没开始想：分级的计时起点是这一刻，不是屏幕出现那一下
     armQuiet();
-  }, [at, screen, isChar, speakOfItem, muted, armQuiet]);
+
+    // 闪现回忆：等任务句念完再亮字。指令还没说完字就没了，等于没给
+    if (screen.kind === 'item' && screen.item.kind === 'char-flash') {
+      const token = quietToken.current;
+      setFlash('wait');
+      void whenQuiet().then(() => {
+        if (quietToken.current !== token) return;
+        setFlash('show');
+        later(() => setFlash('gap'), FLASH_MS);
+        later(() => setFlash('hide'), FLASH_MS + FLASH_GAP);
+      });
+    }
+  }, [at, screen, isChar, speakOfItem, muted, armQuiet, later]);
 
   // 收尾的告别：走完的人听「明天还会见到这几块 + 那几块」，中途离开的人听「这次先到这里」
   useEffect(() => {
@@ -559,6 +620,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           case 'math-fill':
             setPicks([item.answer]);
             break;
+          case 'math-pair':
+            setPicks([item.answer]);
+            break;
           case 'math-model':
             setOpPick(item.op);
             setPicks([item.answer]);
@@ -591,7 +655,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    */
   const speakQuestion = useCallback(
     (item: Item) => {
-      playSequence([hintOf(item), speakOfItem(item)], { muted });
+      playSequence([hintOf(item), speakOfItem(item)].filter(Boolean), { muted });
       armQuiet();
     },
     [armQuiet, isChar, muted, speakOfItem],
@@ -675,17 +739,25 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const sayIt = useCallback(() => {
     const beat = sayBeat;
     if (!beat) return;
-    setSayBeat(null);
     if (!beat.speak) {
-      setNextReady(true);
+      // 算术这一拍没有可念的句子：豆子念不出来，但「他念了」这件事得有个回声。
+      // 牌再亮一下就收，不是判对错，只是「我在听」。
+      setHeard(true);
+      sfx.heard();
+      later(() => {
+        setHeard(false);
+        setSayBeat(null);
+        setNextReady(true);
+      }, HEARD_MS);
       return;
     }
+    setSayBeat(null);
     const token = ++handToken.current;
     say(beat.speak);
     void whenQuiet().then(() => {
       if (handToken.current === token) setNextReady(true);
     });
-  }, [say, sayBeat]);
+  }, [say, sayBeat, later]);
 
   /**
    * 第二次还错：这才教。
@@ -826,8 +898,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       struck.current.set(item.id, strikes);
 
       if (strikes === 1) {
-        // 先摆梯子：诊断句念完把板子还给他时，已经被排除的那几块已经能看见了
-        setNarrow(makeNarrow(item));
+        // 梯子分两级落下：一下子全变灰，等于没发生——他这会儿眼睛在豆子身上、
+        // 耳朵在错音上，而诊断句紧接着就起。落得早一点、慢一点，才看得见「范围在变小」
+        const ladder = makeNarrow(item);
+        setNarrow(NO_NARROW);
+        const first = { one: ladder.one.slice(0, 1), sm: ladder.sm.slice(0, 1), ym: ladder.ym.slice(0, 1) };
+        later(() => setNarrow(first), LADDER_GAP);
+        later(() => setNarrow(ladder), LADDER_GAP + LADDER_STEP);
         // oops 只是豆子和音效：板子锁住但不判对错，答案是第二击的事
         setPhase('oops');
         playBeanFx('miss');
@@ -877,7 +954,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       judgeAndReport(item, judgePick(value, item.answer).ok, item.unit, hint);
       return;
     }
-    if (item.kind !== 'pick' && item.kind !== 'char-find' && item.kind !== 'char-compose') return;
+    if (item.kind !== 'pick' && item.kind !== 'char-find' && item.kind !== 'char-flash' && item.kind !== 'char-near' && item.kind !== 'char-compose') return;
     setPicked(value);
     tried.current = { one: value };
     judgeAndReport(item, judgePick(value, item.answer).ok, item.unit);
@@ -963,6 +1040,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     if (from >= 0) next[from] = null;
     next[index] = ch;
     applyBuilt(next);
+    sfx.seat();
     judgeBuild(next);
   }
 
@@ -976,6 +1054,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     if (empty < 0) return;
     next[empty] = ch;
     applyBuilt(next);
+    sfx.seat();
     judgeBuild(next);
   }
 
@@ -1011,6 +1090,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       setPicks(next);
       tried.current = { one: String(value) };
       judgeAndReport(item, opPick === item.op && value === item.answer, item.unit);
+      return;
+    }
+    if (item.kind === 'math-pair') {
+      setPicks([value]);
+      tried.current = { one: String(value) };
+      judgeAndReport(item, value === item.answer, item.unit);
       return;
     }
     if (item.kind === 'math-fill') {
@@ -1304,7 +1389,29 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <EnBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
         )}
 
-        {screen.kind === 'item' && (screen.item.kind === 'char-find' || screen.item.kind === 'char-compose') && (
+        {screen.kind === 'item' && screen.item.kind === 'char-flash' && (
+          // 候选要等字撑掉之后才出现：先看着找，就白记了。
+          // 这一题型不挂听筒：题面是形，没有可重听的东西
+          flash === 'hide' ? (
+            <CharField
+              options={screen.item.options}
+              picked={picked}
+              answer={screen.item.answer}
+              locked={phase === 'oops'}
+              narrowed={narrow.one}
+              onPick={pickOption}
+            />
+          ) : (
+            <div className="flashstage">
+              <span className={flash === 'show' ? 'flashchar is-on' : 'flashchar'}>
+                {flash === 'show' ? screen.item.ch : ''}
+              </span>
+            </div>
+          )
+        )}
+
+        {screen.kind === 'item' &&
+          (screen.item.kind === 'char-find' || screen.item.kind === 'char-near' || screen.item.kind === 'char-compose') && (
           <>
             {screen.item.kind === 'char-compose' && <ComposePrompt parts={screen.item.parts} />}
             <CharField
@@ -1338,6 +1445,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
                 disabled={phase !== 'idle'}
               />
             )}
+            <div className="ear-row">
+              <Ear onTap={() => speakQuestion(screen.item)} />
+            </div>
+          </>
+        )}
+
+        {screen.kind === 'item' && screen.item.kind === 'math-pair' && (
+          <>
+            <PairBoard item={screen.item} filled={picks} verdict={verdict} />
+            <NumberPad
+              options={screen.item.options}
+              used={picks}
+              narrowed={narrow.one}
+              onPick={pickNumber}
+              disabled={phase !== 'idle'}
+            />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -1412,7 +1535,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {/* 答对之后的第二拍：这一下交给他念。点它，小土豆把这一句念回去 */}
         {sayBeat && (
-          <button type="button" className="saybeat" onClick={sayIt} aria-label={SAY_HINT}>
+          <button
+            type="button"
+            className={heard ? 'saybeat is-heard' : 'saybeat'}
+            onClick={sayIt}
+            aria-label={SAY_HINT}
+          >
             {sayBeat.lines.map((line, i) => (
               <b key={`${i}-${line}`} className={sayBeat.lines.length > 1 ? 'saybeat__line is-small' : 'saybeat__line'}>
                 {line}
@@ -1479,7 +1607,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
                       ? 'gasp'
                       : 'focus'
             }
-            pose={pose ?? (beat ? 'turn' : undefined)}
+            pose={pose ?? (beat ? 'turn' : think ? 'think' : undefined)}
           />
           {praise && !beanFx ? (
             <span className="praise" role="status">

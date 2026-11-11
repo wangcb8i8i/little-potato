@@ -50,6 +50,8 @@ export function optionListOf(item: Item): string[] {
   switch (item.kind) {
     case 'pick':
     case 'char-find':
+    case 'char-flash':
+    case 'char-near':
     case 'char-compose':
       return [...item.options];
     case 'en-pick':
@@ -57,6 +59,7 @@ export function optionListOf(item: Item): string[] {
       return item.options.map((option) => option.text);
     case 'math-fill':
     case 'math-model':
+    case 'math-pair':
     case 'math-steps':
     case 'math-place':
       return item.options.map(String);
@@ -69,12 +72,15 @@ export function answerListOf(item: Item): string[] {
   switch (item.kind) {
     case 'pick':
     case 'char-find':
+    case 'char-flash':
+    case 'char-near':
     case 'char-compose':
     case 'en-pick':
     case 'en-find':
       return [item.answer];
     case 'math-fill':
     case 'math-model':
+    case 'math-pair':
       return [String(item.answer)];
     // 两项的值都得保住：凑十的答案可能就是同一个数要拿两次
     case 'math-steps':

@@ -54,6 +54,20 @@ button:disabled {
     transparent 0 10px,
     rgba(61, 50, 38, 0.16) 10px 11px
   );
+  /* 它是当场发生的一件事，不是一个静态状态：孩子这会儿眼睛在豆子身上，
+     不演出「退下去」的过程，这一阶等于没发生 */
+  animation: out-sink 0.34s cubic-bezier(0.34, 1.2, 0.64, 1) both;
+}
+
+@keyframes out-sink {
+  from {
+    opacity: 1;
+    filter: none;
+  }
+  to {
+    opacity: 0.36;
+    filter: grayscale(0.7);
+  }
 }
 
 .app-shell {

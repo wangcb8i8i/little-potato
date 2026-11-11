@@ -34,7 +34,7 @@ export type MathLevel = {
   goal: string;
   category: string;
   practice: number;
-  kinds: ('fill' | 'steps' | 'model' | 'place')[];
+  kinds: ('fill' | 'steps' | 'pair' | 'model' | 'place')[];
 };
 
 export const MATH_LEVELS: MathLevel[] = [
@@ -45,7 +45,7 @@ export const MATH_LEVELS: MathLevel[] = [
     goal: '遇到 8+5，先把 8 凑成 10',
     category: 'carry20',
     practice: 12,
-    kinds: ['steps', 'fill'],
+    kinds: ['steps', 'pair', 'fill'],
   },
   {
     bank: 'math',
@@ -54,7 +54,7 @@ export const MATH_LEVELS: MathLevel[] = [
     goal: '遇到 13−5，先减到 10',
     category: 'borrow20',
     practice: 12,
-    kinds: ['steps', 'fill'],
+    kinds: ['steps', 'pair', 'fill'],
   },
   {
     bank: 'math',
@@ -81,7 +81,7 @@ export const MATH_LEVELS: MathLevel[] = [
     goal: '个位加超十、不够减，都要进位或借位',
     category: 'carry100',
     practice: 12,
-    kinds: ['steps', 'fill'],
+    kinds: ['steps', 'pair', 'fill'],
   },
   {
     bank: 'math',
@@ -162,6 +162,29 @@ function makeSteps(p: Problem, rand: () => number, id: string): Item | null {
   };
 }
 
+/**
+ * 凑十找朋友：只问一个空——「还差几才凑成整十」。
+ *
+ * 答案直接取题库里的第一步，不自己算（10 − a % 10）：进位到 100 以内时凑的是整十，
+ * 不是十，自己算一遍就会在 28+35 这种题上把空填到 2 以外去。
+ * 这一步是补过程的前置动作：两步之间的配合可以错，但「七的朋友是三」不能不会。
+ */
+function makePair(p: Problem, rand: () => number, id: string): Item | null {
+  if (!p.steps) return null;
+  const [first] = p.steps;
+  return {
+    kind: 'math-pair',
+    id,
+    unit: unitKey('math', p.id),
+    a: p.a,
+    op: p.op,
+    b: p.b,
+    answer: first,
+    target: p.op === '+' ? p.a + first : p.a - first,
+    options: numberOptions(first, rand, [1, -1, 2, -2, 3, -3, 4, -4]),
+  };
+}
+
 function makeModel(p: Problem, rand: () => number, id: string): Item | null {
   if (!p.text) return null;
   return {
@@ -239,6 +262,7 @@ export function planMathLesson(level: MathLevel, book: Book, today: string, seed
         const kind = kinds[i];
         if (kind === 'model') item = makeModel(p, rand, id);
         else if (kind === 'steps') item = makeSteps(p, rand, id) ?? makeFill(p, rand, id);
+        else if (kind === 'pair') item = makePair(p, rand, id) ?? makeFill(p, rand, id);
         else item = makeFill(p, rand, id);
       }
     }

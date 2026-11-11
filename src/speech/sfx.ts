@@ -231,6 +231,32 @@ export function bloom(): void {
 }
 
 /**
+ * 落位：一块牌子坐进槽里。
+ *
+ * 只说明「它进去了」，不说「它对了」——对错在这里必须同一声音，
+ * 否则答对前的那一下就把判定漏给他了。
+ */
+export function seat(): void {
+  const a = audio();
+  if (!a || muted) return;
+  const t = a.ctx.currentTime;
+  tone(a.ctx, a.out, 262, t, 0.06, 0.1);
+  tone(a.ctx, a.out, 196, t + 0.012, 0.08, 0.08);
+}
+
+/**
+ * 听见了：他开口念完，豆子应一声。
+ *
+ * 比「对」轻得多——它只说「我在听」，不是「你念对了」。没有语音识别，
+ * 这是唯一能给的回应；再重一点就成了他在等她判对错。
+ */
+export function heard(): void {
+  const a = audio();
+  if (!a || muted) return;
+  tone(a.ctx, a.out, 587.33, a.ctx.currentTime, 0.14, 0.09);
+}
+
+/**
  * 错：一个音柔柔往下滑。
  *
  * 不能是报警声——它得跟人声那句「再试一次」一个语气。禁止方波、禁止低频重击。

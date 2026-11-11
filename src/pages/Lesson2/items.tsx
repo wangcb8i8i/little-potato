@@ -633,6 +633,34 @@ export function FillBoard({
   );
 }
 
+/**
+ * 凑十找朋友：整道题只留一个空——「还差几才凑成整十」。
+ *
+ * 空在第二个加数/减数上，凑到的那个整十数是给定的：孩子要算的是缺口，
+ * 不是结果。这就是补过程题的第一步，单独抽出来问。
+ */
+export function PairBoard({
+  item,
+  filled,
+  verdict,
+}: {
+  item: Extract<Item, { kind: 'math-pair' }>;
+  filled: number[];
+  verdict: Verdict;
+}) {
+  const sign = item.op === '+' ? '+' : '−';
+  const wrong = verdict === 'wrong' && filled[0] !== undefined && filled[0] !== item.answer;
+  return (
+    <div className="eq">
+      {item.a} {sign}{' '}
+      <span className={wrong ? 'blank is-wrong' : filled[0] === undefined ? 'blank' : 'blank is-filled'}>
+        {filled[0] === undefined ? '?' : filled[0]}
+      </span>{' '}
+      = {item.target}
+    </div>
+  );
+}
+
 /** 建模：先读一句话，再定用加还是用减 */
 export function ModelPrompt({
   text,

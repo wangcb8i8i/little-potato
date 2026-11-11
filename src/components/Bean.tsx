@@ -1,7 +1,7 @@
 type Mood = 'calm' | 'focus' | 'happy' | 'grin' | 'gasp' | 'droop' | 'proud';
 
 /** 答对时的姿态。豆子没有手和腿，反应只能落在眼睛与朝向上 */
-type Pose = 'squint' | 'wide' | 'turn';
+type Pose = 'squint' | 'wide' | 'turn' | 'think';
 
 type Props = { size?: number; mood?: Mood; pose?: Pose; className?: string; idle?: boolean };
 
@@ -96,7 +96,14 @@ function Mouth({ mood }: { mood: Mood }) {
 /** 小土豆（小土豆）：豆子伙伴。扁平色块，不描边；只换表情与歪头，不变形、不换装。
  *  `idle` 打开待机的呼吸与眨眼，只有一直看着他的页面（首页）需要。 */
 export function Bean({ size = 132, mood = 'calm', pose, className, idle }: Props) {
-  const tilt = mood === 'gasp' ? 'rotate(-9 60 74)' : pose === 'turn' ? 'rotate(-13 60 74)' : undefined;
+  const tilt =
+    mood === 'gasp'
+      ? 'rotate(-9 60 74)'
+      : pose === 'turn'
+        ? 'rotate(-13 60 74)'
+        : pose === 'think'
+          ? 'rotate(6 60 74)'
+          : undefined;
   const blush = mood !== 'gasp' && mood !== 'droop';
   return (
     <svg

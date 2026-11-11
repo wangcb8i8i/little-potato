@@ -11,6 +11,7 @@
 import charLevelsJson from './data/charLevels.json';
 import pagesJson from './data/pages.json';
 import composeJson from './data/compose.json';
+import charNearJson from './data/charNear.json';
 import charsJson from './data/chars.json';
 import strokesJson from './data/strokes.json';
 import type { StrokeShape } from './stroke.ts';
@@ -35,9 +36,25 @@ export type CharEntry = { ch: string; py: string; speak: string; parts: string[]
 export const CHAR_LEVELS: CharLevel[] = charLevelsJson as CharLevel[];
 export const CHAR_BY_CH = new Map((charsJson as CharEntry[]).map((c) => [c.ch, c]));
 const ALL_CHARS = (charsJson as CharEntry[]).map((c) => c.ch);
+const ALL_SET = new Set(ALL_CHARS);
 
 const COMPOSE = composeJson as { ch: string; parts: string[]; kind: string }[];
 const COMPOSE_BY_RESULT = new Map(COMPOSE.map((c) => [c.ch, c]));
+
+/**
+ * 形近字：只差一两笔、光看字形分不出来的那一组。
+ *
+ * 这张表是手写的，不是算出来的：字形相似度机器算得出来，但「六岁的孩子会搞混哪两个」
+ * 是另一件事——笔画数差得远的两字不会混，差在一点一横的才会。
+ * 只收字表里真有的字：字体子集跟着字表走，表外字上屏是空白。
+ */
+const NEAR_GROUPS = (charNearJson as { groups: string[][] }).groups;
+const NEAR_OF = (() => {
+  const map = new Map<string, string[]>();
+  for (const group of NEAR_GROUPS)
+    for (const ch of group) map.set(ch, group.filter((other) => other !== ch));
+  return map;
+})();
 
 /**
  * 笔顺：每笔是一串坐标（0–100，y 向下）。没有数据的字不摆描红——宁可不教，不教错。
@@ -149,7 +166,7 @@ function distractors(level: CharLevel, target: string, rand: () => number, k: nu
   return [...inLevel, ...outside].slice(0, k);
 }
 
-function makeFind(level: CharLevel, ch: string, rand: () => number, id: string): Item {
+function makeFind(level: CharLevel, ch: string, rand: () => number, id: string): Extract<Item, { kind: 'char-find' | 'char-flash' | 'char-near' }> {
   const entry = CHAR_BY_CH.get(ch)!;
   return {
     kind: 'char-find',
@@ -175,6 +192,39 @@ function makeCompose(level: CharLevel, ch: string, rand: () => number, id: strin
     parts: made.parts,
     speak: entry.speak,
     options: shuffled([ch, ...distractors(level, ch, rand, 5)], rand),
+    answer: ch,
+  };
+}
+
+/**
+ * 闪现回忆：同一个字，把「看着找」换成「记住再找」。
+ * 干扰项与找字题完全同一套，变的只是屏上的时序。
+ */
+function makeFlash(level: CharLevel, ch: string, rand: () => number, id: string): Item {
+  return { ...makeFind(level, ch, rand, id), kind: 'char-flash' };
+}
+
+/**
+ * 形近字：问法就是听音找字，换的是手上那副牌。
+ *
+ * 干扰项先取同组的形近字，不够才用普通干扰项补齐。同音节异调的同组字不能用：
+ * 音源把孤立三声拉平了，听不出差别——那不是认字的问题。
+ * 同组里一个能用的都不剩就不出这类题：只摆一个形近字，仍只是一道找字题。
+ */
+function makeNear(level: CharLevel, ch: string, rand: () => number, id: string): Item | null {
+  const base = baseOf(ch);
+  const family = (NEAR_OF.get(ch) ?? []).filter((other) => ALL_SET.has(other) && baseOf(other) !== base);
+  if (!family.length) return null;
+  const entry = CHAR_BY_CH.get(ch)!;
+  const near = shuffled(family, rand).slice(0, 3);
+  const rest = distractors(level, ch, rand, 5).filter((other) => !near.includes(other));
+  return {
+    kind: 'char-near',
+    id,
+    unit: unitKey('char', ch),
+    ch,
+    speak: entry.speak,
+    options: shuffled([ch, ...near, ...rest].slice(0, 6), rand),
     answer: ch,
   };
 }
@@ -250,6 +300,14 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
   const familyOk =
     Boolean(level.radical) &&
     level.chars.filter((ch) => CHAR_BY_CH.get(ch)?.parts.includes(level.radical!)).length >= 2;
+  // 形近兄弟够不够用，和「组字」一样得先算：预算按目标数拍，就会排进凑不出干扰项的字，
+  // 那个位子静默退化成找字，排好的节奏当场乱掉
+  const hasNear = (ch: string) =>
+    (NEAR_OF.get(ch) ?? []).some((other) => ALL_SET.has(other) && baseOf(other) !== baseOf(ch));
+  // 只算组字位拿不走的那些字：预算按「有兄弟的字」算，组字位先挑过一遍，
+  // 形近位就会排进去一个凑不出干扰项的字，那个位子静默退化成找字
+  const nearOnly = (ch: string) => hasNear(ch) && !COMPOSE_BY_RESULT.has(ch);
+  const nearable = targets.filter((ch) => !untracked.has(ch) && !retry.includes(ch) && nearOnly(ch)).length;
   // 可拼的词：两个字都进过场，一节课里同一个词只用一次
   const used = new Set<string>();
   const builds: { ch: string; word: string }[] = [];
@@ -263,7 +321,9 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
 
   // 词够多就以拼词为主（那是「做出来」）；词少就以找字为主，拼词当稀缺题型穿插。
   // 第一关只有三个可拼词，也会在第 2–3 题就遇到一个。
-  const enough = builds.length >= Math.ceil(targets.length / 2);
+  // 有两个词就把拼词立成主型：拼词是这一科的「做出来」，
+  // 词不够时多出来的位子自然退回找字（构造链会掉下去），不需要按比例先掐死
+  const enough = builds.length >= 2;
   const kinds = planKinds(
     enough ? 'char-build' : 'char-find',
     targets.length,
@@ -275,20 +335,30 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
         : [{ kind: 'char-build', budget: builds.length }]),
       { kind: 'char-compose', budget: composable },
       ...(familyOk ? [{ kind: 'char-family', budget: Math.floor(targets.length / 4) }] : []),
+      // 闪现回忆：不靠数据，但要限量——它是这一关里唯一的「先把形记住」的动作，
+      // 占多了这关就变成记忆课。排在最后：预算被砍时先砍它，不动拼词与组字
+      { kind: 'char-flash', budget: Math.floor(targets.length / 4) },
+      // 形近字：上限取「真有形近兄弟的字数」和四分之一题量中小的那个。
+      // 它是同一种问法的另一副牌，不该占掉拼词与组字的位置
+      { kind: 'char-near', budget: Math.min(nearable, Math.floor(targets.length / 4)) },
     ],
     seed + 31,
   );
-  // 先把能拆的字留给组字位：抽题顺序是「到期优先」，让找字先挑会把它们吃掉，
-  // 组字位就只能退化成找字，排好的序列当场塌回一串同型题。
-  // 待回炉的字不动：它是「开课第一件事」，不能被组字位挤到后面。
+  // 先把能拆的字留给组字位，再把有形近兄弟的留给形近位：抽题顺序是「到期优先」，
+  // 让找字先挑会把它们吃掉，排好的序列当场塌回一串同型题。
+  // 待回炉的字不动：它是「开课第一件事」，不能被别的题型挤到后面。
   const pool = [...targets];
   const picked: string[] = new Array(kinds.length).fill('');
   const buildQueue = [...builds];
-  kinds.forEach((kind, i) => {
-    if (kind !== 'char-compose') return;
-    const at = pool.findIndex((ch) => !untracked.has(ch) && !retry.includes(ch) && COMPOSE_BY_RESULT.has(ch));
-    if (at >= 0) picked[i] = pool.splice(at, 1)[0];
-  });
+  const takeFor = (kind: string, usable: (ch: string) => boolean) => {
+    kinds.forEach((k, i) => {
+      if (k !== kind || picked[i]) return;
+      const at = pool.findIndex((ch) => !untracked.has(ch) && !retry.includes(ch) && usable(ch));
+      if (at >= 0) picked[i] = pool.splice(at, 1)[0];
+    });
+  };
+  takeFor('char-compose', (ch) => COMPOSE_BY_RESULT.has(ch));
+  takeFor('char-near', nearOnly);
   kinds.forEach((_, i) => {
     if (!picked[i] && pool.length) picked[i] = pool.shift()!;
   });
@@ -305,6 +375,8 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
     }
     if (!item && kind === 'char-family') item = makeFamily(level, rand, `${level.id}-fam${i}`);
     if (!item && kind === 'char-compose' && ch) item = makeCompose(level, ch, rand, `${level.id}-cmp${i}`);
+    if (!item && kind === 'char-flash' && ch) item = makeFlash(level, ch, rand, `${level.id}-fls${i}`);
+    if (!item && kind === 'char-near' && ch) item = makeNear(level, ch, rand, `${level.id}-nar${i}`);
     if (!item) {
       ch = ch || targets[i] || '';
       if (!ch) return;
@@ -322,6 +394,10 @@ export function retryChar(level: CharLevel, item: Item, rand: () => number, id: 
     return makeCompose(level, item.ch, rand, id) ?? makeFind(level, item.ch, rand, id);
   }
   if (item.kind === 'char-compose') return makeFind(level, item.ch, rand, id);
+  // 闪过的那一下不算题型：回炉换回看得见的找字，才看得出他还认不认得
+  if (item.kind === 'char-flash') return makeFind(level, item.ch, rand, id);
+  // 形近字认错了，回炉回到普通找字：先确认这个字本身认得，再谈分不分得清
+  if (item.kind === 'char-near') return makeFind(level, item.ch, rand, id);
   if (item.kind === 'char-family') return makeFind(level, item.answer[0], rand, id);
   // 拼词错了换回找字：同一个知识点换个形制，不是让他再拼一次刚拼过的那个词
   if (item.kind === 'char-build') return makeFind(level, item.chars[0], rand, id);

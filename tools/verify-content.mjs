@@ -226,6 +226,9 @@ const charLevels = read('src/learn/data/charLevels.json');
 const compose = read('src/learn/data/compose.json');
 const words = read('src/learn/data/words.json');
 const charSet = new Set(chars.map((c) => c.ch));
+const nearOf = new Map();
+for (const group of read('src/learn/data/charNear.json').groups)
+  for (const ch of group) nearOf.set(ch, group.filter((other) => other !== ch));
 
 check('字关覆盖的字都在字表里且不重复', () => {
   const seen = new Set();
@@ -280,6 +283,28 @@ check('组字表：两块都是字，结果在表内，拆的不是纯笔画', (
     assert(!NUMERALS.has(entry.ch), `${entry.ch} 是数字，拆法不可靠`);
   }
   return `${compose.length} 条`;
+});
+
+check('形近字表：组里都是表内的字，同组不同音', () => {
+  const near = read('src/learn/data/charNear.json');
+  const seen = new Set();
+  let pairs = 0;
+  for (const group of near.groups) {
+    assert(group.length >= 2, `${group.join('')} 只有一个字，不算一组`);
+    assert(new Set(group).size === group.length, `${group.join('')} 组内有重复`);
+    for (const ch of group) {
+      assert(charSet.has(ch), `形近组里的 ${ch} 不在字表`);
+      if (seen.has(ch)) {
+        assert(false, `${ch} 出现在两个形近组里：分不清它是谁家的兄弟`);
+      }
+      seen.add(ch);
+    }
+    // 同组必须读得出差别：同音节异调在音源里分不开，摆上去就是送分
+    const bases = group.map((ch) => (chars.find((c) => c.ch === ch)?.py ?? '').replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, (m) => ({ ā: 'a', á: 'a', ǎ: 'a', à: 'a', ē: 'e', é: 'e', ě: 'e', è: 'e', ī: 'i', í: 'i', ǐ: 'i', ì: 'i', ō: 'o', ó: 'o', ǒ: 'o', ò: 'o', ū: 'u', ú: 'u', ǔ: 'u', ù: 'u', ǖ: 'v', ǘ: 'v', ǚ: 'v', ǜ: 'v' })[m]));
+    pairs += group.length;
+    assert(new Set(bases).size >= 2, `${group.join('')} 整组同音，听不出差别`);
+  }
+  return `${near.groups.length} 组 / ${pairs} 个字`;
 });
 
 check('词表：两字词，两个字都在表内', () => {
@@ -546,6 +571,25 @@ check('识字题：答案在场上，且选项不重复', () => {
     }
   }
   return `${n} 道题`;
+});
+
+check('形近题：场上真有形近字，且答案只有一个', () => {
+  let n = 0;
+  for (const level of CHAR_LEVELS) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const plan = planCharLesson(level, EMPTY, '2026-01-01', seed);
+      for (const screen of plan.screens) {
+        if (screen.kind !== 'item' || screen.item.kind !== 'char-near') continue;
+        n += 1;
+        const item = screen.item;
+        assert(new Set(item.options).size === item.options.length, `${item.id}: 选项重复`);
+        assert(item.options.includes(item.answer), `${item.id}: 场上没有答案`);
+        const family = nearOf.get(item.ch) ?? [];
+        assert(item.options.some((ch) => ch !== item.ch && family.includes(ch)), `${item.id}: 场上没有一个形近字`);
+      }
+    }
+  }
+  return `${n} 道形近题`;
 });
 
 check('拼音题：答案在选项里', () => {
