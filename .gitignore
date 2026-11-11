@@ -4,6 +4,8 @@ dist
 .scratch
 *.local
 docs/
+.cognition/
+bin/
 
 # 开发期临时日志不入口
 *.log
