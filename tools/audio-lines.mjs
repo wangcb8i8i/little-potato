@@ -35,6 +35,11 @@ const PHRASES = [
   '点小土豆，他就跟着你读',
   '小土豆读得对不对',
   '把它递给小土豆',
+  // 算术：同一道退位减的两条路（对照屏上每栏一句）
+  '先把零头减掉，减到十',
+  '先把零头减掉，减到整十',
+  '先从十里减，再把零头加回来',
+  '先借一个十过来减，再把整十加回来',
   // 描红那一拍
   '跟着点，一笔一笔写',
   '小土豆会读了',
@@ -66,6 +71,8 @@ const CARRIER = new Map([['wo3', { said: '是，我', keep: 'tail' }]]);
 /** 英语的音色与语速。中文 −20% 是给「听懂指令」留的余量，英语整句照抄会拖得不像话 */
 export const EN_VOICE = 'en-US-AriaNeural';
 const EN_RATE = '-10%';
+/** 教卡的例句比短语再慢一档：零基础要跟着这团声音走，走太快就只剩噪音 */
+export const EN_SAY_RATE = '-22%';
 
 /**
  * @param {URL} root 仓库根目录（带结尾斜杠的 URL）
@@ -124,10 +131,26 @@ export function collectLines(root) {
     for (const word of page) add(word.w);
   }
 
+  // 教词卡：每关三个字，每个字两个词。词与它后面的那句话都要念——
+  // 那句话只念不上屏（字体子集只有字表里的字），所以它是孩子唯一能听到的「词指什么」。
+  for (const list of Object.values(read('src/learn/data/charWords.json'))) {
+    for (const entry of list) {
+      for (const word of entry.words) {
+        add(word.w);
+        add(word.said);
+      }
+    }
+  }
+
   // 英语短语：与中文不是一个嗓子。音色写在这里而不是全局，因为中文那 2321 条
   // 的键里写的是全局默认值——换全局音色会把中文整批重做
   for (const level of read('src/learn/data/enLevels.json')) {
     for (const phrase of level.phrases) addVoiced(phrase.text, EN_VOICE, EN_RATE);
+  }
+
+  // 英语教卡的例句：慢一档。它上屏，且是这一科唯一回答「这张图是什么」的东西
+  for (const level of read('src/learn/data/enLevels.json')) {
+    for (const entry of level.teach) addVoiced(entry.say, EN_VOICE, EN_SAY_RATE);
   }
 
   return lines;

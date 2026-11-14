@@ -11,7 +11,7 @@
  * 比拼音那种换题型弱，但比原样重考强：四选一靠排除也能蒙，六张蒙不动。
  */
 import { blockWrong, drawOf, neighborsOf, unitsOfEn, type EnLevel, type EnPhrase } from './enAttrs.ts';
-import { arcFrame, pickTargets, retryOf, teachTargets, unitKey, type Book } from './progress.ts';
+import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress.ts';
 import { planKinds } from './sequence.ts';
 import { rng } from './rng.ts';
 import type { Item, Plan, Screen } from './lesson.ts';
@@ -31,6 +31,11 @@ const PICK_OPTIONS = 4;
 const FIND_OPTIONS = 6;
 /** 示范卡最多几张：多了这一趟就变成第二堂课 */
 const TEACH_CARDS = 3;
+
+/**
+ * 一关要教的三个句子：句数与例句都写在关卡数据里（`enLevels.json` 的 teach）。
+ * 不 import 数据：这个模块要能在 Node 里直接跑，带 JSON 的 import 会被拦下。
+ */
 
 function byText(level: EnLevel, text: string): EnPhrase {
   const found = level.phrases.find((phrase) => phrase.text === text);
@@ -81,7 +86,14 @@ function teachCardOf(phrase: EnPhrase): EnTeachCard {
   return { parts: [], display: [phrase.text], speak: phrase.text, note: '', picture: phrase };
 }
 
-export function planEnLesson(level: EnLevel, book: Book, today: string, seed: number, first = true): Plan {
+/** 这一关的教卡：三句短语 + 每句后头一句英文。零基础听不懂没关系，听的是「这团声音指这张图」 */
+export const teachCardsOf = (level: EnLevel): EnTeachCard[] =>
+  level.teach.map((entry) => {
+    const card = teachCardOf(byText(level, entry.text));
+    return { ...card, example: entry.say, speak: entry.text };
+  });
+
+export function planEnLesson(level: EnLevel, book: Book, today: string, seed: number, teach = true): Plan {
   const rand = rng(seed + 97);
   const units = unitsOfEn(level);
   const retryAll = retryOf(book, units, 'en');
@@ -105,7 +117,7 @@ export function planEnLesson(level: EnLevel, book: Book, today: string, seed: nu
   const targets = [...frame.head, ...retry, ...picked, ...frame.tail];
   const untracked = new Set(warm);
 
-  const cards = first ? teachTargets(book, targets, 'en', today, TEACH_CARDS).map((text) => teachCardOf(byText(level, text))) : [];
+  const cards = teach ? teachCardsOf(level) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   const kinds = planKinds('en-pick', targets.length, [{ kind: 'en-find', budget: Infinity }], seed + 97);

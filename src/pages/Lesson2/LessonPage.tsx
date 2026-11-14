@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { displaySyllable } from '@/learn/pinyin';
-import { planLesson, retryFor, rng, type Item, type Screen } from '@/learn/lesson';
+import { planLesson, retryFor, retryScreen, rng, type Item, type Screen } from '@/learn/lesson';
+import { sayBeatOf, type SayBeat } from '@/learn/sayBeat';
 import { speakOfPart, type Level, type TeachCard } from '@/learn/levels/pinyin';
 import { planCharLesson, retryChar, CHAR_BY_CH, strokesOf, type CharLevel } from '@/learn/charLesson';
 import { planMathLesson, planMathReview, retryMath, type MathLevel } from '@/learn/mathLesson';
@@ -70,11 +71,17 @@ function speakOfPiece(part: string): string | null {
  *
  * 只念结果等于先看答案不讲解——孩子听见的是「这是什么」，不是「它由什么组成」。
  * 算术卡的 speak 本来就是整句（八加二，凑成十），拆成数字反而把口诀念散了。
+ *
+ * 识字卡多一段：字念完，接它的词，每个词后头跟着一句它站得进去的话。
+ * 词与句连着念，不是并列的两样东西——他要听见的是「这个字在这个词里、这个词用在这处」。
  */
 function teachLine(card: TeachCard, isMath: boolean): string[] {
   if (isMath) return [card.speak];
   const pieces = card.parts.map(speakOfPiece).filter((speak): speak is string => !!speak);
-  return [...pieces, card.speak];
+  const words = (card.words ?? []).flatMap((word) => [word.speak, word.said]);
+  const example = card.example ? [card.example] : [];
+  const ways = (card.ways ?? []).map((way) => way.say);
+  return [...pieces, card.speak, ...words, ...example, ...ways];
 }
 
   /** 一次课最多回炉几题：多了这趟就变成错题集中营 */
@@ -149,12 +156,6 @@ const PAGES = pagesJson as Record<string, { w: string; py?: string }[]>;
 
 type Phase = 'idle' | 'right' | 'wrong' | 'replay' | 'oops';
 
-/**
- * 答对之后的第二拍：这一下交给他开口。
- * lines 是屏幕上那一两行大字，speak 是小土豆要念回去的那一句（算术那一拍没有现成句子，留 null）。
- */
-type SayBeat = { lines: string[]; speak: string | null };
-
 export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props) {
   const today = dayKey();
   const seed = useRef(Math.floor(Math.random() * 1e6)).current;
@@ -227,6 +228,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const written = useRef(new Set<string>());
   /** 单题型关换不了题型，只能靠天色与一次停住换口气 */
   const [warm, setWarm] = useState(false);
+  /** 教词卡上的开口：他把那两个词跟着说一遍，卡上的按钮才换成「往下」 */
+  const [saidIt, setSaidIt] = useState(false);
   const [beat, setBeat] = useState(false);
   const [praise, setPraise] = useState('');
   const [replayDone, setReplayDone] = useState(false);
@@ -380,25 +383,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   );
 
   /**
-   * 答对之后要不要把这一下交给他念。
-   *
-   * 拼合与凑十是「做」的动作，选形、找字不是——所以只有这两个题型多出第二拍。
+   * 描红与第二拍不叠：有笔顺的字走描红。那一拍的分量更重，两拍连着上会把一趟撑破。
    */
-  const sayOfItem = useCallback((item: Item): SayBeat | undefined => {
-    if (item.kind === 'blend') return { lines: [displaySyllable(item.answer)], speak: item.speak };
-    if (item.kind === 'math-steps') {
-      const [first, second] = item.steps;
-      const sign = item.op === '+' ? '+' : '−';
-      const mid = item.op === '+' ? item.a + first : item.a - first;
-      const end = item.op === '+' ? item.a + item.b : item.a - item.b;
-      // 过程那两句话音频里没有：小土豆念不了就不念，屏幕上摆出来让他自己读
-      return {
-        lines: [`${item.a} ${sign} ${first} = ${mid}`, `${mid} ${sign} ${second} = ${end}`],
-        speak: null,
-      };
-    }
-    return undefined;
-  }, []);
+  function sayBeatFor(item: Item, trace: string | undefined): SayBeat | undefined {
+    return trace ? undefined : sayBeatOf(item);
+  }
 
   useEffect(() => {
     setPhase('idle');
@@ -411,6 +400,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setBlend({ sm: null, ym: null });
     setTone({ at: null, tone: null });
     setReplayDone(false);
+    setSaidIt(false);
     setPose(null);
     setReaction(null);
     setNextReady(false);
@@ -778,7 +768,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   /** 回炉：同一单元换一种形制，隔几题再出 */
   const scheduleRetry = useCallback(
-    (item: Item, untracked: boolean) => {
+    (item: Item) => {
       if (retried.current.has(item.unit) || retriesLeft.current <= 0) return;
       retried.current.set(item.unit, 1);
       retriesLeft.current -= 1;
@@ -791,13 +781,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           : retryFor(level as Level, item as never, rand, `${item.id}-again`);
       setScreens((list) => {
         const next = [...list];
-        next.splice(Math.min(at + RETRY_GAP, next.length), 0, {
-          kind: 'item',
-          item: again,
-          index: 0,
-          retry: true,
-          untracked,
-        });
+        next.splice(Math.min(at + RETRY_GAP, next.length), 0, retryScreen(again));
         return next;
       });
     },
@@ -887,7 +871,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   );
 
   const strike = useCallback(
-    (item: Item, hint: string | null, untracked: boolean, echo?: string[]) => {
+    (item: Item, hint: string | null, echo?: string[]) => {
       sfx.wrong();
       wrongCount.current += 1;
       // 没给诊断的那几处统一记在「再试一次」名下：给家长的那句话总能指个方向
@@ -918,7 +902,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       }
 
       setPhase('wrong');
-      scheduleRetry(item, untracked);
+      scheduleRetry(item);
       teachAgain(item);
     },
     [giveBackWhenQuiet, later, makeNarrow, muted, playBeanFx, say, scheduleRetry, teachAgain],
@@ -927,7 +911,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const wrong = useCallback(
     (unit: string, item: Item, hint: string | null, untracked: boolean, echo?: string[]) => {
       if (!untracked) remember(unit, false);
-      strike(item, hint, untracked, echo);
+      strike(item, hint, echo);
     },
     [remember, strike],
   );
@@ -938,7 +922,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       wrong(unit, item, hint, untracked);
       return;
     }
-    correct(unit, untracked, sayOfItem(item), writeOf(item));
+    // writeOf 会占掉这个字（一次课里只描一次）：它只能被问一次
+    const trace = writeOf(item);
+    correct(unit, untracked, sayBeatFor(item, trace), trace);
   }
 
   function pickOption(value: string) {
@@ -1145,7 +1131,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const missed = touched.find((ch) => chosen.includes(ch) !== item.answer.includes(ch));
       showRight(unitKey('char', missed ?? item.answer[0]));
     } else {
-      strike(item, null, untracked);
+      strike(item, null);
     }
   }
 
@@ -1322,7 +1308,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       )}
 
       <div className="play__body">
-        <div className="stage-hint">{sayBeat ? SAY_HINT : write ? WRITE_HINT : hint}</div>
+        <div className="stage-hint">{sayBeat || (saidIt && screen.kind === 'teach') ? SAY_HINT : write ? WRITE_HINT : hint}</div>
 
         {screen.kind === 'teach' && (
           <>
@@ -1335,6 +1321,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               card={screen.card}
               onHear={() => playSequence([instructionOf(screen), ...teachLine(screen.card, isMath)], { muted })}
               onHearWord={(word) => say(word.speak)}
+              onHearExample={() => screen.card.example && say(screen.card.example)}
+              onHearWay={(way) => say(way.say)}
               onHearPart={
                 isMath
                   ? undefined
@@ -1344,8 +1332,21 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
                     }
               }
             />
-            <button type="button" className="go-on" onClick={advance}>
-              会了，往下
+            <button
+              type="button"
+              className="go-on"
+              onClick={() => {
+                const words = screen.card.words ?? [];
+                if (!words.length || saidIt) {
+                  advance();
+                  return;
+                }
+                // 跟着说一遍：不是考，不判对错。念的是词，不说答案也不要他读句子
+                setSaidIt(true);
+                playSequence([SAY_HINT, ...words.map((word) => word.speak)], { muted });
+              }}
+            >
+              {screen.card.words?.length && !saidIt ? '跟着说一遍' : '会了，往下'}
             </button>
           </>
         )}

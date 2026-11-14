@@ -10,6 +10,7 @@
  */
 import charLevelsJson from './data/charLevels.json';
 import pagesJson from './data/pages.json';
+import charWordsJson from './data/charWords.json';
 import composeJson from './data/compose.json';
 import charNearJson from './data/charNear.json';
 import charsJson from './data/chars.json';
@@ -17,7 +18,7 @@ import strokesJson from './data/strokes.json';
 import type { StrokeShape } from './stroke.ts';
 import { rng, type Item, type Plan, type Screen } from './lesson';
 import { planKinds } from './sequence';
-import { arcFrame, pickTargets, retryOf, teachTargets, unitKey, type Book } from './progress';
+import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
 import type { TeachCard } from './levels/pinyin';
 
 export type CharLevel = {
@@ -74,8 +75,7 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-/** 教：每张卡一个字。有部件的讲部件，独体的讲字形从哪来。
- *  卡上还要有读音和一个词：只摆一个字，孩子看到的是形状，不是字。 */
+/** 教：每张卡一个字。有部件的讲部件，独体的讲字形从哪来。 */
 function teachCardOf(ch: string): TeachCard {
   const entry = CHAR_BY_CH.get(ch);
   const made = COMPOSE_BY_RESULT.get(ch);
@@ -84,7 +84,6 @@ function teachCardOf(ch: string): TeachCard {
     display: [ch],
     speak: entry?.speak ?? ch,
     py: entry?.py,
-    word: WORD_OF.get(ch),
     note: made
       ? `${made.parts.map((p) => `「${p}」`).join(' + ')}，合起来就是「${ch}」`
       : entry?.parts.length === 2
@@ -95,32 +94,33 @@ function teachCardOf(ch: string): TeachCard {
   };
 }
 
-export function teachCardsFor(chars: readonly string[]): TeachCard[] {
-  return chars.map(teachCardOf);
-}
-
 const PAGES = pagesJson as Record<string, { w: string; py?: string }[]>;
 
 /**
- * 一个字配一个词。
+ * 教词：每关三个字，每个字两个词，每个词后面跟一句它站得进去的话。
  *
- * 词只从识字关的词表里取：那份表的词两边的字都已经进过场，而且词的音频在清单里
- * （`tools/audio-lines.mjs` 会把每页的词都排进去），点一下就能听，不用另配录音。
+ * 这张表是手写的，不是从词频里算出来的：算得出「这个词出现过几次」，
+ * 算不出「六岁的孩子听不听得出它指什么」。
+ *
+ * 词必须落在字表内——字形走自带子集字体，表外的字上屏是空白。
+ * 例句反过来不进来约束：它只念不上屏，正是为了让它能自由用字、说成人话。
  */
-const WORD_OF = (() => {
-  const map = new Map<string, { text: string; py?: string; speak: string }>();
-  for (const [id, page] of Object.entries(PAGES)) {
-    if (!id.startsWith('ch-')) continue;
-    for (const word of page) {
-      for (const ch of [...word.w]) {
-        // 关的先后就是字的先后：先出现的词是他先走到的地方
-        if (map.has(ch)) continue;
-        map.set(ch, { text: word.w, py: word.py, speak: word.w });
-      }
-    }
-  }
-  return map;
-})();
+const TEACH = charWordsJson as Record<string, { ch: string; words: { w: string; said: string }[] }[]>;
+
+export type TeachWord = { text: string; py?: string; speak: string; said: string };
+
+const pyOfWord = (word: string) => [...word].map((ch) => CHAR_BY_CH.get(ch)?.py ?? '').join(' ');
+
+/** 这一关要教的三个字与它们的词 */
+export const teachWordsOf = (level: CharLevel): { ch: string; words: TeachWord[] }[] =>
+  (TEACH[level.id] ?? []).map((entry) => ({
+    ch: entry.ch,
+    words: entry.words.map((word) => ({ text: word.w, py: pyOfWord(word.w), speak: word.w, said: word.said })),
+  }));
+
+export function teachCardsOf(level: CharLevel): TeachCard[] {
+  return teachWordsOf(level).map(({ ch, words }) => ({ ...teachCardOf(ch), words }));
+}
 
 /** 一关备着的那几个词：两个字都在这关及更早的关出现过（见 tools/pages.mjs） */
 const wordsOf = (level: CharLevel): string[] => (PAGES[level.id] ?? []).map((p) => p.w);
@@ -285,9 +285,14 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
   const filler = pickTargets(book, level.chars.filter((ch) => !buildable(ch)), today, need - wanted.length, skip, 'char', rand);
   const targets = [...frame.head, ...retry, ...wanted, ...filler, ...frame.tail];
   const untracked = new Set(warm);
-  // 教这一次要考的几个里最不熟的，不是固定的前 4 个。
-  // 复习课不教：复习考的是「还认不认得」，先讲再考就测不出还记不记得
-  const cards = teach ? teachCardsFor(teachTargets(book, targets, 'char', today)) : [];
+  // 每关固定教那三个字：词是手写的，不能按「这一趟最不熟」换——换一个就要另配词与例句。
+  // 复习课不教：复习考的是「还认不认得」，先讲再考就测不出还记不记得。
+  // 整关的字都稳了也不再讲：那一趟是复习，教词卡会把题目的位子挤掉
+  const steady = level.chars.every((ch) => {
+    const state = book.units[unitKey('char', ch)]?.state;
+    return state === 'solid' || state === 'held';
+  });
+  const cards = teach && !steady ? teachCardsOf(level) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   // 判断这一关能出几种题型；题型排在前面定，字在后面配。

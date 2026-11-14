@@ -225,12 +225,17 @@ export function ToneBoard({
  *
  * 块本身能点：点哪块念哪块。只把结果念出来等于先看答案不讲解，
  * 「为什么是它」得从他听见那几块开始。
+ *
+ * 识字卡走另一半：一个结果（字）+ 它的词。词是这一科要教的东西，
+ * 不是角落里的装饰——所以它和字同在一行大字里，每个词都能单独点听。
  */
 export function TeachBoard({
   card,
   onHear,
   onHearPart,
   onHearWord,
+  onHearExample,
+  onHearWay,
 }: {
   card: {
     parts: string[];
@@ -240,11 +245,15 @@ export function TeachBoard({
     speak: string;
     note: string;
     py?: string;
-    word?: { text: string; py?: string; speak: string };
+    words?: { text: string; py?: string; speak: string; said: string }[];
+    example?: string;
+    ways?: { name: string; say: string; steps: string[] }[];
   };
   onHear: () => void;
   onHearPart?: (part: string, index: number) => void;
-  onHearWord?: (word: { text: string; py?: string; speak: string }) => void;
+  onHearWord?: (word: { text: string; py?: string; speak: string; said: string }) => void;
+  onHearExample?: () => void;
+  onHearWay?: (way: { name: string; say: string; steps: string[] }) => void;
 }) {
   return (
     <>
@@ -274,19 +283,50 @@ export function TeachBoard({
         </div>
       </div>
       {card.py && <p className="tcard__py">{card.py}</p>}
-      <p className="tcard__note">{card.note}</p>
-      {card.word && (
-        <button
-          type="button"
-          className="tcard__word"
-          onClick={() => onHearWord?.(card.word!)}
-          disabled={!onHearWord}
-        >
-          <span className="tcard__word-tag">一个词</span>
-          <b>{card.word.text}</b>
-          {card.word.py && <span className="tcard__word-py">{card.word.py}</span>}
-          <SpeakerGlyph size={18} />
+      {card.ways && (
+        <div className="ways">
+          {card.ways.map((way) => (
+            <button
+              key={way.name}
+              type="button"
+              className="ways__one"
+              onClick={() => onHearWay?.(way)}
+              disabled={!onHearWay}
+            >
+              <span className="ways__name">{way.name}</span>
+              {way.steps.map((step) => (
+                <span key={step} className="ways__step">
+                  {step}
+                </span>
+              ))}
+              <SpeakerGlyph size={16} />
+            </button>
+          ))}
+        </div>
+      )}
+      {card.example && (
+        <button type="button" className="tcard__say" onClick={onHearExample} disabled={!onHearExample}>
+          {card.example}
+          <SpeakerGlyph size={16} />
         </button>
+      )}
+      <p className="tcard__note">{card.note}</p>
+      {card.words && (
+        <div className="tcard__words">
+          {card.words.map((word) => (
+            <button
+              key={word.text}
+              type="button"
+              className="tcard__word"
+              onClick={() => onHearWord?.(word)}
+              disabled={!onHearWord}
+            >
+              <b>{word.text}</b>
+              {word.py && <span className="tcard__word-py">{word.py}</span>}
+              <SpeakerGlyph size={18} />
+            </button>
+          ))}
+        </div>
       )}
       <button type="button" className="tcard__hear" onClick={onHear}>
         <SpeakerGlyph size={22} /> 听一遍

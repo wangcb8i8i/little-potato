@@ -97,6 +97,8 @@ export function reviewLevel(bank: ReviewBank, book: Book, today: string): Review
       practice: Math.max(phrases.length, 4),
       phrases,
       draw: draw.length >= 4 ? draw : every,
+      // 复习课不教：教卡在关卡数据里，这一趟是合成出来的，没有可教的三句
+      teach: [],
     };
   }
   return {

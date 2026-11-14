@@ -11,6 +11,7 @@ import poolJson from './data/mathPool.json';
 import teachJson from './data/mathTeach.json';
 import { rng, type Item, type Plan, type Screen } from './lesson';
 import { planKinds } from './sequence';
+import { mathSpeech } from '../speech/numbers';
 import { arcFrame, dueUnitsOf, pickTargets, retryOf, unitKey, type Book } from './progress';
 import type { TeachCard } from './levels/pinyin';
 
@@ -215,10 +216,74 @@ function makePlace(p: Place, rand: () => number, id: string): Item {
 
 const TEACH = teachJson as Record<string, TeachCard[]>;
 
+/**
+ * 退位减的两条路。
+ *
+ * 平十：先把零头减掉、减到整十，再从整十里减去剩下的（题库的 steps 存的就是它）
+ * 破十：借一个十出来减，再把剩下的加回去
+ *
+ * 破十不是平十的变体：它中途换号、换起点，而两步题默认「两段同号、都从 a 出发」，
+ * 所以它进不了那道题——它只在这一屏上露面。
+ *
+ * 二十以内与一百以内的破十长得不一样，这是课本本来的样子：
+ * 二十以内只有那一个十，从十减完把零头加回来（10−5=5、5+3=8）；
+ * 一百以内是从十位借一个十给个位，先十几减几、再把剩下的整十加回来（12−5=7、7+20=27）。
+ * 后者第一步正好落回孩子已经会的二十以内退位减。
+ */
+const WAY_SAY = {
+  ten: '先把零头减掉，减到十',
+  tens: '先把零头减掉，减到整十',
+  borrow: '先从十里减，再把零头加回来',
+  carryOne: '先借一个十过来减，再把整十加回来',
+};
+
+export function waysOf(p: Problem): TeachCard['ways'] {
+  const ones = p.a % 10;
+  const tens = p.a - ones;
+  const rest = p.b - ones;
+  const borrowed = ones + 10;
+  const back = tens - 10;
+  const under20 = p.a < 20;
+  return [
+    {
+      name: '平十',
+      say: under20 ? WAY_SAY.ten : WAY_SAY.tens,
+      steps: [`${p.a} − ${ones} = ${tens}`, `${tens} − ${rest} = ${p.answer}`],
+    },
+    {
+      name: '破十',
+      say: under20 ? WAY_SAY.borrow : WAY_SAY.carryOne,
+      steps: under20
+        ? [`10 − ${p.b} = ${10 - p.b}`, `${10 - p.b} + ${ones} = ${p.answer}`]
+        : [`${borrowed} − ${p.b} = ${borrowed - p.b}`, `${borrowed - p.b} + ${back} = ${p.answer}`],
+    },
+  ];
+}
+
+function waysCard(p: Problem): TeachCard {
+  return {
+    parts: [],
+    display: [`${p.a} − ${p.b}`],
+    speak: mathSpeech(p.a, p.op, p.b),
+    note: `同一道 ${p.a}−${p.b}，两条路都能走到底。两边摆的不是两个答案，是两种拆法`,
+    ways: waysOf(p),
+  };
+}
+
+/** 有退位减、就该看见两条路的关卡 */
+const WAYS_LEVELS = new Set(['borrow20', 'carry100']);
+
+/** 这一趟摆哪一道：待办的是「最不熟」的那道，重复次数最少的先上讲台 */
+function wayProblemOf(book: Book, targets: readonly string[], level: MathLevel): Problem | null {
+  const pool = new Map(problemsOf(level).filter((p) => p.op === '-').map((p) => [p.id, p]));
+  const rows = targets.map((unit) => pool.get(unit)).filter((p): p is Problem => !!p);
+  if (!rows.length) return null;
+  const seen = (p: Problem) => book.units[unitKey('math', p.id)]?.seen ?? 0;
+  return [...rows].sort((a, b) => seen(a) - seen(b))[0];
+}
+
 export function planMathLesson(level: MathLevel, book: Book, today: string, seed: number, first = true): Plan {
   const rand = rng(seed + 61);
-  const cards = first ? (TEACH[level.id] ?? []) : [];
-  const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   const units = unitsOf(level);
   const retryAll = retryOf(book, units, 'math');
@@ -243,6 +308,18 @@ export function planMathLesson(level: MathLevel, book: Book, today: string, seed
     ...frame.tail,
   ];
   const untracked = new Set(warm);
+
+  // 退位减那一关每趟都摆一屏「同一道题两条路」：破十不在题库里，这是它唯一露面的地方。
+  // 二十以内那关原来那两张卡就是平十的两步，对照屏已经摆全了，顶掉；
+  // 一百以内那关的静态卡讲的是进位加，留着，对照屏排在它后面
+  const staticCards = first ? (TEACH[level.id] ?? []) : [];
+  const ways = WAYS_LEVELS.has(level.category) ? wayProblemOf(book, targets, level) : null;
+  const cards = !ways
+    ? staticCards
+    : level.category === 'borrow20'
+      ? [waysCard(ways)]
+      : [...staticCards, waysCard(ways)];
+  const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   const kinds = planKinds(
     level.kinds[0],

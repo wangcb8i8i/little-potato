@@ -346,6 +346,17 @@ export function planLesson(level: Level, book: Book, today: string, seed: number
   return { screens, judged: items.length };
 }
 
+/**
+ * 课内回炉那一屏。
+ *
+ * 不记账是刻意的：它只在第二击之后排（第一击不排），那一刻答案已经重念并演过一遍，
+ * 点对考的是短期记忆。记了就会走 recordResult 的同日分支，把该单元从 book.retry 里洗掉，
+ * 明天不再问。隔天在别处答对，才是「还认得出」的证据。
+ */
+export function retryScreen(item: Item, index = 0): Screen {
+  return { kind: 'item', item, index, retry: true, untracked: true };
+}
+
 /** 回炉题：同一个音节，换一种形制 */
 export function retryFor(level: Level, item: PinyinItem, rand: () => number, id: string): PinyinItem {
   return makeItem(level, item.base, rand, id, 0, otherKind(level, item.kind, rand));

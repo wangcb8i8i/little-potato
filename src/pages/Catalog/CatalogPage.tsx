@@ -1,20 +1,30 @@
 import { useMemo, useState } from 'react';
 import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
+import { CHAR_GROUPS, charLevelName } from '@/learn/charGroups';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
 import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLesson';
-import { dayKey, daysBetween, markUnit, shiftDay, standing, unitKey, type Book } from '@/learn/progress';
+import {
+  dayKey,
+  daysBetween,
+  markUnit,
+  shiftDay,
+  standing,
+  unitKey,
+  type Book,
+  type LevelStanding,
+} from '@/learn/progress';
 import { loadSessions } from '@/learn/sessionLog';
 import { Bean } from '@/components/Bean';
 import type { LessonLevel } from '@/pages/Lesson2/LessonPage';
 
 const STATE_LABEL: Record<string, string> = {
-  new: '未开',
+  new: '还没开',
   learning: '在学',
   solid: '已稳',
 };
 
-/** 一关管的单元：拼音看音节、识字看字、算术看题号 */
+/** 一关管的单元：拼音看音节、识字看字、算术看题号、英语看句子 */
 const unitsFor = (level: LessonLevel) => {
   if (level.bank === 'char') return { pool: (level as CharLevel).chars, kind: 'char' as const };
   if (level.bank === 'math') return { pool: unitsOf(level as MathLevel), kind: 'math' as const };
@@ -23,6 +33,18 @@ const unitsFor = (level: LessonLevel) => {
 };
 const blockedOf = (level: LessonLevel) => ('blocked' in level ? level.blocked : undefined);
 
+const BANKS = [
+  { key: 'pinyin', name: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[] },
+  { key: 'char', name: '识字', levels: CHAR_LEVELS as readonly LessonLevel[] },
+  { key: 'math', name: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[] },
+  { key: 'en', name: '英语', levels: EN_LEVELS as unknown as readonly LessonLevel[] },
+] as const;
+
+type BankKey = (typeof BANKS)[number]['key'];
+
+/** 事实清单里点名几个：再多就不是"看一眼"了，剩下的点一下展开 */
+const DUE_SHOWN = 6;
+
 function whenText(last: string | null, today: string): string {
   if (!last) return '还没做过';
   const gap = daysBetween(last, today);
@@ -30,6 +52,14 @@ function whenText(last: string | null, today: string): string {
   if (gap === 1) return '昨天做过';
   return `${gap} 天前`;
 }
+
+type Row = {
+  level: LessonLevel;
+  name: string;
+  stand: LevelStanding;
+  blocked?: string;
+  run?: { reached: number; screens: number; done: boolean };
+};
 
 type Props = {
   book: Book;
@@ -40,13 +70,18 @@ type Props = {
 };
 
 /**
- * 目录：一行一关，家长看得到「这关是什么、做到哪、什么时候做的」。
- * 不做推荐排序——顺序就是教学的顺序；要不要跳，家长自己决定。
+ * 目录：一次只摆一科，识字先摆组、点开才是关。
+ *
+ * 首屏只给事实——哪天做过、哪几关到期、哪关做到一半——不给「今天该做这关」这种结论：
+ * 顺序是教学的顺序，要不要跳是家长自己决定的事。
  */
 export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
   const today = dayKey();
   const [confirmReset, setConfirmReset] = useState(false);
   const [spread, setSpread] = useState<string | null>(null);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [allDue, setAllDue] = useState(false);
+  const [bankKey, setBankKey] = useState<BankKey>('pinyin');
 
   /** 每一关最近一趟走到哪：家长想知道的不是「总分」，是「他每回都做到一半」 */
   const lastRun = useMemo(() => {
@@ -62,22 +97,36 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     return { days: new Set(rows.map((row) => row.day)).size, runs: rows.length };
   }, [book, today]);
 
-  const sections = useMemo(
+  const banks = useMemo(
     () =>
-      [
-        { title: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[] },
-        { title: '识字', levels: CHAR_LEVELS as readonly LessonLevel[] },
-        { title: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[] },
-        { title: '英语', levels: EN_LEVELS as unknown as readonly LessonLevel[] },
-      ].map((section) => ({
-        ...section,
-        rows: section.levels.map((level) => ({
-          level,
-          stand: standing(book, unitsFor(level).pool, level.id, today, unitsFor(level).kind),
-        })),
+      BANKS.map((bank) => ({
+        ...bank,
+        rows: bank.levels.map(
+          (level): Row => ({
+            level,
+            name: bank.key === 'char' ? charLevelName(level as CharLevel) : level.title,
+            stand: standing(book, unitsFor(level).pool, level.id, today, unitsFor(level).kind),
+            blocked: blockedOf(level),
+            run: lastRun.get(level.id),
+          }),
+        ),
       })),
-    [book, today],
+    [book, today, lastRun],
   );
+
+  const groups = useMemo(() => {
+    const rows = banks.find((bank) => bank.key === 'char')?.rows ?? [];
+    const byId = new Map(rows.map((row) => [row.level.id, row]));
+    return CHAR_GROUPS.map((group) => {
+      const list = group.levels.map((level) => byId.get(level.id)).filter((row): row is Row => Boolean(row));
+      return {
+        name: group.name,
+        rows: list,
+        chars: list.reduce((sum, row) => sum + row.stand.total, 0),
+        solid: list.filter((row) => row.stand.state === 'solid').length,
+      };
+    });
+  }, [banks]);
 
   function exportBook() {
     const blob = new Blob([JSON.stringify(book)], { type: 'application/json' });
@@ -103,16 +152,123 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     }
   }
 
-  const total = sections.reduce((sum, section) => sum + section.rows.length, 0);
-  const solid = sections.reduce(
-    (sum, section) => sum + section.rows.filter((row) => row.stand.state === 'solid').length,
+  const active = banks.find((bank) => bank.key === bankKey) ?? banks[0];
+  const total = banks.reduce((sum, bank) => sum + bank.rows.length, 0);
+  const solid = banks.reduce(
+    (sum, bank) => sum + bank.rows.filter((row) => row.stand.state === 'solid').length,
     0,
   );
+
+  /** 到期与半途都按关点名：家长要的是「哪几关」，不是「几个」 */
+  const dueRows = active.rows.filter((row) => row.stand.due > 0);
+  const halfRows = active.rows.filter((row) => row.run && !row.run.done && row.stand.due === 0);
+
+  const metaOf = (row: Row) => {
+    const parts = [
+      `已稳 ${row.stand.solid}/${row.stand.total} 个`,
+      `真做过 ${row.stand.seen} 个`,
+      whenText(row.stand.last, today),
+    ];
+    if (row.stand.due > 0) parts.push(`今天该复习 ${row.stand.due} 个`);
+    if (row.run && !row.run.done) parts.push(`上次做到第 ${row.run.reached}/${row.run.screens} 屏`);
+    return parts.join(' · ');
+  };
+
+  const spreadOf = (row: Row) => {
+    const { pool, kind } = unitsFor(row.level);
+    const score = (unit: string) => {
+      const record = book.units[unitKey(kind, unit)];
+      if (!record) return 2;
+      return record.state === 'solid' || record.state === 'held' ? 0 : 1;
+    };
+    const list = [...pool].sort((a, b) => score(a) - score(b)).slice(0, 24);
+    return (
+      <div className="spread">
+        <p className="spread__hint">
+          家长抽查：点一下单元切换「会了 / 再练练」。做过排前面；这关一共 {pool.length} 个，这里列 {list.length} 个。
+        </p>
+        <div className="spread__units">
+          {list.map((unit) => {
+            const key = unitKey(kind, unit);
+            const record = book.units[key];
+            const solidUnit = record?.state === 'solid' || record?.state === 'held';
+            return (
+              <button
+                key={key}
+                type="button"
+                className={solidUnit ? 'chip is-solid' : 'chip'}
+                onClick={() => onBook(markUnit(book, key, solidUnit ? 'learning' : 'solid', today))}
+                title={record ? `上次 ${record.last}` : '还没做过'}
+              >
+                {unit}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  /** withGoal=false：这一关的目标句与组头那句相同，就没有第二遍 */
+  const renderRow = (row: Row, withGoal = true) => (
+    <li key={row.level.id} className={row.blocked ? 'lib__row is-blocked' : 'lib__row'}>
+      <div className="lib__main">
+        <div className="lib__name">
+          {row.name}
+          <span className="lib__state">{STATE_LABEL[row.stand.state]}</span>
+        </div>
+        {withGoal && <p className="lib__goal">{row.level.goal}</p>}
+        <p className="lib__meta">{row.blocked ? row.blocked : metaOf(row)}</p>
+        {spread === row.level.id && spreadOf(row)}
+      </div>
+      <button
+        type="button"
+        className="lib__link"
+        disabled={Boolean(row.blocked)}
+        onClick={() => setSpread(spread === row.level.id ? null : row.level.id)}
+      >
+        抽查
+      </button>
+      <button
+        type="button"
+        className="lib__go"
+        disabled={Boolean(row.blocked)}
+        onClick={() => onEnter(row.level)}
+      >
+        {row.stand.state === 'new' ? '开始' : row.stand.state === 'solid' ? '再练一次' : '接着做'}
+      </button>
+    </li>
+  );
+
+  const renderGroup = (group: { name: string; rows: Row[]; chars: number; solid: number }) => (
+    <li key={group.name} className="lib__group">
+      <button
+        type="button"
+        className="lib__group-btn"
+        onClick={() => {
+          setOpenGroup(group.name);
+          setSpread(null);
+        }}
+      >
+        <span className="lib__group-name">{group.name}</span>
+        <span className="lib__group-meta">
+          {group.rows.length} 关 · {group.chars} 字
+          {group.solid > 0 && ` · 已稳 ${group.solid} 关`}
+        </span>
+      </button>
+    </li>
+  );
+
+  const openGroupInfo = openGroup ? groups.find((group) => group.name === openGroup) : undefined;
+  /** 组头已经把那句目标说过了，组内关行不再重复同一句 */
+  const openGroupGoal = openGroupInfo?.rows[0]?.level.goal ?? '';
+
+  const dueList = allDue ? dueRows : dueRows.slice(0, DUE_SHOWN);
 
   return (
     <div className="lib">
       <header className="lib__top">
-        <Bean size={44} />
+        <Bean size={40} />
         <h1 className="lib__title">学习库</h1>
         <span className="lib__grow" />
         <button type="button" className="lib__link" onClick={onExit}>
@@ -120,96 +276,94 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
         </button>
       </header>
 
-      <p className="lib__lede">
-        共 {total} 关，已经稳了 {solid} 关。每一关都能重做、能跳，顺序只是建议。
-        {week.runs > 0 && `
-        最近 7 天：${week.days} 天有练习，共 ${week.runs} 趟。`}
-      </p>
+      <div className="lib__facts">
+        <p className="lib__fact">
+          共 {total} 关，已经稳了 {solid} 关 ·{' '}
+          {week.runs > 0
+            ? `最近 7 天：${week.days} 天有练习，共 ${week.runs} 趟`
+            : '最近 7 天还没有练习'}{' '}
+          · 每一关都能重做、能跳，顺序只是建议
+        </p>
 
-      {sections.map((section) => (
-        <section key={section.title}>
-          <h2 className="lib__section">
-            {section.title} · {section.rows.length} 关
-          </h2>
+        {dueRows.length > 0 && (
+          <ul className="lib__due">
+            <li className="lib__due-label">今天该复习 {dueRows.length} 关：</li>
+            {dueList.map((row) => (
+              <li key={row.level.id}>
+                <button type="button" className="lib__due-item" onClick={() => onEnter(row.level)}>
+                  {row.name}（{row.stand.due} 个）
+                </button>
+              </li>
+            ))}
+            {dueRows.length > DUE_SHOWN && (
+              <li>
+                <button type="button" className="lib__more" onClick={() => setAllDue(!allDue)}>
+                  {allDue ? '收起' : `还有 ${dueRows.length - DUE_SHOWN} 关`}
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+
+        {halfRows.length > 0 && (
+          <ul className="lib__due">
+            <li className="lib__due-label">做到一半 {halfRows.length} 关：</li>
+            {halfRows.map((row) => (
+              <li key={row.level.id}>
+                <button type="button" className="lib__due-item" onClick={() => onEnter(row.level)}>
+                  {row.name} · 上次第 {row.run!.reached}/{row.run!.screens} 屏
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <nav className="lib__tabs">
+        {banks.map((bank) => (
+          <button
+            key={bank.key}
+            type="button"
+            className={bank.key === active.key ? 'lib__tab is-on' : 'lib__tab'}
+            onClick={() => {
+              setBankKey(bank.key);
+              setOpenGroup(null);
+              setSpread(null);
+              setAllDue(false);
+            }}
+          >
+            {bank.name}
+            <span className="lib__tab-n">{bank.rows.length}</span>
+          </button>
+        ))}
+      </nav>
+
+      {active.key === 'char' && openGroupInfo ? (
+        <section className="lib__drill">
+          <div className="lib__drill-top">
+            <button
+              type="button"
+              className="lib__link"
+              onClick={() => {
+                setOpenGroup(null);
+                setSpread(null);
+              }}
+            >
+              ‹ 全部 {groups.length} 组
+            </button>
+            <span className="lib__drill-name">{openGroupInfo.name}</span>
+            <span className="lib__drill-meta">{openGroupInfo.rows.length} 关</span>
+          </div>
+          <p className="lib__goal">{openGroupGoal}</p>
           <ul className="lib__rows">
-            {section.rows.map(({ level, stand }) => {
-              const blocked = Boolean(blockedOf(level)) || unitsFor(level).pool.length === 0;
-              return (
-                <li key={level.id} className={blocked ? 'lib__row is-blocked' : 'lib__row'}>
-                  <div className="lib__main">
-                    <div className="lib__name">
-                      {level.title}
-                      <span className={`lib__badge is-${stand.state}`}>{STATE_LABEL[stand.state]}</span>
-                    </div>
-                    <p className="lib__goal">{level.goal}</p>
-                    {spread === level.id && (
-                  <div className="spread">
-                    <p className="spread__hint">
-                      家长抽查：点一下单元切换「会了 / 再练练」。做过排前面；这关一共{' '}
-                        {unitsFor(level).pool.length} 个，这里列前 24 个。
-                    </p>
-                    <div className="spread__units">
-                      {[...unitsFor(level).pool]
-                        .sort((a, b) => {
-                          const ra = book.units[unitKey(unitsFor(level).kind, a)];
-                          const rb = book.units[unitKey(unitsFor(level).kind, b)];
-                          const score = (r?: { state: string }) => (r ? (r.state === 'solid' || r.state === 'held' ? 0 : 1) : 2);
-                          return score(ra) - score(rb);
-                        })
-                        .slice(0, 24)
-                        .map((unit) => {
-                        const key = unitKey(unitsFor(level).kind, unit);
-                        const record = book.units[key];
-                        const solid = record?.state === 'solid' || record?.state === 'held';
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className={solid ? 'chip is-solid' : 'chip'}
-                            onClick={() => onBook(markUnit(book, key, solid ? 'learning' : 'solid', today))}
-                            title={record ? `上次 ${record.last}` : '还没做过'}
-                          >
-                            {unit}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                <p className="lib__meta">
-                      {blockedOf(level) ? (
-                        <span className="lib__blocked">{blockedOf(level)}</span>
-                      ) : (
-                        <>
-                          {stand.solid} / {stand.total} 个记住了 · 真做过的 {stand.seen} 个 ·{' '}
-                          {whenText(stand.last, today)}
-                          {stand.due > 0 && ` · 今天该复习 ${stand.due} 个`}
-                          {lastRun.get(level.id) && !lastRun.get(level.id)!.done && (
-                            <>
-                              {' · '}上次做到第 {lastRun.get(level.id)!.reached}/{lastRun.get(level.id)!.screens} 屏
-                            </>
-                          )}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="lib__link"
-                    disabled={blocked}
-                    onClick={() => setSpread(spread === level.id ? null : level.id)}
-                  >
-                    抽查
-                  </button>
-                  <button type="button" className="lib__go" disabled={blocked} onClick={() => onEnter(level)}>
-                    {stand.state === 'new' ? '开始' : stand.state === 'solid' ? '再练一次' : '接着做'}
-                  </button>
-                </li>
-              );
-            })}
+            {openGroupInfo.rows.map((row) => renderRow(row, row.level.goal !== openGroupGoal))}
           </ul>
         </section>
-      ))}
+      ) : active.key === 'char' ? (
+        <ul className="lib__groups">{groups.map(renderGroup)}</ul>
+      ) : (
+        <ul className="lib__rows">{active.rows.map((row) => renderRow(row))}</ul>
+      )}
 
       <footer className="lib__foot">
         <span>进度只存在这台设备上，换设备时用导出/导入搬过去。</span>
