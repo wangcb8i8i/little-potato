@@ -379,6 +379,15 @@ button.tcard__block:active {
   line-height: 1.6;
 }
 
+/* 注音题的那个词：题面是声音，但注的是这个词，它得在屏上 */
+.pick-stem {
+  margin: 0 0 18px;
+  font-family: var(--font-kai);
+  font-size: 44px;
+  letter-spacing: 0.16em;
+  color: var(--color-text);
+}
+
 /* 识字卡上的读音：字在卡上，音必须在同一张卡上 */
 /* 两条路：同一道题的两栏拆法，左边平十、右边破十 */
 .ways {

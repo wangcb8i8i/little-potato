@@ -4,6 +4,7 @@ import { planLesson, retryFor, retryScreen, rng, type Item, type Screen } from '
 import { sayBeatOf, type SayBeat } from '@/learn/sayBeat';
 import { speakOfPart, type Level, type TeachCard } from '@/learn/levels/pinyin';
 import { planCharLesson, retryChar, CHAR_BY_CH, strokesOf, type CharLevel } from '@/learn/charLesson';
+import { letterStrokesOf } from '@/learn/levels/pinyin';
 import { planMathLesson, planMathReview, retryMath, type MathLevel } from '@/learn/mathLesson';
 import { planEnLesson, planEnRounds, retryEn, enHint, type EnItem, type EnTeachCard } from '@/learn/enPlan';
 import type { EnLevel } from '@/learn/enAttrs';
@@ -52,6 +53,8 @@ const PRAISE = ['对了', '真棒', '答对了', '好厉害'];
 
 /** 每道题顶上那句话。孩子不认字，真正起作用的是同时念出来的题干音 */
 function hintOf(item: Item): string {
+  // 注音题的题面是「听一个词」，与别的选题题不是一句话
+  if (item.kind === 'pick' && item.hint) return item.hint;
   return HINTS[item.kind] ?? HINTS['char-find'];
 }
 
@@ -617,6 +620,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             setOpPick(item.op);
             setPicks([item.answer]);
             break;
+          case 'char-sound':
+            setChosen(item.answer);
+            break;
           default:
             setPicked(item.answer);
         }
@@ -804,6 +810,19 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    * 答对之后要不要让他描一笔。只在有笔顺数据的字上摆——没数据宁可不写，也不教错笔顺。
    */
   const writeOf = useCallback((item: Item): string | undefined => {
+    // 拼音那一侧：标调题写完那个调号，拼读题写完那个声母——四线格里一笔一笔跟着走
+    if (item.kind === 'tone') {
+      const mark = ['ˉ', 'ˊ', 'ˇ', 'ˋ'][item.answer.tone - 1];
+      if (!letterStrokesOf(mark) || written.current.has(mark)) return undefined;
+      written.current.add(mark);
+      return mark;
+    }
+    if (item.kind === 'blend') {
+      const sm = item.answerSm;
+      if (!sm || !letterStrokesOf(sm) || written.current.has(sm)) return undefined;
+      written.current.add(sm);
+      return sm;
+    }
     if (item.kind !== 'char-find' && item.kind !== 'char-compose') return undefined;
     if (!strokesOf(item.ch) || written.current.has(item.ch)) return undefined;
     written.current.add(item.ch);
@@ -1135,6 +1154,16 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     }
   }
 
+  /** 同音字：这个音能写成哪些字，选齐才算对 */
+  function submitSound() {
+    if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'char-sound') return;
+    const item = screen.item;
+    const verdict = judgeSet(chosen, item.answer);
+    if (!screen.untracked) remember(item.unit, verdict.ok);
+    if (verdict.ok) showRight(item.unit);
+    else strike(item, null);
+  }
+
   // 这一趟留下一条痕迹：走到哪儿、判了几题、错在哪一类。收尾屏与中途离开都记
   useEffect(() => {
     if (logged.current || (!done && !leaving)) return;
@@ -1353,6 +1382,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'pick' && (
           <>
+            {screen.item.stem && <p className="pick-stem">{screen.item.stem}</p>}
             <PickBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
@@ -1522,6 +1552,19 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </>
         )}
 
+        {screen.kind === 'item' && screen.item.kind === 'char-sound' && (
+          <FamilyBoard
+            radical={screen.item.sound}
+            caption="也读这个音"
+            options={screen.item.options}
+            chosen={chosen}
+            onToggle={toggleFamily}
+            onSubmit={submitSound}
+            done={revealed}
+            answer={screen.item.answer}
+          />
+        )}
+
         {screen.kind === 'item' && screen.item.kind === 'char-family' && (
           <FamilyBoard
             radical={screen.item.radical}
@@ -1555,7 +1598,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         {write && (
           <WriteBoard
             char={write}
-            strokes={strokesOf(write)!}
+            strokes={(strokesOf(write) ?? letterStrokesOf(write) ?? []) as never}
+            grid={strokesOf(write) ? 'box' : 'lines'}
             onDone={() => {
               setWrite(null);
               setNextReady(true);

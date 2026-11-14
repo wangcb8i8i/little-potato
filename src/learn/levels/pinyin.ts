@@ -1,4 +1,7 @@
 import syllablesJson from '../data/syllables.json';
+import annotateJson from '../data/annotateWords.json';
+import charsJson from '../data/chars.json';
+import letterStrokesJson from '../data/letterStrokes.json';
 
 export type Syllable = {
   base: string;
@@ -12,7 +15,43 @@ export type Syllable = {
 export const SYLLABLES: Syllable[] = syllablesJson as Syllable[];
 export const byBase = new Map(SYLLABLES.map((s) => [s.base, s]));
 
+/**
+ * 字母与调号的笔顺：四线格里一笔一笔跟着写。
+ *
+ * 拼音这一科也要写——课堂上读、写是两条腿。六个单韵母、二十三个声母、四个调号，
+ * 数据由 tools 里的几何原语摊出来（圆、弧、直线），不是从字体轮廓描的：
+ * 描红描的是笔顺，不是字形边缘。
+ */
+export const LETTER_STROKES = letterStrokesJson as unknown as Record<string, [number, number][][]>;
+
+export const letterStrokesOf = (symbol: string): [number, number][][] | null => LETTER_STROKES[symbol] ?? null;
+
 const ofPool = (...pools: Syllable['pool'][]) => SYLLABLES.filter((s) => pools.includes(s.pool)).map((s) => s.base);
+
+/**
+ * 只差一个特征的那些音节：平翘舌、n/l、前后鼻音。
+ *
+ * 拼音里真正难的就是这几对——不是「会不会拼」，是「听不听得出」。
+ * 表是从音节数据现算的，不另存一份：声母换掉、韵母不动，或者韵母换掉、声母不动，
+ * 各算一个特征。差两个特征的（bā 与 cī）不算——那不是听不清，是没学。
+ */
+const SM_NEAR = [['zh', 'z'], ['ch', 'c'], ['sh', 's'], ['n', 'l']];
+const YM_NEAR = [['an', 'ang'], ['en', 'eng'], ['in', 'ing']];
+
+export function contrastOf(base: string): string[] {
+  const syl = byBase.get(base);
+  if (!syl) return [];
+  const out = new Set<string>();
+  for (const [a, b] of SM_NEAR) {
+    if (syl.sm === a && byBase.has(b + syl.ym)) out.add(b + syl.ym);
+    if (syl.sm === b && byBase.has(a + syl.ym)) out.add(a + syl.ym);
+  }
+  for (const [a, b] of YM_NEAR) {
+    if (syl.ym === a && byBase.has(syl.sm + b)) out.add(syl.sm + b);
+    if (syl.ym === b && byBase.has(syl.sm + a)) out.add(syl.sm + a);
+  }
+  return [...out];
+}
 
 /**
  * 声母的呼读音。
@@ -84,7 +123,13 @@ export type Level = {
   /** 判分题量 */
   practice: number;
   /** 允许出的题型；回炉时会换另一种 */
-  kinds: readonly ('pick' | 'blend' | 'tone')[];
+  kinds: readonly ('pick' | 'blend' | 'tone' | 'char-sound')[];
+  /** 单元是词不是音节（注音关）：题面听的是一个词，选的是它的拼音 */
+  wordLevel?: boolean;
+  /** 选项只摆「最小对立对」（听清它那一关）：四张牌只差一个声母或一个韵母 */
+  contrast?: boolean;
+  /** 单元是「一个音一组字」（同音字那一关）：池子里的 id 是带调的音节（yu3） */
+  soundLevel?: boolean;
   /** 这一关还没做（缺内容）时给出原因，目录上照常显示 */
   blocked?: string;
 };
@@ -119,6 +164,9 @@ export const PINYIN_LEVELS: Level[] = [
       { parts: ['m', 'a'], display: ['má'], speak: 'ma2', note: '二声往上走' },
       { parts: ['m', 'a'], display: ['mǎ'], speak: 'ma3', note: '三声拐个弯' },
       { parts: ['m', 'a'], display: ['mà'], speak: 'ma4', note: '四声往下砸' },
+      // 三条规则各演一次：有 a 标 a（上面四张）、没 a 标 o 或 e（duō）、iu/ui 标后（liú）
+      { parts: ['d', 'uo'], display: ['duō'], speak: 'duo1', note: '没有 a，就标在 o 上' },
+      { parts: ['l', 'iu'], display: ['liú'], speak: 'liu2', note: 'iu 排在一起，调号标后面那个 u' },
     ],
     practice: 12,
     kinds: ['tone', 'pick'],
@@ -167,13 +215,52 @@ export const PINYIN_LEVELS: Level[] = [
   },
   {
     bank: 'pinyin',
-    id: 'py-annotate',
-    title: '注音',
-    goal: '给一个词标上音：苹果 → píng guǒ',
-    pool: [],
-    teach: [],
+    id: 'py-tochar',
+    title: '一个音几个字',
+    goal: 'yǔ 这个音，能写成雨，也能写成语、羽——一个音对着一组字',
+    // 池子是「有 3 个以上同音字」的音节，表由字表现算（见 lesson.ts 的 SOUNDS）
+    pool: (() => {
+      const by = new Map<string, number>();
+      for (const ch of (charsJson as { py: string }[])) by.set(ch.py, (by.get(ch.py) ?? 0) + 1);
+      return [...by.entries()].filter(([, n]) => n >= 3).map(([py]) => py);
+    })(),
+    teach: [
+      { parts: [], display: ['yǔ'], speak: 'yu3', note: '一个音能写成好几个字：yǔ 是雨，也是语、羽' },
+      { parts: [], display: ['shí'], speak: 'shi2', note: '听到一个音，先在脑子里数它可能是哪几个字' },
+    ],
+    practice: 12,
+    kinds: ['char-sound'],
+    soundLevel: true,
+  },
+  {
+    bank: 'pinyin',
+    id: 'py-contrast',
+    title: '听清它',
+    goal: 'zhi 和 zi、an 和 ang、n 和 l——只差一点的两个音，要听得出不一样',
+    // 池子是能凑出对立对的音节：一个音至少要有一个「只差一块」的兄弟，才摆得出两张牌
+    pool: SYLLABLES.filter((s) => contrastOf(s.base).length >= 1).map((s) => s.base),
+    teach: [
+      { parts: [], display: ['zhī', 'zī'], outSep: '≠', speak: 'zhi1', note: 'zh 要翘舌，舌头卷起来；z 是平舌，舌尖顶住上牙' },
+      { parts: [], display: ['nǎi', 'lǎi'], outSep: '≠', speak: 'nai3', note: 'n 从鼻子出来，l 从舌头两边出来' },
+      { parts: [], display: ['bān', 'bāng'], outSep: '≠', speak: 'ban1', note: 'ang 收得更靠后，an 收在鼻子前面' },
+    ],
     practice: 12,
     kinds: ['pick'],
-    blocked: '缺词表：注音要有真实的词（每字 2–3 个），这份表还没做（台账 §6 #4）',
+    contrast: true,
+  },
+  {
+    bank: 'pinyin',
+    id: 'py-annotate',
+    title: '注音',
+    goal: '听到一个词，能选出它的拼音：rén kǒu 不是 rèn kǒu',
+    pool: (annotateJson as { words: { w: string }[] }).words.map((x) => x.w),
+    // 教的是「一个词有两个音节、每个音节各带一个调」——这是注音与听音选音节的全部差别
+    teach: [
+      { parts: ['rén', 'kǒu'], display: ['rén kǒu'], speak: '人口', note: '一个词两个音节，每个音节都带着自己的调' },
+      { parts: ['píng', 'guǒ'], display: ['píng guǒ'], speak: '苹果', note: '声母一样、韵母不一样，拼音就换了一个' },
+    ],
+    practice: 12,
+    kinds: ['pick'],
+    wordLevel: true,
   },
 ];

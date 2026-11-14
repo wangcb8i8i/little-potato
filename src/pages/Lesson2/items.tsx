@@ -538,6 +538,7 @@ export function ComposePrompt({ parts }: { parts: string[] }) {
 /** 归族：点出所有带这个偏旁的字，再一次交 */
 export function FamilyBoard({
   radical,
+  caption = '哪些字带它',
   options,
   chosen,
   onToggle,
@@ -546,6 +547,7 @@ export function FamilyBoard({
   answer,
 }: {
   radical: string;
+  caption?: string;
   options: string[];
   chosen: string[];
   onToggle: (ch: string) => void;
@@ -557,7 +559,7 @@ export function FamilyBoard({
     <>
       <div className="family-head">
         <span className="family-radical">{radical}</span>
-        <span className="family-hint">哪些字带它</span>
+        <span className="family-hint">{caption}</span>
       </div>
       <div className="charfield">
         {options.map((ch) => {

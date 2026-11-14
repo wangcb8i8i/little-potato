@@ -1,0 +1,16 @@
+{
+  "words": [
+    { "w": "人口", "py": "rén kǒu", "wrong": ["rèn kǒu", "rén kòu", "lén kǒu"] },
+    { "w": "门口", "py": "mén kǒu", "wrong": ["mèn kǒu", "mén kòu", "mén gǒu"] },
+    { "w": "石头", "py": "shí tóu", "wrong": ["shì tóu", "shí tòu", "sí tóu"] },
+    { "w": "月亮", "py": "yuè liàng", "wrong": ["yuè liáng", "yuē liàng", "yuè niàng"] },
+    { "w": "火车", "py": "huǒ chē", "wrong": ["huó chē", "huǒ chè", "huǒ cē"] },
+    { "w": "飞机", "py": "fēi jī", "wrong": ["fēi jí", "fěi jī", "fēi qī"] },
+    { "w": "牛奶", "py": "niú nǎi", "wrong": ["niù nǎi", "niú nài", "liú nǎi"] },
+    { "w": "苹果", "py": "píng guǒ", "wrong": ["pín guǒ", "píng guó", "píng kuǒ"] },
+    { "w": "汽车", "py": "qì chē", "wrong": ["qí chē", "qì chè", "qì cē"] },
+    { "w": "桃子", "py": "táo zi", "wrong": ["táo zǐ", "táo zì", "dáo zi"] },
+    { "w": "椅子", "py": "yǐ zi", "wrong": ["yí zi", "yì zi", "yǐ zhi"] },
+    { "w": "嘴巴", "py": "zuǐ bā", "wrong": ["zuí bā", "zuì bā", "zuǐ pā"] }
+  ]
+}

@@ -16,10 +16,12 @@ const BOX = 100;
 type Props = {
   char: string;
   strokes: StrokeShape[];
+  /** 汉字用田字格，字母用四线格：字母写在哪一条线上，本身就是教学内容 */
+  grid?: 'box' | 'lines';
   onDone: () => void;
 };
 
-export function WriteBoard({ char, strokes, onDone }: Props) {
+export function WriteBoard({ char, strokes, grid = 'box', onDone }: Props) {
   const [inking, setInking] = useState<Point[] | null>(null);
   /** 同一份手迹的 ref 版：一帧里连着来两个 pointermove 时，闭包里的 state 还是旧的 */
   const inkingRef = useRef<Point[] | null>(null);
@@ -96,7 +98,11 @@ export function WriteBoard({ char, strokes, onDone }: Props) {
       >
         <svg viewBox={`0 0 ${BOX} ${BOX}`} aria-hidden>
           {/* 田字格：孩子写的时候要一个中心参照 */}
-          <path className="write__grid" d={`M${BOX / 2} 0V${BOX}M0 ${BOX / 2}H${BOX}`} />
+          {grid === 'box' ? (
+            <path className="write__grid" d={`M${BOX / 2} 0V${BOX}M0 ${BOX / 2}H${BOX}`} />
+          ) : (
+            <path className="write__grid" d={`M0 ${BOX * 0.33}H${BOX}M0 ${BOX * 0.5}H${BOX}M0 ${BOX * 0.66}H${BOX}`} />
+          )}
           {strokes.map((stroke, i) => {
             const d = stroke.map((point, k) => `${k === 0 ? 'M' : 'L'}${point[0]} ${point[1]}`).join(' ');
             const state = i < done ? 'done' : i === done ? 'now' : 'todo';

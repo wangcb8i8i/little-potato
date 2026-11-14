@@ -555,7 +555,7 @@ const vite = await createServer({ root: process.cwd(), server: { middlewareMode:
 const { planMathLesson, waysOf, MATH_LEVELS } = await vite.ssrLoadModule('/src/learn/mathLesson.ts');
 const { planCharLesson, CHAR_LEVELS, teachCardsOf } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
 const { planLesson: planPy, rng } = await vite.ssrLoadModule('/src/learn/lesson.ts');
-const { PINYIN_LEVELS } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
+const { PINYIN_LEVELS, SYLLABLES, contrastOf, LETTER_STROKES, letterStrokesOf } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
 const { SHAPES } = await vite.ssrLoadModule('/src/components/Pics.tsx');
 const { monotone, acceptableSeq } = await vite.ssrLoadModule('/src/learn/sequence.ts');
 const { reviewLevel } = await vite.ssrLoadModule('/src/learn/review.ts');
@@ -1738,6 +1738,178 @@ check('隔天开场的回炉仍然记账——那是复习，不是课内那一�
   assert(screens.length > 0, '回炉的单元没排进这一趟');
   assert(screens.every((s) => !s.untracked), '开场的回炉被标成不记账了：隔天答对就永远推不动');
   return `${screens.length} 屏`;
+});
+
+section('拼音：注音与标调演示');
+
+check('注音表：词与拼音对得上，干扰项只差一个音节', () => {
+  const words = read('src/learn/data/annotateWords.json').words;
+  const pages = read('src/learn/data/pages.json');
+  const pagePy = new Map();
+  for (const page of Object.values(pages)) for (const w of page) if (!pagePy.has(w.w)) pagePy.set(w.w, w.py);
+  for (const row of words) {
+    // 词必须在一页词里：那里的音是预生成好的，注音题听的就是它
+    assert(pagePy.get(row.w) === row.py, `${row.w} 的拼音与一页词不一致：${row.py} ≠ ${pagePy.get(row.w)}`);
+    const syl = row.py.split(' ');
+    assert(syl.length === 2, `${row.w} 的拼音不是两个音节：${row.py}`);
+    assert(row.wrong.length === 3, `${row.w} 有 ${row.wrong.length} 个干扰项`);
+    assert(!row.wrong.includes(row.py), `${row.w} 的干扰项里有正确答案`);
+    assert(new Set([row.py, ...row.wrong]).size === 4, `${row.w} 的四个选项有重复`);
+    for (const wrong of row.wrong) {
+      const w = wrong.split(' ');
+      assert(w.length === 2, `${row.w} 的干扰项 ${wrong} 不是两个音节`);
+      // 只差一个音节：差两个的一眼就能排除，等于送分
+      const same = w.filter((part, i) => part === syl[i]).length;
+      assert(same === 1, `${row.w} 的干扰项 ${wrong} 与答案差 ${2 - same} 个音节`);
+    }
+  }
+  return `${words.length} 个词 × 3 个干扰项`;
+});
+
+check('注音关：开着、出得来、教卡在题前面', () => {
+  const level = PINYIN_LEVELS.find((l) => l.id === 'py-annotate');
+  assert(level, '注音关不见了');
+  assert(!level.blocked, `注音关还卡着：${level.blocked}`);
+  const plan = planPy(level, EMPTY, '2026-01-01', 3);
+  const items = plan.screens.filter((s) => s.kind === 'item');
+  assert(items.length >= 8, `注音关只出了 ${items.length} 题`);
+  for (const screen of items) {
+    const item = screen.item;
+    assert(item.kind === 'pick', `注音题出成了 ${item.kind}`);
+    assert(item.stem, `${item.id} 屏上没有那个词`);
+    assert(item.options.length === 4, `${item.id} 有 ${item.options.length} 个选项`);
+    assert(item.options.includes(item.answer), `${item.id} 的答案不在选项里`);
+    assert(item.hint, `${item.id} 没有自己的题面`);
+  }
+  const teach = plan.screens.filter((s) => s.kind === 'teach');
+  assert(teach.length >= 2, `注音关只给了 ${teach.length} 张教卡`);
+  assert(plan.screens.slice(0, teach.length).every((s) => s.kind === 'teach'), '注音关的教卡没排在最前面');
+  return `${level.pool.length} 个词，${items.length} 题，${teach.length} 张卡`;
+});
+
+check('标调关的教卡把三条规则各演一次', () => {
+  const level = PINYIN_LEVELS.find((l) => l.id === 'py-tone');
+  const displays = level.teach.map((card) => card.display.join(''));
+  const hasA = displays.some((text) => /ā|á|ǎ|à/.test(text));
+  // 没 a 标 o 或 e：这条规则在教卡上必须有一个例子
+  const noA = displays.some((text) => !/a/.test(text) && /ō|ó|ǒ|ò|ē|é|ě|è/.test(text));
+  // iu / ui 标后：调号落在后一个元音上
+  const lastVowel = displays.some((text) => /i[uūúǔùú]|[uü][iīíǐì]/.test(text) && /[uūúǔù]/.test(text) && /í|ú|ì|ù|ǐ|ǔ/.test(text));
+  assert(hasA, '教卡上没有「有 a 标 a」的例子');
+  assert(noA, '教卡上没有「没 a 标 o 或 e」的例子');
+  assert(lastVowel, '教卡上没有「iu/ui 标后」的例子');
+  for (const card of level.teach) assert(card.note.trim().length > 0, `标调教卡没写这一张在教什么：${card.display.join('')}`);
+  return `${level.teach.length} 张卡，三条规则齐`;
+});
+
+check('一个音几个字：同音字成组，干扰字是别的音', () => {
+  const level = PINYIN_LEVELS.find((l) => l.id === 'py-tochar');
+  assert(level, '同音字那一关不见了');
+  assert(level.pool.length >= 12, `池子只有 ${level.pool.length} 个音`);
+  const byCh = new Map(chars.map((c) => [c.ch, c.py]));
+  let n = 0;
+  for (let seed = 1; seed <= 3; seed++) {
+    for (const screen of planPy(level, EMPTY, '2026-01-01', seed).screens) {
+      if (screen.kind !== 'item') continue;
+      const item = screen.item;
+      assert(item.kind === 'char-sound', `出成了 ${item.kind}`);
+      n += 1;
+      const sound = item.speak;
+      assert(item.answer.length >= 3, `${item.id}：答案只有 ${item.answer.length} 个字`);
+      for (const ch of item.answer) assert(byCh.get(ch) === sound, `${item.id}：答案里的 ${ch} 不读 ${sound}`);
+      const foils = item.options.filter((ch) => !item.answer.includes(ch));
+      assert(foils.length >= 2, `${item.id}：干扰字只有 ${foils.length} 个`);
+      for (const ch of foils) assert(byCh.get(ch) !== sound, `${item.id}：干扰字 ${ch} 也读 ${sound}——那题没有答案`);
+      for (const ch of item.options) assert(charSet.has(ch), `${item.id}：${ch} 不在字表，上屏是空白`);
+    }
+  }
+  return `${level.pool.length} 个音，${n} 题`;
+});
+
+check('四线格：33 个符号都有笔顺，且出题时真用得上', () => {
+  const VOWELS = [...'aoeiuü'];
+  const MARKS = ['ˉ', 'ˊ', 'ˇ', 'ˋ'];
+  const SOUNDS = 'b p m f d t n l g k h j q x zh ch sh r z c s y w'.split(' ');
+  // 笔画覆盖的是「会不会写」这件事本身：缺一个字母，那一课就写不了
+  for (const symbol of [...VOWELS, ...MARKS, ...SOUNDS]) {
+    const strokes = letterStrokesOf(symbol);
+    assert(strokes, `没有「${symbol}」的笔顺`);
+    assert(strokes.length >= 1 && strokes.length <= 8, `「${symbol}」有 ${strokes.length} 笔`);
+    for (const stroke of strokes) {
+      assert(stroke.length >= 2, `「${symbol}」有一笔只有 ${stroke.length} 个点`);
+      for (const [x, y] of stroke) assert(x >= 0 && x <= 100 && y >= 0 && y <= 100, `「${symbol}」的笔画出格了：${x},${y}`);
+    }
+  }
+  // 单韵母只在中格（ü 的两点在上格，是它自己的样子）：写到别的格里，教的就是错的写法
+  for (const symbol of ['a', 'o', 'e', 'u']) {
+    const ys = letterStrokesOf(symbol).flat().map(([, y]) => y);
+    assert(Math.min(...ys) >= 30 && Math.max(...ys) <= 70, `「${symbol}」写到了中格外面`);
+  }
+  // 出题侧要能取到：拼读题写声母，标调题写调号
+  const blend = PINYIN_LEVELS.find((l) => l.id === 'py-blend');
+  const misses = new Set();
+  for (const base of blend.pool) {
+    const syl = SYLLABLES.find((s) => s.base === base);
+    if (syl.sm && !letterStrokesOf(syl.sm)) misses.add(syl.sm);
+  }
+  assert(misses.size === 0, `这些声母没有笔顺：${[...misses].join(' ')}`);
+  return `${Object.keys(LETTER_STROKES).length} 个符号`;
+});
+
+check('听清它：对立对成表，每对只差一个特征', () => {
+  const kindOf = (a, b) => {
+    const x = SYLLABLES.find((s) => s.base === a);
+    const y = SYLLABLES.find((s) => s.base === b);
+    if (x.sm !== y.sm && x.ym === y.ym) return ['zh', 'z', 'ch', 'c', 'sh', 's'].includes(x.sm) ? '平翘舌' : 'n/l';
+    if (x.sm === y.sm && x.ym !== y.ym) return '前后鼻音';
+    return null;
+  };
+  const pairs = new Map();
+  for (const s of SYLLABLES) {
+    for (const other of contrastOf(s.base)) {
+      const key = [s.base, other].sort().join('|');
+      const kind = kindOf(s.base, other);
+      assert(kind, `${s.base} 与 ${other} 差的不是一个特征`);
+      pairs.set(key, kind);
+    }
+  }
+  const tally = {};
+  for (const kind of pairs.values()) tally[kind] = (tally[kind] ?? 0) + 1;
+  for (const kind of ['平翘舌', 'n/l', '前后鼻音']) {
+    assert((tally[kind] ?? 0) >= 8, `${kind} 只有 ${tally[kind] ?? 0} 对，撑不起一关`);
+  }
+  return Object.entries(tally).map(([k, n]) => `${k} ${n} 对`).join('，');
+
+  // 出题侧：四张牌同一个调，每一个都与答案差一个特征
+});
+check('听清它：出得来，两张牌只差一个特征且同调', () => {
+  const level = PINYIN_LEVELS.find((l) => l.id === 'py-contrast');
+  assert(level, '听清它那一关不见了');
+  assert(level.pool.length >= 100, `池子只有 ${level.pool.length} 个音节`);
+  const marks = 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
+  const toneOf = (text) => [...text].filter((ch) => marks.includes(ch)).join('');
+  const toneOfMark = (text) => text.normalize('NFD').replace(/[^\u0300-\u036f]/g, '');
+  const bare = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let n = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    for (const screen of planPy(level, EMPTY, '2026-01-01', seed).screens) {
+      if (screen.kind !== 'item') continue;
+      const item = screen.item;
+      n += 1;
+      assert(item.kind === 'pick', `出成了 ${item.kind}`);
+      assert(item.options.length === 2, `${item.id} 摆了 ${item.options.length} 张牌`);
+      assert(item.options.includes(item.answer), `${item.id} 的答案不在牌里`);
+      // 调一致：调一变，靠调就能排除，考不到声母韵母
+      assert(toneOf(item.options[0]) === toneOf(item.options[1]), `${item.id}：两张牌调不同`);
+      // 只差一个特征：声母换掉韵母不动，或韵母换掉声母不动
+      const [a, b] = item.options.map(bare);
+      const sm = (x) => x.replace(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/, '');
+      const sameYm = sm(a) === sm(b);
+      const sameSm = a.slice(0, a.length - sm(a).length) === b.slice(0, b.length - sm(b).length);
+      assert(sameYm !== sameSm, `${item.id}：${a} 与 ${b} 不是只差一个特征`);
+    }
+  }
+  return `${level.pool.length} 个音节，${n} 题两张牌`;
 });
 
 section('英语 enLevels.json');

@@ -16,6 +16,7 @@ const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.ur
 const charLevels = read('src/learn/data/charLevels.json');
 const chars = read('src/learn/data/chars.json');
 const wordsJson = read('src/learn/data/words.json');
+const annotateWords = read('src/learn/data/annotateWords.json').words;
 const syllables = read('src/learn/data/syllables.json');
 
 const BY_CH = new Map(chars.map((c) => [c.ch, c]));
@@ -28,6 +29,12 @@ export const PY_LEVEL_POOLS = [
   { id: 'py-final', pools: ['compound'] },
   { id: 'py-nasal', pools: ['nasal'] },
   { id: 'py-triple', pools: ['triple'] },
+  // 注音关的单元是词，不是音节：它的一页就是注音表里挑三个词
+  { id: 'py-annotate', words: true },
+  // 听清它那一关跨四个池子：只差一个特征的两个音，可能一前一后落在不同池里
+  { id: 'py-contrast', pools: ['single', 'compound', 'nasal', 'triple'] },
+  // 一个音几个字那一关：一页还是三个词，读的是词，不是那一关的题型
+  { id: 'py-tochar', pools: ['single', 'compound', 'nasal', 'triple'] },
 ];
 
 // 词表是高频词表切出来的，混进了历史名、专名、拟声叠词：给孩子读的词要剔掉
@@ -87,6 +94,7 @@ export function charCandidates(level, seen) {
 
 /** 一个拼音关的候选词：每个字的音节都落在这个关的池子里 */
 export function pyCandidates(level) {
+  if (level.words) return annotateWords.map((row) => row.w);
   const pool = new Set(syllables.filter((s) => level.pools.includes(s.pool)).map((s) => s.base));
   const cand = [];
   for (const entry of wordsJson) {

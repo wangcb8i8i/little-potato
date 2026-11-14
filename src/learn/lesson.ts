@@ -5,11 +5,14 @@
  * 这一层只回答一个问题：现在该让他看见哪几个音节、以什么形式。
  */
 import { displaySyllable } from './pinyin';
-import { byBase, type Level, type TeachCard } from './levels/pinyin';
+import { byBase, contrastOf, type Level, type TeachCard } from './levels/pinyin';
 import type { EnPhrase } from './enAttrs';
 import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
 import { planKinds } from './sequence';
 import { rng } from './rng';
+import annotateJson from './data/annotateWords.json';
+import charsJson from './data/chars.json';
+import { ANNOTATE_HINT } from './hints';
 
 export { rng };
 
@@ -22,6 +25,25 @@ export type Item =
       speak: string;
       options: string[];
       answer: string;
+      /** 注音题：屏上要摆出来的那个词（别的选题题面只有声音） */
+      stem?: string;
+      /** 题面那句话的改写：注音关听的是词，不是音节 */
+      hint?: string;
+    }
+  | {
+      /**
+       * 同一个音能写成哪些字：一个音节 → 一组字。
+       *
+       * 干扰字是**别的音**的字——同音字互相都对，摆在一起这道题就没有答案。
+       */
+      kind: 'char-sound';
+      id: string;
+      unit: string;
+      /** 屏上摆的那个音（带调，yǔ） */
+      sound: string;
+      speak: string;
+      options: string[];
+      answer: string[];
     }
   | {
       kind: 'blend';
@@ -216,6 +238,87 @@ function drawOf(level: Level): readonly string[] {
  * 所以「听出这是第几声」这类题不出三声：音源本身支撑不了这个判断，考它是不公平的。
  * 三声靠词来学（拼词、读一页读的都是词）。
  */
+/**
+ * 注音：听一个词，从四组拼音里选出它。
+ *
+ * 单元是「词」不是音节——这是拼音这一科唯一落到词上的一处。
+ * 干扰项是手写的，每条只差一个音节的声母/韵母/调：机器算不出「孩子会混淆哪两组」，
+ * 算得出的是「差几个音节」，而差两个的干扰项扫一眼就排除了。
+ */
+const ANNOTATE = annotateJson as { words: { w: string; py: string; wrong: string[] }[] };
+
+/**
+ * 听清它：两张牌只差一个声母或一个韵母，调还是同一个调。
+ *
+ * 只有两张是有意的：这一关考的是「听不听得出 zhi 与 zi」，牌一多，
+ * 孩子靠排除就能过，而排除用不到耳朵。调一致同样是为了堵住这条捷径。
+ */
+function makeContrast(base: string, rand: () => number, id: string): PinyinItem {
+  const tone = audibleTone(rand);
+  const pair = sample(contrastOf(base), 1, rand)[0];
+  return {
+    kind: 'pick',
+    id,
+    unit: unitKey('syl', base),
+    base,
+    speak: `${base}${tone}`,
+    options: sample([base, pair].map((b) => displaySyllable(`${b}${tone}`)), 2, rand),
+    answer: displaySyllable(`${base}${tone}`),
+  };
+}
+
+function makeAnnotate(word: { w: string; py: string; wrong: string[] }, rand: () => number, id: string): PinyinItem {
+  return {
+    kind: 'pick',
+    id,
+    unit: unitKey('syl', word.w),
+    base: word.w,
+    speak: word.w,
+    stem: word.w,
+    hint: ANNOTATE_HINT,
+    options: sample([word.py, ...word.wrong], 4, rand),
+    answer: word.py,
+  };
+}
+
+/**
+ * 一个音 → 一组字。
+ *
+ * 字表里同一个读音（声母、韵母、调都一样）有 3 个以上字的音节才成组，
+ * 少于 3 个摆不成一道多选。表是从字表现算的，不另存一份。
+ */
+const SOUNDS = (() => {
+  const by = new Map<string, string[]>();
+  for (const row of charsJson as { ch: string; py: string }[]) {
+    const list = by.get(row.py);
+    if (list) list.push(row.ch);
+    else by.set(row.py, [row.ch]);
+  }
+  return [...by.entries()].filter(([, chars]) => chars.length >= 3);
+})();
+
+const SOUND_OF = new Map(SOUNDS.map(([py, chars]) => [py, chars]));
+
+/** 别的音的字：干扰项从这些里面取，绝不能取到同音的 */
+function makeSound(sound: string, rand: () => number, id: string): PinyinItem {
+  const chars = SOUND_OF.get(sound)!;
+  const answer = chars.slice(0, Math.min(4, chars.length));
+  const taken = new Set(answer);
+  const others = (charsJson as { ch: string; py: string }[])
+    .filter((row) => row.py !== sound && !taken.has(row.ch))
+    .map((row) => row.ch);
+  const foils = sample([...new Set(others)], 6 - answer.length, rand);
+  return {
+    kind: 'char-sound',
+    id,
+    unit: unitKey('syl', sound),
+    sound: displaySyllable(sound),
+    speak: sound,
+    options: sample([...answer, ...foils], answer.length + foils.length, rand),
+    answer,
+  };
+}
+
 const AUDIBLE_TONES = [1, 2, 4] as const;
 const audibleTone = (rand: () => number) => AUDIBLE_TONES[Math.floor(rand() * AUDIBLE_TONES.length)];
 
@@ -284,9 +387,16 @@ function makeTone(base: string, rand: () => number, id: string): PinyinItem {
   };
 }
 
-type PinyinItem = Extract<Item, { kind: 'pick' | 'blend' | 'tone' }>;
+type PinyinItem = Extract<Item, { kind: 'pick' | 'blend' | 'tone' | 'char-sound' }>;
 
 function makeItem(level: Level, base: string, rand: () => number, id: string, seq = 0, want?: PinyinItem['kind']): PinyinItem {
+  if (level.soundLevel) return makeSound(base, rand, id);
+  if (level.contrast) return makeContrast(base, rand, id);
+  // 注音关的单元是词：同一个入口按关卡分岔，题型与判定不变
+  if (level.wordLevel) {
+    const word = ANNOTATE.words.find((x) => x.w === base);
+    if (word) return makeAnnotate(word, rand, id);
+  }
   const kinds = level.kinds;
   // 按顺序轮换题型，不随机抽：随机会让「标调」关的前几题全是选形题，规则一次都没真用上
   const kind = want && kinds.includes(want) ? want : kinds[seq % kinds.length];
@@ -341,7 +451,7 @@ export function planLesson(level: Level, book: Book, today: string, seed: number
   );
   const items = targets.map((base, i) => makeItem(level, base, rand, `${level.id}-${i}`, i, kinds[i] as PinyinItem['kind']));
   for (const item of items)
-    screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(item.base) });
+    screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(item.unit.split(':')[1]) });
 
   return { screens, judged: items.length };
 }
@@ -359,5 +469,7 @@ export function retryScreen(item: Item, index = 0): Screen {
 
 /** 回炉题：同一个音节，换一种形制 */
 export function retryFor(level: Level, item: PinyinItem, rand: () => number, id: string): PinyinItem {
-  return makeItem(level, item.base, rand, id, 0, otherKind(level, item.kind, rand));
+  // 同音字那一关没有「一个音节」这个字段：它的单元就是那个带调的音节
+  const base = item.kind === 'char-sound' ? item.speak : item.base;
+  return makeItem(level, base, rand, id, 0, otherKind(level, item.kind, rand));
 }
