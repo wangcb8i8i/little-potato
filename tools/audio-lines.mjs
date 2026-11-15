@@ -69,11 +69,13 @@ const PHRASES = [
  */
 const CARRIER = new Map([['wo3', { said: '是，我', keep: 'tail' }]]);
 
-/** 英语的音色与语速。中文 −20% 是给「听懂指令」留的余量，英语整句照抄会拖得不像话 */
+/**
+ * 英语的音色与语速。中文 −20% 是给「听懂指令」留的余量，英语整句照抄会拖得不像话。
+ * 短语与教卡例句取同一档：−30% 是两个词还分得开、整句仍像人说话的位置。
+ * 引擎的下限是 −50%，再往下时长不变。
+ */
 export const EN_VOICE = 'en-US-AriaNeural';
-const EN_RATE = '-10%';
-/** 教卡的例句比短语再慢一档：零基础要跟着这团声音走，走太快就只剩噪音 */
-export const EN_SAY_RATE = '-22%';
+const EN_RATE = '-30%';
 
 /**
  * @param {URL} root 仓库根目录（带结尾斜杠的 URL）
@@ -149,9 +151,9 @@ export function collectLines(root) {
     for (const phrase of level.phrases) addVoiced(phrase.text, EN_VOICE, EN_RATE);
   }
 
-  // 英语教卡的例句：慢一档。它上屏，且是这一科唯一回答「这张图是什么」的东西
+  // 英语教卡的例句：它上屏，且是这一科唯一回答「这张图是什么」的东西
   for (const level of read('src/learn/data/enLevels.json')) {
-    for (const entry of level.teach) addVoiced(entry.say, EN_VOICE, EN_SAY_RATE);
+    for (const entry of level.teach) addVoiced(entry.say, EN_VOICE, EN_RATE);
   }
 
   return lines;
