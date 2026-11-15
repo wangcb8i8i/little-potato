@@ -239,6 +239,91 @@ function Fish() {
   );
 }
 
+function Bus() {
+  return (
+    <>
+      <rect x="12" y="30" width="76" height="40" rx="9" fill="currentColor" {...ink} />
+      <rect x="20" y="38" width="18" height="14" rx="2" fill="#fff" opacity="0.72" />
+      <rect x="44" y="38" width="18" height="14" rx="2" fill="#fff" opacity="0.72" />
+      <rect x="68" y="38" width="12" height="14" rx="2" fill="#fff" opacity="0.72" />
+      <circle cx="30" cy="72" r="8" fill={DARK} />
+      <circle cx="70" cy="72" r="8" fill={DARK} />
+      <circle cx="30" cy="72" r="3" fill="#fff" opacity="0.55" />
+      <circle cx="70" cy="72" r="3" fill="#fff" opacity="0.55" />
+    </>
+  );
+}
+
+function Boat() {
+  return (
+    <>
+      <path d="M12 60h76l-10 20H22z" fill="currentColor" {...ink} />
+      <path d="M50 18v42" stroke={DARK} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M50 22c12 6 19 15 21 24H50z" fill="currentColor" {...ink} />
+      <path d="M46 26c-10 6-16 15-18 20h18z" fill="currentColor" opacity="0.72" {...ink} />
+    </>
+  );
+}
+
+function Tree() {
+  return (
+    <>
+      <rect x="45" y="58" width="10" height="28" rx="3" fill={DARK} opacity="0.6" />
+      <circle cx="32" cy="52" r="15" fill="currentColor" {...ink} />
+      <circle cx="68" cy="52" r="15" fill="currentColor" {...ink} />
+      <circle cx="50" cy="38" r="22" fill="currentColor" {...ink} />
+      <ellipse cx="40" cy="30" rx="7" ry="5" fill="#fff" opacity="0.35" />
+    </>
+  );
+}
+
+function Sheep() {
+  return (
+    <>
+      <ellipse cx="50" cy="56" rx="31" ry="21" fill="currentColor" {...ink} />
+      <circle cx="28" cy="44" r="10" fill="currentColor" {...ink} />
+      <circle cx="50" cy="36" r="11" fill="currentColor" {...ink} />
+      <circle cx="70" cy="46" r="9" fill="currentColor" {...ink} />
+      <ellipse cx="77" cy="52" rx="10" ry="9" fill={DARK} opacity="0.78" />
+      <circle cx="80" cy="50" r="1.8" fill="#fff" />
+      <rect x="36" y="70" width="5" height="13" rx="2" fill={DARK} opacity="0.7" />
+      <rect x="60" y="70" width="5" height="13" rx="2" fill={DARK} opacity="0.7" />
+    </>
+  );
+}
+
+function Flower() {
+  return (
+    <>
+      <path d="M50 58v30" stroke="#5aa561" strokeWidth="4.2" strokeLinecap="round" />
+      <path d="M50 76c-8-1-13-5-15-10" stroke="#5aa561" strokeWidth="4.2" fill="none" strokeLinecap="round" />
+      {[0, 72, 144, 216, 288].map((angle) => (
+        <ellipse
+          key={angle}
+          cx="50"
+          cy="33"
+          rx="10"
+          ry="14"
+          fill="currentColor"
+          {...ink}
+          transform={`rotate(${angle} 50 50)`}
+        />
+      ))}
+      <circle cx="50" cy="50" r="9" fill="#f6c667" {...ink} />
+    </>
+  );
+}
+
+function Star() {
+  return (
+    <path
+      d="M50 12l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z"
+      fill="currentColor"
+      {...ink}
+    />
+  );
+}
+
 export const SHAPES: Record<string, () => ReactElement> = {
   ball: Ball,
   bear: Bear,
@@ -256,6 +341,12 @@ export const SHAPES: Record<string, () => ReactElement> = {
   cat: Cat,
   duck: Duck,
   fish: Fish,
+  bus: Bus,
+  boat: Boat,
+  tree: Tree,
+  sheep: Sheep,
+  flower: Flower,
+  star: Star,
 };
 
 /** 几句话里摆几个物体：三个已经不能在一条线上并排，只能折一行，否则每个都小到看不清 */

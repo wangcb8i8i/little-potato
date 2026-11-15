@@ -1923,8 +1923,8 @@ section('英语 enLevels.json');
 const enLevels = read('src/learn/data/enLevels.json');
 const enPics = read('src/learn/data/enPics.json');
 
-check('七关：六关图 + 一关字母，practice 与句数一致', () => {
-  assert(enLevels.length === 7, `实际 ${enLevels.length} 关`);
+check('八关图 + 一关字母，practice 与句数一致', () => {
+  assert(enLevels.length === 9, `实际 ${enLevels.length} 关`);
   for (const level of enLevels) {
     if (level.letter) {
       assert(level.phrases.length === 26, `${level.id} 有 ${level.phrases.length} 个字母`);

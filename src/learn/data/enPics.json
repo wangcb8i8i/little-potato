@@ -24,6 +24,12 @@
     "dog": "#c99a6a",
     "cat": "#9aa7b8",
     "duck": "#f3d06a",
-    "fish": "#7fb8c9"
+    "fish": "#7fb8c9",
+    "bus": "#6fa8dc",
+    "boat": "#8fb98a",
+    "tree": "#5aa561",
+    "sheep": "#d9d2c6",
+    "flower": "#e78fb3",
+    "star": "#f6c667"
   }
 }

@@ -449,5 +449,49 @@
     "say": "I see two big cats."
    }
   ]
+ },
+ {
+  "id": "en-boat-size",
+  "bank": "en",
+  "title": "大船小船",
+  "goal": "听出是大还是小",
+  "practice": 8,
+  "phrases": [
+    { "text": "a big boat", "obj": "boat", "n": 1, "size": "big" },
+    { "text": "a small boat", "obj": "boat", "n": 1, "size": "small" },
+    { "text": "a big bus", "obj": "bus", "n": 1, "size": "big" },
+    { "text": "a small bus", "obj": "bus", "n": 1, "size": "small" },
+    { "text": "a big tree", "obj": "tree", "n": 1, "size": "big" },
+    { "text": "a small tree", "obj": "tree", "n": 1, "size": "small" },
+    { "text": "a big sheep", "obj": "sheep", "n": 1, "size": "big" },
+    { "text": "a small sheep", "obj": "sheep", "n": 1, "size": "small" }
+  ],
+  "teach": [
+    { "text": "a big boat", "say": "I see a big boat." },
+    { "text": "a small bus", "say": "Here is a small bus." },
+    { "text": "a big tree", "say": "I see a big tree." }
+  ]
+ },
+ {
+  "id": "en-flower-color",
+  "bank": "en",
+  "title": "红花绿星",
+  "goal": "听出是红还是绿",
+  "practice": 8,
+  "phrases": [
+    { "text": "a red flower", "obj": "flower", "n": 1, "color": "red" },
+    { "text": "a green flower", "obj": "flower", "n": 1, "color": "green" },
+    { "text": "a red star", "obj": "star", "n": 1, "color": "red" },
+    { "text": "a green star", "obj": "star", "n": 1, "color": "green" },
+    { "text": "a red boat", "obj": "boat", "n": 1, "color": "red" },
+    { "text": "a green boat", "obj": "boat", "n": 1, "color": "green" },
+    { "text": "a red bus", "obj": "bus", "n": 1, "color": "red" },
+    { "text": "a green bus", "obj": "bus", "n": 1, "color": "green" }
+  ],
+  "teach": [
+    { "text": "a red flower", "say": "This is a red flower." },
+    { "text": "a green star", "say": "I see a green star." },
+    { "text": "a red boat", "say": "I see a red boat." }
+  ]
  }
 ]
