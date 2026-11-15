@@ -513,7 +513,7 @@ check('归族题的偏旁也在字体子集里', () => {
 
 section('教词 charWords.json');
 
-check('教词：每关三个字、每字两个词，词的字都在表内', () => {
+check('教词：每关至少三个字、每字两个词，词的字都在表内', () => {
   const teach = read('src/learn/data/charWords.json');
   const byLevel = new Map(charLevels.map((level) => [level.id, level]));
   let nCh = 0;
@@ -521,8 +521,9 @@ check('教词：每关三个字、每字两个词，词的字都在表内', () =
   for (const [id, list] of Object.entries(teach)) {
     const level = byLevel.get(id);
     assert(level, `${id} 不是识字关`);
-    // 三个字是需求给的量：少了教不到，多了这一趟的教卡就顶掉题
-    assert(list.length === 3, `${id} 教了 ${list.length} 个字`);
+    // 三个字是下限：少了教不到；往上加是「这一关的字尽量都教过」，
+    // 但教卡多了会把题挤掉，每关加几个得看课时（见 ch-solid-1 的试点）
+    assert(list.length >= 3, `${id} 只教了 ${list.length} 个字`);
     const seenCh = new Set();
     const seenWord = new Set();
     for (const entry of list) {
@@ -568,13 +569,13 @@ const { reviewLevel } = await vite.ssrLoadModule('/src/learn/review.ts');
 
 const EMPTY = { units: {}, retry: [], enteredAt: {}, visits: {} };
 
-check('教词在课里：每关三张教词卡，每张两个词，排在最前面', () => {
+check('教词在课里：每关至少三张教词卡，每张两个词，排在最前面', () => {
   for (const level of CHAR_LEVELS) {
     const screens = planCharLesson(level, EMPTY, '2026-01-01', 7).screens;
     const teach = screens.filter((screen) => screen.kind === 'teach');
-    assert(teach.length === 3, `${level.id} 教了 ${teach.length} 张卡`);
+    assert(teach.length >= 3, `${level.id} 只教了 ${teach.length} 张卡`);
     // 教在题前面：先听够再考，反了就是把没教过的字拿去考
-    assert(screens.slice(0, 3).every((screen) => screen.kind === 'teach'), `${level.id} 的教卡没排在最前面`);
+    assert(screens.slice(0, teach.length).every((screen) => screen.kind === 'teach'), `${level.id} 的教卡没排在最前面`);
     for (const screen of teach) {
       const words = screen.card.words ?? [];
       assert(words.length === 2, `${level.id} 的「${screen.card.display.join('')}」卡上 ${words.length} 个词`);
@@ -582,7 +583,7 @@ check('教词在课里：每关三张教词卡，每张两个词，排在最前�
       for (const word of words) assert(word.said.includes(word.text), `${level.id}：「${word.text}」没有例句`);
     }
   }
-  return `${CHAR_LEVELS.length} 关各 3 张卡`;
+  return `${CHAR_LEVELS.length} 关各至少 3 张卡`;
 });
 
 check('教完请他开一次口：那一处写在课里', () => {
@@ -1655,7 +1656,7 @@ check('复习课一张教卡都不摆', () => {
   return null;
 });
 
-check('演示卡：拼音与算术只在第一遍摆，识字每趟都教那三个字', () => {
+check('演示卡：拼音与算术只在第一遍摆，识字每趟都教那几张', () => {
   for (const [name, plan] of [
     ['拼音', planPy(PINYIN_LEVELS[0], EMPTY, '2026-01-01', 11, false)],
     ['算术', planMathLesson(MATH_LEVELS[0], EMPTY, '2026-01-01', 11, false)],
@@ -1667,7 +1668,7 @@ check('演示卡：拼音与算术只在第一遍摆，识字每趟都教那三�
   const taughtOf = (plan) => plan.screens.filter((s) => s.kind === 'teach').map((s) => s.card.display[0]);
   const first = planCharLesson(level, EMPTY, '2026-01-01', 11, true);
   const taught1 = taughtOf(first);
-  assert(taught1.length === 3, `第一遍讲了 ${taught1.length} 张卡`);
+  assert(taught1.length >= 3, `第一遍讲了 ${taught1.length} 张卡`);
 
   // 换一天不换字：词和例句是手写的，讲哪三个字不能跟着「这一趟最不熟」转
   const second = planCharLesson(level, EMPTY, '2026-01-02', 12, true);
