@@ -16,7 +16,8 @@ const DARK = '#4a3f33';
  * - 比例：宽 69、高 70，下限压得低。眼睛中心钉在 y=59。`play.css` 里
  *   bean--squint / bean--wide 的 transform-origin 写的是 60px 59；挪眼睛等于把那一档动画挪歪
  * - 只换表情、嘴与歪头；不加手脚、不换装
- * - 画布 120×130。芽叶挂 `bean__leaf`，地面影子挂 `bean__shadow`；待机与反应都由外部 CSS 驱动
+ * - 画布 120×130。三层钩子各管一摊，不许合并：`bean__idle` 只做待机呼吸，
+ *   `bean__lids` 只做眨眼，外层的 `bean__eyes` 留给反应去压；合成一层就会互相顶掉
  */
 const BODY_PATH =
   'M60 26c20.6 0 34.4 11.6 34.4 29 0 21.6-15.4 41-34.4 41S25.6 76.6 25.6 55C25.6 37.6 39.4 26 60 26Z';
@@ -33,10 +34,12 @@ function Sprout() {
 }
 
 /** 眼睛：六种看法。笑眼是两个上弯，惊讶是圆睁，委屈是眼角垂下来 */
-function Eyes({ mood }: { mood: Mood }) {
+/** 眼睛的形状。外面那层 `bean__eyes` 留给反应去压（闭嘴/放大/眯/翻），
+ *  里面那层 `bean__lids` 只负责待机眨眼——两层不能合，合了一起眨与一起压会互相顶掉 */
+function eyesOf(mood: Mood) {
   if (mood === 'grin' || mood === 'proud') {
     return (
-      <g className="bean__eyes" fill="none" stroke={DARK} strokeWidth="2.8" strokeLinecap="round">
+      <g fill="none" stroke={DARK} strokeWidth="2.8" strokeLinecap="round">
         <path d="M43.8 59.6c1.7-4.4 6.6-4.4 8.4 0" />
         <path d="M67.8 59.6c1.7-4.4 6.6-4.4 8.4 0" />
       </g>
@@ -44,7 +47,7 @@ function Eyes({ mood }: { mood: Mood }) {
   }
   if (mood === 'gasp') {
     return (
-      <g className="bean__eyes" fill={DARK}>
+      <g fill={DARK}>
         <ellipse cx="48" cy="58" rx="5.3" ry="6" />
         <ellipse cx="72" cy="58" rx="5.3" ry="6" />
       </g>
@@ -52,7 +55,7 @@ function Eyes({ mood }: { mood: Mood }) {
   }
   if (mood === 'droop') {
     return (
-      <g className="bean__eyes">
+      <g>
         <g fill={DARK}>
           <ellipse cx="48" cy="60.6" rx="3.6" ry="4" />
           <ellipse cx="72" cy="60.6" rx="3.6" ry="4" />
@@ -67,7 +70,7 @@ function Eyes({ mood }: { mood: Mood }) {
   }
   if (mood === 'focus') {
     return (
-      <g className="bean__eyes" fill={DARK}>
+      <g fill={DARK}>
         <ellipse cx="48" cy="59" rx="4" ry="2.7" />
         <ellipse cx="72" cy="59" rx="4" ry="2.7" />
       </g>
@@ -75,16 +78,24 @@ function Eyes({ mood }: { mood: Mood }) {
   }
   if (mood === 'happy') {
     return (
-      <g className="bean__eyes" fill={DARK}>
+      <g fill={DARK}>
         <ellipse cx="48" cy="58.6" rx="4.5" ry="5.1" />
         <ellipse cx="72" cy="58.6" rx="4.5" ry="5.1" />
       </g>
     );
   }
   return (
-    <g className="bean__eyes" fill={DARK}>
+    <g fill={DARK}>
       <ellipse cx="48" cy="59" rx="5.2" ry="5.8" />
       <ellipse cx="72" cy="59" rx="5.2" ry="5.8" />
+    </g>
+  );
+}
+
+function Eyes({ mood }: { mood: Mood }) {
+  return (
+    <g className="bean__eyes">
+      <g className="bean__lids">{eyesOf(mood)}</g>
     </g>
   );
 }
@@ -166,7 +177,8 @@ export function Bean({ size = 132, mood = 'calm', pose, className, idle }: Props
 
       <ellipse className="bean__shadow" cx="60" cy="102" rx="32" ry="4.6" fill="#3d3226" opacity="0.1" />
 
-      <g transform={tilt}>
+      <g className="bean__idle">
+        <g transform={tilt}>
         <Sprout />
         <path d={BODY_PATH} fill={`url(#${bodyId})`} />
         <g clipPath={`url(#${clipId})`}>
@@ -187,6 +199,7 @@ export function Bean({ size = 132, mood = 'calm', pose, className, idle }: Props
         </g>
         <Eyes mood={mood} />
         <Mouth mood={mood} />
+        </g>
       </g>
     </svg>
   );

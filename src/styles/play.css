@@ -362,9 +362,65 @@
   .play__bean[data-react='retry'],
   .play__bean[data-react='oops'],
   .play__bean[data-react] .bean__leaf,
-  .play__bean[data-react] .bean__shadow {
+  .play__bean[data-react] .bean__shadow,
+  .play__bean[data-yay] svg,
+  .play__bean[data-yay] .bean__leaf,
+  .play__bean[data-yay] .bean__shadow {
     animation: none;
   }
+}
+
+/* 每答对一题都要看得见的那一记：短、快、只往上顶一次，不转圈。
+   它叠在三档反应上（一个在容器、一个在 svg），所以幅度只能给一半；
+   转圈与大跳留给每三个词——每题都放大招，第三个词的落点就不值钱了 */
+.play__bean[data-yay] svg {
+  animation: bean-yay 380ms linear;
+}
+@keyframes bean-yay {
+  0% {
+    transform: translateY(0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.44, 1);
+  }
+  30% {
+    transform: translateY(-6px) scale(0.985, 1.03);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+  68% {
+    transform: translateY(0) scale(1.015, 0.99);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.7, 0.4);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.play__bean[data-yay] .bean__leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: leaf-yay 380ms linear;
+}
+@keyframes leaf-yay {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.44, 1);
+  }
+  34% {
+    transform: rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+  72% {
+    transform: rotate(3deg);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.7, 0.4);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.play__bean[data-yay] .bean__shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: shadow-lift 380ms linear;
 }
 
 /* 单题型关换不了题型，只能换天气与呼吸。与对错无关：固定在第 4 / 第 7 题之前发生 */

@@ -1638,9 +1638,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               : undefined
           }
           data-react={reaction ?? (phase === 'wrong' || phase === 'oops' ? 'oops' : undefined)}
+          data-yay={phase === 'right' ? '' : undefined}
         >
           <Bean
             size={168}
+            idle
             mood={
               beanFx?.kind === 'cheer'
                 ? 'grin'

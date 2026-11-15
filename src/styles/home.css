@@ -484,9 +484,10 @@
   transform: translateX(-50%) rotate(6deg) translateX(9px);
 }
 
-.bean--idle {
+.bean--idle .bean__idle {
+  transform-box: view-box;
+  transform-origin: 60px 96px;
   animation: home-breathe 4s linear infinite;
-  transform-origin: 50% 74%;
 }
 @keyframes home-breathe {
   0% {
@@ -502,7 +503,7 @@
   }
 }
 
-.bean--idle .bean__eyes {
+.bean--idle .bean__lids {
   transform-box: fill-box;
   transform-origin: center;
   animation: home-blink 4s linear infinite;
@@ -659,8 +660,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home__cloud,
-  .bean--idle,
-  .bean--idle .bean__eyes,
+  .bean--idle .bean__idle,
+  .bean--idle .bean__lids,
   .bean--idle .bean__leaf,
   .sign,
   .sign[data-resume='true'] .sign__flag,
