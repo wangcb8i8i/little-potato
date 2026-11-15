@@ -485,32 +485,56 @@
 }
 
 .bean--idle {
-  animation: home-breathe 4.2s ease-in-out infinite;
-  transform-origin: 50% 92%;
+  animation: home-breathe 4s linear infinite;
+  transform-origin: 50% 74%;
 }
 @keyframes home-breathe {
-  0%,
-  100% {
-    transform: translateY(0) scaleY(1);
+  0% {
+    transform: translateY(0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
   50% {
-    transform: translateY(-4px) scaleY(1.015);
+    transform: translateY(-2.4px) scale(1.018, 1.03);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
   }
 }
 
 .bean--idle .bean__eyes {
   transform-box: fill-box;
   transform-origin: center;
-  animation: home-blink 5.6s ease-in-out infinite;
+  animation: home-blink 4s linear infinite;
 }
 @keyframes home-blink {
   0%,
-  92%,
+  82%,
+  89%,
   100% {
-    scale: 1 1;
+    transform: scaleY(1);
   }
-  95% {
-    scale: 1 0.12;
+  85% {
+    transform: scaleY(0.1);
+  }
+}
+
+.bean--idle .bean__leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: home-sway 4s linear infinite;
+}
+@keyframes home-sway {
+  0% {
+    transform: rotate(-1.8deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  50% {
+    transform: rotate(2.2deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  100% {
+    transform: rotate(-1.8deg);
   }
 }
 
@@ -637,6 +661,7 @@
   .home__cloud,
   .bean--idle,
   .bean--idle .bean__eyes,
+  .bean--idle .bean__leaf,
   .sign,
   .sign[data-resume='true'] .sign__flag,
   .home__bubble i {
