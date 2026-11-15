@@ -10,7 +10,7 @@
  *
  * 这里不 import 任何 JSON：自检要在 Node 里直接跑它，带 JSON 的模块会被 import attribute 拦下。
  */
-export type EnPhrase = { text: string; obj: string; n: number; color?: string; size?: string };
+export type EnPhrase = { text: string; obj: string; n: number; color?: string; size?: string; letter?: string };
 
 export type EnLevel = {
   bank: 'en';
@@ -32,6 +32,8 @@ export type EnLevel = {
    * 复习课要跨关收到期清单——池子留在各自的关里，考的是它们。
    */
   draw?: EnPhrase[];
+  /** 字母关：短语就是字母本身，图换成字母牌，干扰项取形近字母 */
+  letter?: boolean;
 };
 
 export type EnPics = {
@@ -76,6 +78,8 @@ export function neighborsOf(phrase: EnPhrase, pool: readonly EnPhrase[]): EnPhra
 
 /** 四元组就是图的身份：两张图相同，这道题就有两个正确答案 */
 export function pictureOf(phrase: EnPhrase): string {
+  // 字母牌的身份就是那个字母本身：不算这一条，26 张字母牌全是同一张图
+  if (phrase.letter) return `letter/${phrase.letter}`;
   const a = attrsOf(phrase);
   return [a.obj, a.color ?? '-', a.size ?? '-', `x${a.n}`].join('/');
 }

@@ -519,7 +519,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       ? planEnRounds(
           level as EnLevel,
           screens.flatMap((s) =>
-            s.kind === 'item' && (s.item.kind === 'en-pick' || s.item.kind === 'en-find') ? [s.item.answer] : [],
+            s.kind === 'item' && (s.item.kind === 'en-pick' || s.item.kind === 'en-find' || s.item.kind === 'en-letter')
+              ? [s.item.answer]
+              : [],
           ),
           rand,
         )
@@ -949,7 +951,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   function pickOption(value: string) {
     if (phase !== 'idle' || screen?.kind !== 'item') return;
     const item = screen.item;
-    if (item.kind === 'en-pick' || item.kind === 'en-find') {
+    if (item.kind === 'en-pick' || item.kind === 'en-find' || item.kind === 'en-letter') {
       setPicked(value);
       tried.current = { one: value };
       const answer = item.options.find((o) => o.text === item.answer);
@@ -1416,7 +1418,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </>
         )}
 
-        {screen.kind === 'item' && (screen.item.kind === 'en-pick' || screen.item.kind === 'en-find') && (
+        {screen.kind === 'item' &&
+          (screen.item.kind === 'en-pick' || screen.item.kind === 'en-find' || screen.item.kind === 'en-letter') && (
           <EnBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
         )}
 

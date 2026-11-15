@@ -22,6 +22,7 @@ export const HINTS = {
   'math-place': '把十位和个位分别填上',
   'en-pick': '听一听，是哪一张',
   'en-find': '听一听，在图里把它找出来',
+  'en-letter': '听一听，是哪一个字母',
 } as const;
 
 /** 教卡那几屏的一句 */

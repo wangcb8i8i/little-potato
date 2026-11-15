@@ -18,10 +18,43 @@ import type { Item, Plan, Screen } from './lesson.ts';
 import type { TeachRound } from './teachBack.ts';
 import type { TeachCard } from './levels/pinyin.ts';
 
-export const EN_KINDS = ['en-pick', 'en-find'] as const;
+export const EN_KINDS = ['en-pick', 'en-find', 'en-letter'] as const;
 export type EnKind = (typeof EN_KINDS)[number];
 
-export type EnItem = Extract<Item, { kind: 'en-pick' | 'en-find' }>;
+export type EnItem = Extract<Item, { kind: 'en-pick' | 'en-find' | 'en-letter' }>;
+
+/**
+ * 形近字母：字母认读的干扰项必须长得像（b/d、p/q、m/n），
+ * 随便凑三个不相干的字母，孩子排除法就中了，等于没考。
+ */
+export const LETTER_NEAR: Record<string, string[]> = {
+  A: ['E', 'O', 'U'],
+  B: ['D', 'P', 'R'],
+  C: ['O', 'G', 'E'],
+  D: ['B', 'P', 'Q'],
+  E: ['A', 'F', 'T'],
+  F: ['E', 'T', 'L'],
+  G: ['C', 'Q', 'O'],
+  H: ['N', 'M', 'K'],
+  I: ['L', 'T', 'J'],
+  J: ['I', 'L', 'G'],
+  K: ['H', 'X', 'R'],
+  L: ['I', 'J', 'T'],
+  M: ['N', 'W', 'H'],
+  N: ['M', 'H', 'U'],
+  O: ['C', 'G', 'Q'],
+  P: ['B', 'D', 'R'],
+  Q: ['O', 'G', 'P'],
+  R: ['P', 'B', 'K'],
+  S: ['C', 'Z', 'E'],
+  T: ['I', 'L', 'F'],
+  U: ['V', 'W', 'N'],
+  V: ['U', 'W', 'Y'],
+  W: ['V', 'U', 'M'],
+  X: ['K', 'Y', 'Z'],
+  Y: ['V', 'X', 'W'],
+  Z: ['S', 'X', 'E'],
+};
 
 /** 示范卡要连图一起摆：只有英文的话，零基础的孩子看完还是不知道说的是哪个 */
 export type EnTeachCard = TeachCard & { picture: EnPhrase };
@@ -69,15 +102,25 @@ function optionsFor(target: EnPhrase, level: EnLevel, rand: () => number, want: 
   return shuffled([target, ...near], rand);
 }
 
+function letterOptions(target: EnPhrase, level: EnLevel, rand: () => number, want: number): EnPhrase[] {
+  const all = new Map(level.phrases.map((phrase) => [phrase.letter ?? phrase.text, phrase]));
+  const near = (LETTER_NEAR[target.text] ?? []).filter((letter) => all.has(letter));
+  const taken = new Set([target.text, ...near]);
+  const rest = shuffled([...all.keys()].filter((letter) => !taken.has(letter)), rand);
+  const picked = [...near, ...rest].slice(0, want - 1).map((letter) => all.get(letter)!);
+  return shuffled([target, ...picked], rand);
+}
+
 function makeItem(level: EnLevel, target: EnPhrase, kind: EnKind, rand: () => number, id: string): EnItem {
   const want = Math.min(kind === 'en-find' ? FIND_OPTIONS : PICK_OPTIONS, drawOf(level).length);
+  const options = kind === 'en-letter' ? letterOptions(target, level, rand, want) : optionsFor(target, level, rand, want);
   return {
     kind,
     id,
     unit: unitKey('en', target.text),
     speak: target.text,
     levelId: level.id,
-    options: optionsFor(target, level, rand, want),
+    options,
     answer: target.text,
   };
 }
@@ -120,7 +163,10 @@ export function planEnLesson(level: EnLevel, book: Book, today: string, seed: nu
   const cards = teach ? teachCardsOf(level) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
-  const kinds = planKinds('en-pick', targets.length, [{ kind: 'en-find', budget: Infinity }], seed + 97);
+  // 字母关只有一种动作：听一个字母名，指出那一牌
+  const kinds = level.letter
+    ? targets.map(() => 'en-letter' as EnKind)
+    : planKinds('en-pick', targets.length, [{ kind: 'en-find', budget: Infinity }], seed + 97);
   targets.forEach((text, i) => {
     const item = makeItem(level, byText(level, text), kinds[i] as EnKind, rand, `${level.id}-${i}`);
     screens.push({ kind: 'item', item, index: screens.length, retry: false, untracked: untracked.has(text) });
@@ -131,7 +177,8 @@ export function planEnLesson(level: EnLevel, book: Book, today: string, seed: nu
 
 /** 回炉：同一句话，把场子摊开 */
 export function retryEn(level: EnLevel, item: EnItem, rand: () => number, id: string): EnItem {
-  const kind: EnKind = item.kind === 'en-pick' ? 'en-find' : 'en-pick';
+  // 字母关摊不开：本来就只有四牌，重来一次还是四牌
+  const kind: EnKind = level.letter ? 'en-letter' : item.kind === 'en-pick' ? 'en-find' : 'en-pick';
   return makeItem(level, byText(level, item.answer), kind, rand, id);
 }
 

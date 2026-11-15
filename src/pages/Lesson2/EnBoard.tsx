@@ -11,7 +11,7 @@ import type { EnPhrase } from '@/learn/enLesson';
 import { Pic } from '@/components/Pics';
 
 export type EnBoardItem = {
-  kind: 'en-pick' | 'en-find';
+  kind: 'en-pick' | 'en-find' | 'en-letter';
   options: EnPhrase[];
   answer: string;
 };
@@ -25,7 +25,7 @@ type Props = {
 };
 
 export function EnBoard({ item, picked, onPick, locked, narrowed }: Props) {
-  const layout = item.kind === 'en-pick' ? 'rail' : 'field';
+  const layout = item.kind === 'en-find' ? 'field' : 'rail';
   return (
     <div className={`enboard enboard--${layout}`}>
       {item.options.map((option) => {

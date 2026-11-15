@@ -24,6 +24,20 @@
   overflow: visible;
 }
 
+/* 字母关：一牌一个字母。字母是字形本身，不上色、不分大小 */
+.pic--letter {
+  transform: none;
+}
+
+.pic__letter {
+  font-family: var(--font-en, ui-rounded, 'Helvetica Neue', Arial, sans-serif);
+  font-size: clamp(38px, 13vw, 72px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ink, #4a3f33);
+}
+
 /* 场上的一张图：整张卡片可点，图跟着卡片的尺寸走 */
 .enboard {
   display: grid;

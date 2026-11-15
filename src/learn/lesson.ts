@@ -186,7 +186,7 @@ export type Item =
       answer: string[];
     }
   | {
-      kind: 'en-pick' | 'en-find';
+      kind: 'en-pick' | 'en-find' | 'en-letter';
       id: string;
       unit: string;
       /** 正确的那一句：念的就是它 */

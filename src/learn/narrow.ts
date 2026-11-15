@@ -56,6 +56,7 @@ export function optionListOf(item: Item): string[] {
       return [...item.options];
     case 'en-pick':
     case 'en-find':
+    case 'en-letter':
       return item.options.map((option) => option.text);
     case 'math-fill':
     case 'math-model':

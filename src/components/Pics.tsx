@@ -268,6 +268,14 @@ const SPAN: Record<number, number> = { 1: 88, 2: 46, 3: 42 };
  * 必须一眼看得出差别，只靠个数是分不出来的。
  */
 export function Pic({ phrase }: { phrase: EnPhrase }) {
+  // 字母关的选项就是一牌一个字：字母不是「物体 × 颜色 × 尺寸 × 个数」里的一样东西
+  if (phrase.letter) {
+    return (
+      <span className="pic pic--letter">
+        <span className="pic__letter">{phrase.letter}</span>
+      </span>
+    );
+  }
   const Shape = SHAPES[phrase.obj] ?? Ball;
   const tint = (phrase.color ? EN_PICS.colors[phrase.color] : EN_PICS.plain[phrase.obj]) ?? DARK;
   const scale = phrase.size ? EN_PICS.sizes[phrase.size] : 1;

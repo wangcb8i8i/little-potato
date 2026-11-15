@@ -1,5 +1,46 @@
 [
  {
+  "id": "en-abc",
+  "bank": "en",
+  "title": "字母",
+  "goal": "听到一个字母的名字，能指出哪一牌是它",
+  "practice": 10,
+  "letter": true,
+  "phrases": [
+    { "text": "A", "obj": "letter", "n": 1, "letter": "A" },
+    { "text": "B", "obj": "letter", "n": 1, "letter": "B" },
+    { "text": "C", "obj": "letter", "n": 1, "letter": "C" },
+    { "text": "D", "obj": "letter", "n": 1, "letter": "D" },
+    { "text": "E", "obj": "letter", "n": 1, "letter": "E" },
+    { "text": "F", "obj": "letter", "n": 1, "letter": "F" },
+    { "text": "G", "obj": "letter", "n": 1, "letter": "G" },
+    { "text": "H", "obj": "letter", "n": 1, "letter": "H" },
+    { "text": "I", "obj": "letter", "n": 1, "letter": "I" },
+    { "text": "J", "obj": "letter", "n": 1, "letter": "J" },
+    { "text": "K", "obj": "letter", "n": 1, "letter": "K" },
+    { "text": "L", "obj": "letter", "n": 1, "letter": "L" },
+    { "text": "M", "obj": "letter", "n": 1, "letter": "M" },
+    { "text": "N", "obj": "letter", "n": 1, "letter": "N" },
+    { "text": "O", "obj": "letter", "n": 1, "letter": "O" },
+    { "text": "P", "obj": "letter", "n": 1, "letter": "P" },
+    { "text": "Q", "obj": "letter", "n": 1, "letter": "Q" },
+    { "text": "R", "obj": "letter", "n": 1, "letter": "R" },
+    { "text": "S", "obj": "letter", "n": 1, "letter": "S" },
+    { "text": "T", "obj": "letter", "n": 1, "letter": "T" },
+    { "text": "U", "obj": "letter", "n": 1, "letter": "U" },
+    { "text": "V", "obj": "letter", "n": 1, "letter": "V" },
+    { "text": "W", "obj": "letter", "n": 1, "letter": "W" },
+    { "text": "X", "obj": "letter", "n": 1, "letter": "X" },
+    { "text": "Y", "obj": "letter", "n": 1, "letter": "Y" },
+    { "text": "Z", "obj": "letter", "n": 1, "letter": "Z" }
+  ],
+  "teach": [
+    { "text": "A", "say": "This is A." },
+    { "text": "B", "say": "This is B." },
+    { "text": "C", "say": "This is C." }
+  ]
+ },
+ {
   "id": "en-toy",
   "bank": "en",
   "title": "玩具",
