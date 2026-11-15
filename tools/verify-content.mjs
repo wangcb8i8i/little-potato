@@ -402,13 +402,19 @@ check('补过程真的能补到 10', () => {
 });
 
 check('题干的运算词与算式同源', () => {
+  // 减法有两种问法：拿走多少还剩、两边相差多少。「比…多」的题干要真有一个大数在前，
+  // 否则那句话自己就不成立
   for (const p of mathPool.problems) {
     if (!p.text) continue;
     if (p.op === '+') {
       assert(/一共/.test(p.text), `${p.id}: 加法题干里没有「一共」— ${p.text}`);
-      assert(!/还剩|吃掉|开走|飞走|拿走/.test(p.text), `${p.id}: 加法题干用了减法词 — ${p.text}`);
+      assert(!/还剩|吃掉|开走|飞走|拿走|用掉|用了|游走|分给/.test(p.text), `${p.id}: 加法题干用了减法词 — ${p.text}`);
+    } else if (/比.+多/.test(p.text)) {
+      assert(p.a > p.b, `${p.id}: 「比…多」却 a(${p.a}) ≤ b(${p.b}) — ${p.text}`);
+      assert(p.answer === p.a - p.b, `${p.id}: 比较类的答案不是差 — ${p.text}`);
+      assert(!/一共|又放进|又开来|又飞来/.test(p.text), `${p.id}: 比较类题干用了加法词 — ${p.text}`);
     } else {
-      assert(/还剩/.test(p.text), `${p.id}: 减法题干里没有「还剩」— ${p.text}`);
+      assert(/还剩/.test(p.text), `${p.id}: 减法题干里既没「还剩」也没「比…多」— ${p.text}`);
       assert(!/一共|又放进|又开来|又飞来/.test(p.text), `${p.id}: 减法题干用了加法词 — ${p.text}`);
     }
   }

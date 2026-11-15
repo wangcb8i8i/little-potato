@@ -20,25 +20,53 @@ const cn = (n) => {
 /** 情境模板：动词与量词按「加/减」分开写，题干与算式同源，不可能相反 */
 const STORY = {
   '+': [
-    ['盒子里有 {a} 块糖，又放进来 {b} 块，一共有几块？', '块'],
-    ['停车场有 {a} 辆车，又开来 {b} 辆，一共有几辆？', '辆'],
-    ['盘子里有 {a} 个苹果，又放进 {b} 个，一共有几个？', '个'],
-    ['树上有 {a} 只鸟，又飞来 {b} 只，一共有几只？', '只'],
-    ['书架上有 {a} 本书，又放上 {b} 本，一共有几本？', '本'],
+    ['盒子里有 {a} 块糖，又放进来 {b} 块，一共有几块？'],
+    ['停车场有 {a} 辆车，又开来 {b} 辆，一共有几辆？'],
+    ['盘子里有 {a} 个苹果，又放进 {b} 个，一共有几个？'],
+    ['树上有 {a} 只鸟，又飞来 {b} 只，一共有几只？'],
+    ['书架上有 {a} 本书，又放上 {b} 本，一共有几本？'],
+    ['妈妈买了 {a} 个鸡蛋，又买了 {b} 个，一共有几个？'],
+    ['桌上放着 {a} 支铅笔，又拿来 {b} 支，一共有几支？'],
+    ['小明跳了 {a} 下绳，又跳了 {b} 下，一共跳了几下？'],
+    ['池塘里有 {a} 只鸭，又游来 {b} 只，一共有几只？'],
+    ['篮子里有 {a} 个鸡蛋，又放进 {b} 个，一共有几个？'],
   ],
   '-': [
-    ['盒子里有 {a} 块糖，吃掉 {b} 块，还剩几块？', '块'],
-    ['停车场有 {a} 辆车，开走 {b} 辆，还剩几辆？', '辆'],
-    ['盘子里有 {a} 个苹果，吃掉 {b} 个，还剩几个？', '个'],
-    ['树上有 {a} 只鸟，飞走 {b} 只，还剩几只？', '只'],
-    ['书架上有 {a} 本书，拿走 {b} 本，还剩几本？', '本'],
+    ['盒子里有 {a} 块糖，吃掉 {b} 块，还剩几块？'],
+    ['停车场有 {a} 辆车，开走 {b} 辆，还剩几辆？'],
+    ['盘子里有 {a} 个苹果，吃掉 {b} 个，还剩几个？'],
+    ['树上有 {a} 只鸟，飞走 {b} 只，还剩几只？'],
+    ['书架上有 {a} 本书，拿走 {b} 本，还剩几本？'],
+    ['篮子里有 {a} 个鸡蛋，用了 {b} 个，还剩几个？'],
+    ['池塘里有 {a} 只鸭，游走 {b} 只，还剩几只？'],
+    ['桌上有 {a} 支铅笔，用掉 {b} 支，还剩几支？'],
+    ['小明有 {a} 颗糖，吃掉 {b} 颗，还剩几颗？'],
+    ['盒子里有 {a} 块饼干，分给妹妹 {b} 块，还剩几块？'],
   ],
 };
 
+/**
+ * 比较类：题面问「多几」，算式还是减法。
+ * 只能用 a > b 的成对题——否则「比…多几」就不是这道算式在说的话。
+ */
+const COMPARE = [
+  '小明有 {a} 颗糖，小红有 {b} 颗，小明比小红多几颗？',
+  '树上有 {a} 只鸟，草地上有 {b} 只，树上比草地上多几只？',
+  '小明跳了 {a} 下绳，小红跳了 {b} 下，小明比小红多跳几下？',
+  '哥哥有 {a} 支铅笔，弟弟有 {b} 支，哥哥比弟弟多几支？',
+  '盘子里有 {a} 个苹果，篮子里有 {b} 个，盘子里比篮子里多几个？',
+];
+
 let storySeed = 0;
+let compareSeed = 0;
 /** 题面写阿拉伯数字（家长念着顺），朗读串再局部转成中文（见 speech/numbers.ts） */
 function story(op, a, b) {
   const [template] = STORY[op][storySeed++ % STORY[op].length];
+  return template.replace('{a}', String(a)).replace('{b}', String(b));
+}
+
+function compare(a, b) {
+  const template = COMPARE[compareSeed++ % COMPARE.length];
   return template.replace('{a}', String(a)).replace('{b}', String(b));
 }
 
@@ -111,15 +139,18 @@ for (let n = 11; n <= 99; n += 5) {
   place.push({ id: `place-${n}`, category: 'place', value: n, tens: Math.floor(n / 10), ones: n % 10 });
 }
 
-// 情境：加减各挑一半，题干按算式生成
-const plus = pool.filter((p) => p.op === '+').slice(0, 30);
-const minus = pool.filter((p) => p.op === '-').slice(0, 30);
-const storyPool = [...plus, ...minus].map((p, i) => ({
-  ...p,
-  id: `story-${i}`,
-  category: 'story',
-  text: story(p.op, p.a, p.b),
-}));
+// 情境：加减各挑四十道，减法的后一半换成「比多」的问法
+const plus = pool.filter((p) => p.op === '+').slice(0, 40);
+const minus = pool.filter((p) => p.op === '-').slice(0, 40);
+const storyPool = [
+  ...plus.map((p, i) => ({ ...p, id: `story-a${i}`, category: 'story', text: story('+', p.a, p.b) })),
+  ...minus.slice(0, 20).map((p, i) => ({ ...p, id: `story-s${i}`, category: 'story', text: story('-', p.a, p.b) })),
+  // 比较类只能挂在 a > b 的算上式上：反过来说「比…多」就跟算式对不上了
+  ...minus
+    .slice(20, 40)
+    .filter((p) => p.a > p.b)
+    .map((p, i) => ({ ...p, id: `story-c${i}`, category: 'story', text: compare(p.a, p.b) })),
+];
 
 const all = {
   problems: [...pool, ...storyPool],

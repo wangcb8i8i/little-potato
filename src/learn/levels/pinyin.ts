@@ -71,7 +71,9 @@ export function speakOfPart(part: string): string | null {
   const direct = byBase.get(part.replace(/ü/g, 'v'));
   if (direct) return direct.tones[0];
   const call = CALL[part];
-  return call ? (byBase.get(call)?.tones[0] ?? null) : null;
+  if (!call) return null;
+  // f、t 的呼读音 fo / te 在音节表里没有对应音节：退到一声，总比这一块静默强
+  return byBase.get(call)?.tones[0] ?? `${call}1`;
 }
 
 export type TeachCard = {
@@ -148,6 +150,9 @@ export const PINYIN_LEVELS: Level[] = [
       { parts: ['b', 'a'], display: ['ba'], speak: 'ba1', note: '两块一撞，就成了一个音' },
       { parts: ['m', 'a'], display: ['ma'], speak: 'ma1', note: '声母在前，韵母在后' },
       { parts: ['d', 'i'], display: ['di'], speak: 'di1', note: '换一块声母，音就变了' },
+      { parts: ['p', 'a'], display: ['pa'], speak: 'pa1', note: 'p 的呼读音是 po' },
+      { parts: ['t', 'a'], display: ['ta'], speak: 'ta1', note: 't 的呼读音是 te' },
+      { parts: ['f', 'a'], display: ['fa'], speak: 'fa1', note: 'f 的呼读音是 fo' },
     ],
     practice: 12,
     kinds: ['blend', 'pick'],

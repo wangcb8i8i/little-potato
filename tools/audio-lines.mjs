@@ -116,6 +116,10 @@ export function collectLines(root) {
 
   for (const phrase of PHRASES) add(phrase);
 
+  // 声母 f、t 的呼读音：音节表里没有 fo / te，教卡上这两块原本静默
+  add('fo1', spokenSyllable('fo1'));
+  add('te1', spokenSyllable('te1'));
+
   // 口算整句 + 情境题干（题干存阿拉伯数字，朗读时转中文）+ 位值
   const mathPool = read('src/learn/data/mathPool.json');
   for (const p of mathPool.problems) {
