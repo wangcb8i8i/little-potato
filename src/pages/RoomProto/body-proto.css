@@ -1,0 +1,42 @@
+/* 原型：身体在变的四种隐喻。场沿用 C，这里只管那只生物。 */
+
+.bdWrap {
+  position: absolute;
+  left: 50%;
+  bottom: 82px;
+  transform: translateX(-50%);
+  width: 300px;
+  height: 325px;
+}
+
+.bd {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 「在舒展」靠这一层：极慢的一口气，幅度小到只有一个印象 */
+@keyframes bdBreathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.012, 1.028);
+  }
+}
+
+.bd__breathe {
+  transform-origin: 60px 100px;
+  animation: bdBreathe 4.8s ease-in-out infinite;
+}
+
+.vC__count em {
+  margin-left: 12px;
+  font-style: normal;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffe6b8;
+  color: #a8722a;
+  font-size: 0.8125rem;
+}

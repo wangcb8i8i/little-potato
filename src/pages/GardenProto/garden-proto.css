@@ -1,0 +1,185 @@
+/* 原型：花园。四层景深（天、远坡、中景草地、近景草），植物按 y 排序 */
+
+.gd-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #eaf3dc;
+  overflow: hidden;
+}
+
+.gd {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: default;
+}
+
+/* 渐变定义藏起来，各株植物用 url(#id) 引用 */
+.gd__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.gd__sky {
+  position: absolute;
+  inset: 0 0 70% 0;
+  background: linear-gradient(#d9eef7, #eef6e4 72%);
+}
+
+.gd__far {
+  position: absolute;
+  inset: 28% 0 46% 0;
+  background: #d7e8c6;
+  border-radius: 50% 50% 0 0 / 46% 46% 0 0;
+}
+
+.gd__mid {
+  position: absolute;
+  inset: 38% 0 0 0;
+  background: linear-gradient(#cbe3b4, #b6d69c 46%, #a6ca8c);
+  border-radius: 50% 50% 0 0 / 14% 14% 0 0;
+}
+
+.gd__near {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 18%;
+  background: linear-gradient(#9cc482, #8bb673);
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  pointer-events: none;
+}
+
+.gd__plant {
+  position: absolute;
+  width: 104px;
+  height: 139px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.gd__plant svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+.gd__plant:hover svg {
+  filter: drop-shadow(0 3px 6px rgba(60, 90, 40, 0.28));
+}
+
+.gd__animal {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  pointer-events: none;
+}
+
+.gd__animal svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: gdHop 3.4s ease-in-out infinite;
+}
+
+@keyframes gdHop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.gd__card {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 18px;
+  border-radius: 16px;
+  background: rgba(255, 253, 243, 0.96);
+  box-shadow: 0 10px 24px rgba(61, 50, 38, 0.16);
+  font-size: 0.9375rem;
+  color: #5b4a37;
+  white-space: nowrap;
+}
+
+.gd__card b {
+  font-family: var(--font-kai);
+  font-size: 1.125rem;
+  color: #3d3226;
+}
+
+.gd__card span {
+  font-size: 0.8125rem;
+  color: #8a7b68;
+}
+
+.gd__hint {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: rgba(61, 50, 38, 0.45);
+}
+
+/* 花圃：底下那几块深一点的土，让"花园"有分区，不像野草甸 */
+.gd__beds span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, rgba(139, 106, 68, 0.2), rgba(139, 106, 68, 0.06) 70%, transparent);
+}
+
+/* 一条小径，从中景绕到底部 */
+.gd__path {
+  position: absolute;
+  left: 30%;
+  bottom: -6%;
+  width: 26%;
+  height: 46%;
+  transform: rotate(-9deg);
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: linear-gradient(#e3d3ac, #d9c69a);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* 远处的篱笆：一排短桩，用来把画面顶住 */
+.gd__fence {
+  position: absolute;
+  inset: 40% 0 auto 0;
+  height: 26px;
+  pointer-events: none;
+}
+
+.gd__fence i {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 20px;
+  border-radius: 2px;
+  background: rgba(146, 118, 80, 0.55);
+  transform: translateX(-50%);
+}
+
+.gd__fence::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(146, 118, 80, 0.4);
+}
