@@ -1,0 +1,272 @@
+/* 生命周期模拟器：左边花园、右边状态表、下面日志 */
+
+.lf-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fdf6e6;
+  color: #3d3226;
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  overflow: hidden;
+}
+
+.lf-head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #fffdf3;
+  border-bottom: 2px solid rgba(120, 96, 66, 0.14);
+}
+
+.lf-head > div:first-child {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.lf-head b {
+  font-size: 17px;
+}
+
+.lf-head span {
+  font-size: 12.5px;
+  color: #8a7b68;
+}
+
+.lf-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lf-btns .pc-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.lf-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  min-height: 0;
+}
+
+/* 左：花园 */
+.lf-stage {
+  position: relative;
+  border-right: 2px solid rgba(120, 96, 66, 0.12);
+  background: linear-gradient(#fdf6e6 0%, #fbf1dc 46%, #eef3dd 100%);
+  overflow: hidden;
+}
+
+.lf-plant {
+  position: absolute;
+  left: 50%;
+  bottom: 26%;
+  width: 230px;
+  height: 270px;
+  transform: translateX(-50%);
+  transition: filter 500ms ease, transform 500ms ease;
+}
+
+/* 断档：不改叶子，只改整株的姿态——损失的从来是"样子"，不是账 */
+.lf-plant--wilt {
+  transform: translateX(-50%) rotate(5deg);
+  filter: saturate(0.85);
+}
+
+.lf-plant--shed {
+  transform: translateX(-50%) rotate(9deg);
+  filter: saturate(0.7);
+}
+
+.lf-plant--bare {
+  transform: translateX(-50%) rotate(12deg);
+  filter: saturate(0.45) brightness(1.02);
+}
+
+.lf-animals {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.lf-animal {
+  font-size: 26px;
+  line-height: 1;
+  animation: lfHop 3.2s ease-in-out infinite;
+}
+
+@keyframes lfHop {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.lf-animal--none {
+  font-size: 12px;
+  color: #b6a68f;
+  animation: none;
+}
+
+.lf-tally {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  font-size: 12.5px;
+  color: #6c5b45;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lf-badge {
+  padding: 2px 9px;
+  border-radius: 3px;
+  background: #d9e9c4;
+  color: #3f6634;
+  font-size: 11.5px;
+}
+
+.lf-badge--warn {
+  background: #f6dfae;
+  color: #8a6320;
+}
+
+.lf-bush {
+  position: absolute;
+  right: -30px;
+  bottom: 12%;
+  width: 150px;
+  height: 150px;
+  opacity: 0.85;
+}
+
+/* 右：状态表 */
+.lf-table {
+  overflow: auto;
+  padding: 14px 16px 4px;
+}
+
+.lf-group {
+  margin-bottom: 14px;
+}
+
+.lf-group h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #a08a6c;
+  font-weight: 600;
+}
+
+.lf-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 13px;
+  border-left: 3px solid transparent;
+}
+
+.lf-row:nth-child(odd) {
+  background: rgba(246, 234, 214, 0.28);
+}
+
+.lf-row.is-live {
+  background: #eaf3dd;
+  border-left-color: #6f9f57;
+}
+
+.lf-row__name {
+  font-weight: 600;
+  color: #5b4a37;
+}
+
+.lf-row.is-live .lf-row__name {
+  color: #3f6634;
+}
+
+.lf-row__when {
+  color: #8a7b68;
+  font-size: 12.5px;
+}
+
+.lf-row__seen {
+  font-size: 12px;
+  color: #b6a68f;
+  text-align: right;
+}
+
+.lf-row.is-live .lf-row__seen {
+  color: #4f7c44;
+  font-weight: 600;
+}
+
+/* 日志 */
+.lf-log {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 16px 12px;
+  list-style: none;
+  border-top: 2px solid rgba(120, 96, 66, 0.12);
+  background: #fffdf3;
+  max-height: 168px;
+  overflow: auto;
+  font-size: 12.5px;
+  color: #6c5b45;
+}
+
+.lf-log li {
+  padding: 2px 0;
+  display: flex;
+  gap: 10px;
+}
+
+.lf-log b {
+  flex: none;
+  width: 62px;
+  color: #a08a6c;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .lf-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 240px minmax(0, 1fr) auto;
+  }
+
+  .lf-stage {
+    border-right: 0;
+    border-bottom: 2px solid rgba(120, 96, 66, 0.12);
+  }
+
+  .lf-plant {
+    bottom: 18%;
+    width: 150px;
+    height: 176px;
+  }
+
+  .lf-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .lf-row__seen {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

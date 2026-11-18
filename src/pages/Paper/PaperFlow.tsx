@@ -11,14 +11,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bean } from '@/components/Bean';
 import './paper.css';
 
-type LeafState = 'empty' | 'new' | 'deep' | 'dry' | 'dead';
-type Leaf = { state: LeafState; fate: 'keep' | 'forget' };
+export type LeafState = 'empty' | 'new' | 'deep' | 'dry' | 'dead';
+export type Leaf = { state: LeafState; fate: 'keep' | 'forget' };
 
 /**
  * 叶位按序号排：i 越大越靠梢，左右交替。
  * 写死一组坐标会让前几片挤在根部——而"越长越满"正是这个画面要说的事。
  */
-const slotOf = (i: number): [number, number, number, number] => [
+export const slotOf = (i: number): [number, number, number, number] => [
   0.14 + i * 0.062,
   i % 2 === 0 ? -1 : 1,
   (i % 2 === 0 ? -1 : 1) * (46 + (i % 4) * 9),
@@ -51,7 +51,7 @@ const initial = (): Leaf[] =>
  * 一片剪出来的叶子。零渐变——纸就是一块平色。
  * 叶柄在 (0,0)，往上长到 -74。深色那条是中脉，另一张更小的纸片贴上去。
  */
-function LeafPiece({ state }: { state: LeafState }) {
+export function LeafPiece({ state }: { state: LeafState }) {
   if (state === 'empty' || state === 'dead') {
     return null;
   }
@@ -64,7 +64,7 @@ function LeafPiece({ state }: { state: LeafState }) {
 }
 
 /** 一丛：几张叶子叠着贴，谁也不完全盖住谁，投影让它们分出前后 */
-function Bush({ variant }: { variant: 0 | 1 | 2 }) {
+export function Bush({ variant }: { variant: 0 | 1 | 2 }) {
   // 一团纸叶子：位置收得紧、数量够多、后排更小更暗，才叠得出体积
   const layout: [number, number, number, number][] =
     variant === 0
@@ -125,7 +125,7 @@ function Snail({ x, y }: { x: number; y: number }) {
 }
 
 /** 一株：茎 + 叶。茎随叶子数长高，叶沿茎排 */
-function Plant({ leaves, scale = 1 }: { leaves: Leaf[]; scale?: number }) {
+export function Plant({ leaves, scale = 1 }: { leaves: Leaf[]; scale?: number }) {
   const grown = leaves.filter((l) => l.state !== 'empty' && l.state !== 'dead').length;
   // 叶片能铺到多高，茎就长多高——两个坐标系统一是"越长越满"的前提
   const tMax = 0.14 + Math.max(0, grown - 1) * 0.062;
