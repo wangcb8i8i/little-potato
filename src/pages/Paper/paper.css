@@ -1,0 +1,531 @@
+/*
+ * 剪纸拼贴。四条铁律：
+ *   1 零渐变——每块纸只有一个平色
+ *   2 硬边——路径，不用柔边
+ *   3 一块投影——drop-shadow，短偏移、小模糊
+ *   4 一层纸纹——整屏乘上去，所有东西印在同一张纸上
+ */
+
+.pc {
+  --paper: #fdf6e6;
+  --g1: #b6d29a;
+  --g2: #8bb56d;
+  --g3: #628f4c;
+  --g4: #3f6634;
+  --clay: #c8755f;
+  --amber: #e8a33d;
+  --ink: #3d3226;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* 4 纸纹：所有东西共享一层，这是"拼贴"的关键——不共享就成贴纸 */
+.pc__grain {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: url(/garden/paper.png);
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+.pc__hud {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 2px 3px 0 rgba(61, 50, 38, 0.14);
+  font-size: 12.5px;
+  color: #6c5b45;
+}
+
+.pc__hud i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--g3);
+}
+
+/* ---------------- 按钮：一张纸片 ---------------- */
+
+.pc-btn {
+  border: 0;
+  border-radius: 4px;
+  padding: 12px 22px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: #fffdf3;
+  box-shadow: 3px 4px 0 rgba(61, 50, 38, 0.16);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.pc-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 5px 0 rgba(61, 50, 38, 0.16);
+}
+
+.pc-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(61, 50, 38, 0.16);
+}
+
+.pc-btn--primary {
+  background: var(--g4);
+  color: #fdf6e6;
+}
+
+/* ---------------- 地景：三张纸叠起来 ---------------- */
+
+.pc__land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.pc__sky {
+  fill: var(--paper);
+}
+
+.pc__sun {
+  fill: var(--amber);
+  opacity: 0.9;
+  filter: drop-shadow(2px 3px 0 rgba(61, 50, 38, 0.14));
+}
+
+.pc__hill-far {
+  fill: #dfebc8;
+  filter: drop-shadow(0 -2px 0 rgba(61, 50, 38, 0.06));
+}
+
+.pc__hill {
+  fill: #c2d8a5;
+  filter: drop-shadow(0 -3px 0 rgba(61, 50, 38, 0.1));
+}
+
+/* ---------------- 一株 ---------------- */
+
+.pc-plant {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 茎：一张窄纸条。纸条有厚度，所以投影落在右下 */
+.pc-stem path {
+  fill: none;
+  stroke: var(--g4);
+  stroke-width: 5.6;
+  stroke-linecap: round;
+  filter: drop-shadow(2px 3px 0 rgba(61, 50, 38, 0.18));
+}
+
+/* 每片叶是一张单独的纸 */
+.pc-slot {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(2px 3px 0 rgba(61, 50, 38, 0.17));
+}
+
+.pc-leaf__body {
+  fill: var(--g2);
+}
+
+.pc-leaf__rib {
+  fill: var(--g3);
+  opacity: 0.55;
+}
+
+.pc-leaf--new .pc-leaf__body {
+  fill: var(--g1);
+}
+.pc-leaf--new .pc-leaf__rib {
+  fill: var(--g2);
+  opacity: 0.5;
+}
+.pc-leaf--dry .pc-leaf__body {
+  fill: #dcc07a;
+}
+.pc-leaf--dry .pc-leaf__rib {
+  fill: #b99a5a;
+  opacity: 0.6;
+}
+.pc-leaf--deep .pc-leaf__body {
+  fill: var(--g3);
+}
+.pc-leaf--deep .pc-leaf__rib {
+  fill: var(--g4);
+  opacity: 0.55;
+}
+
+/* 新叶：像一张纸被放上去，落下、微微过冲、停住 */
+.pc-slot--new {
+  animation: pcDrop 560ms cubic-bezier(0.2, 1.5, 0.4, 1) both, pcSwing 6s ease-in-out 560ms infinite;
+}
+
+@keyframes pcDrop {
+  from {
+    transform: translateY(-22px) rotate(-16deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
+/* 所有叶子长期在轻微摆——每片相位不同，靠 inline 的 --i 错开 */
+.pc-slot {
+  animation: pcSwing 6.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.45s);
+}
+
+@keyframes pcSwing {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 1.5deg;
+  }
+}
+
+/* ---------------- 早上 ---------------- */
+
+.pc-dawn,
+.pc-garden {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.pc-dawn__plant {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 340px;
+  height: 400px;
+  transform: translateX(-50%);
+}
+
+.pc-dawn__lines {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  width: min(560px, 86vw);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pc-dawn__lines p {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: 16px;
+  color: #7d6b55;
+  animation: pcFade 420ms ease both;
+}
+
+.pc-dawn__lines p.is-now {
+  color: var(--ink);
+  font-size: 18px;
+}
+
+@keyframes pcFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.pc-dawn__go {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  animation: pcFade 380ms ease both;
+}
+
+.pc-dawn__snail {
+  position: absolute;
+  left: 24%;
+  bottom: 25%;
+  width: 108px;
+  height: 82px;
+  z-index: 3;
+  animation: pcCrawl 9s ease-in-out infinite;
+}
+
+@keyframes pcCrawl {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(18px);
+  }
+}
+
+.pc-snail__body {
+  fill: none;
+  stroke: #d8a978;
+  stroke-width: 10;
+  stroke-linecap: round;
+  filter: drop-shadow(2px 2px 0 rgba(61, 50, 38, 0.15));
+}
+
+.pc-snail__shell {
+  fill: var(--clay);
+  filter: drop-shadow(2px 3px 0 rgba(61, 50, 38, 0.2));
+}
+
+.pc-snail__ring {
+  fill: none;
+  stroke: #e9a08b;
+  stroke-width: 2.6;
+}
+
+.pc-snail__horn {
+  fill: none;
+  stroke: #d8a978;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* ---------------- 花园 ---------------- */
+
+.pc-garden__bush {
+  position: absolute;
+  width: 208px;
+  height: 208px;
+  transform: translate(-50%, -50%);
+}
+
+.pc-bush > g {
+  filter: drop-shadow(2px 3px 0 rgba(61, 50, 38, 0.15));
+}
+
+.pc-bush--2 .pc-leaf__body {
+  fill: #dcc07a;
+}
+.pc-bush--2 .pc-leaf__rib {
+  fill: #b99a5a;
+}
+
+.pc-garden__mine {
+  position: absolute;
+  left: 46%;
+  bottom: 17%;
+  transform: translateX(-50%);
+  width: 250px;
+  height: 300px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.pc-garden__ring {
+  position: absolute;
+  inset: 14% 16% 18% 16%;
+  border-radius: 50%;
+  background: rgba(255, 246, 205, 0.3);
+  animation: pcPulse 3s ease-in-out infinite;
+}
+
+@keyframes pcPulse {
+  50% {
+    transform: scale(1.05);
+    opacity: 0.7;
+  }
+}
+
+.pc-garden__label {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  white-space: nowrap;
+  padding: 5px 14px;
+  border-radius: 3px;
+  background: #fffdf3;
+  box-shadow: 2px 3px 0 rgba(61, 50, 38, 0.14);
+  font-family: var(--font-kai);
+  font-size: 15px;
+  color: var(--g4);
+}
+
+.pc-garden__foot {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: #6c5b45;
+}
+
+/* ---------------- 做题 ---------------- */
+
+.pc-lesson {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 20px 110px;
+}
+
+.pc-lesson__stem {
+  position: absolute;
+  top: 56px;
+  font-size: 13px;
+  color: #b6a68f;
+}
+
+.pc-lesson__ask {
+  margin: 0;
+  font-size: 15px;
+  color: #8a7b68;
+}
+
+.pc-lesson__py {
+  font-size: clamp(38px, 8vw, 60px);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+
+.pc-lesson__big {
+  font-family: var(--font-kai);
+  font-size: clamp(70px, 15vw, 112px);
+  line-height: 1.05;
+  animation: pcPop 340ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes pcPop {
+  from {
+    transform: scale(0.72) rotate(-4deg);
+    opacity: 0;
+  }
+}
+
+.pc-lesson__read {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: 17px;
+  color: #a8722a;
+}
+
+.pc-lesson__opts {
+  display: flex;
+  gap: clamp(10px, 2.4vw, 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.pc-tile {
+  width: clamp(64px, 15vw, 92px);
+  height: clamp(64px, 15vw, 92px);
+  border: 0;
+  border-radius: 6px;
+  background: #fffdf3;
+  box-shadow: 3px 4px 0 rgba(61, 50, 38, 0.16);
+  font-family: var(--font-kai);
+  font-size: clamp(30px, 6.4vw, 42px);
+  color: var(--ink);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.pc-tile:hover {
+  transform: translate(-1px, -1px);
+}
+
+.pc-tile.is-out {
+  background: #f0e6d0;
+  box-shadow: none;
+  opacity: 0.55;
+  transform: translate(2px, 2px);
+}
+
+.pc-tile.is-right {
+  background: var(--g1);
+  color: #2f4a28;
+}
+
+.pc-lesson__said {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: 16px;
+  color: #b0554a;
+}
+
+.pc-lesson__bean {
+  position: absolute;
+  right: clamp(12px, 5vw, 46px);
+  bottom: clamp(12px, 4vw, 40px);
+}
+
+/* ---------------- 收尾 ---------------- */
+
+.pc-end {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.pc-end__plant {
+  width: 190px;
+  height: 225px;
+  margin-bottom: 4px;
+}
+
+.pc-end h2 {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: clamp(21px, 4vw, 27px);
+}
+
+.pc-end p {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: 16px;
+  color: #7d6b55;
+}
+
+.pc-end__muted {
+  font-size: 13px !important;
+  color: #b6a68f !important;
+  margin-top: 8px !important;
+}
+
+.pc-end__row {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
