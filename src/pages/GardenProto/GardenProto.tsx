@@ -68,7 +68,7 @@ function buildPlants(): Plant[] {
 
 /* ---------------------------------------------------------------- 图纸 */
 
-function Gradients() {
+export function Gradients() {
   return (
     <svg className="gd__defs" aria-hidden>
       <defs>
@@ -133,7 +133,7 @@ function Bloom({ x, y, s, warm }: { x: number; y: number; s: number; warm: boole
  * 一株植物。`p` = 这一关学会了多少（0–1），`dry` = 有到期没复习的。
  * 四种形状对应四科：识字阔叶、拼音细禾、算术圆果、英语花丛。
  */
-function PlantShape({ bank, p, dry, v }: { bank: Bank; p: number; dry: boolean; v: number }) {
+export function PlantShape({ bank, p, dry, v }: { bank: Bank; p: number; dry: boolean; v: number }) {
   const h = (16 + p * 40) * (v === 1 ? 1.35 : v === 2 ? 0.78 : 1);
   const n = dry ? '#a89a5f' : '#5f9e5c';
 
