@@ -2345,6 +2345,114 @@ check('家长那一句在四种处境下都成立', () => {
   return perfect;
 });
 
+section('花园 garden.ts');
+
+// 它要连 levels/pinyin.ts 那一串带 JSON 的模块，静态 import 会被 Node 拒掉，走 vite
+const G = await vite.ssrLoadModule('/src/learn/garden.ts');
+
+const BLANK = { units: {}, retry: [], enteredAt: {}, visits: {} };
+const NOW = '2026-11-19';
+const oneUnit = (record) => ({ ...BLANK, units: { [unitKeyOf()]: record } });
+const rec = (over) => ({ state: 'learning', seen: 1, right: 1, wrong: 0, last: NOW, due: '2026-11-20', ...over });
+let samplePlant;
+function unitKeyOf() {
+  return samplePlant.units[0].key;
+}
+function tintOf(book) {
+  return G.plantsOf(book, NOW).find((p) => p.levelId === samplePlant.levelId).units[0].tint;
+}
+
+check('95 关各一株，一片叶对一个单元', () => {
+  const all = G.plantsOf(BLANK, NOW);
+  samplePlant = all.find((p) => p.bank === 'pinyin');
+  assert(all.length === 95, `实际 ${all.length} 株`);
+  for (const p of all) {
+    const sum = p.count.empty + p.count.new + p.count.deep + p.count.dry + p.count.dead;
+    assert(sum === p.units.length, `${p.name} 统计 ${sum} 片，实际 ${p.units.length} 片`);
+  }
+  return `${all.length} 株 / ${all.reduce((n, p) => n + p.units.length, 0)} 片叶`;
+});
+
+check('空存档全是空位，不是枯死', () => {
+  const tints = new Set(G.plantsOf(BLANK, NOW).flatMap((p) => p.units.map((u) => u.tint)));
+  assert(tints.size === 1 && tints.has('empty'), `出现了 ${[...tints].join(',')}`);
+  return '只有 empty';
+});
+
+check('今天答对 → 浅绿（还没兑现）', () => {
+  const tint = tintOf(oneUnit(rec({})));
+  assert(tint === 'new', `实际 ${tint}`);
+  return 'new';
+});
+
+check('隔天再答对 → 深绿', () => {
+  const tint = tintOf(oneUnit(rec({ state: 'solid', last: '2026-11-18', due: '2026-11-21' })));
+  assert(tint === 'deep', `实际 ${tint}`);
+  return 'deep';
+});
+
+check('到期超过三天没复习 → 发黄', () => {
+  const tint = tintOf(oneUnit(rec({ state: 'solid', last: '2026-11-10', due: '2026-11-15' })));
+  assert(tint === 'dry', `实际 ${tint}`);
+  return 'dry';
+});
+
+check('答对了却没被隔天确认 → 蔫掉', () => {
+  const tint = tintOf(oneUnit(rec({ last: '2026-11-18' })));
+  assert(tint === 'dead', `实际 ${tint}`);
+  return 'dead';
+});
+
+check('结算：同一天再打开不重演', () => {
+  const a = G.settle(G.EMPTY_LEDGER, BLANK, NOW);
+  const b = G.settle(a, BLANK, NOW);
+  assert(b === a, '同一天又结算了一次');
+  return a.lastSettled;
+});
+
+check('结算：日期回拨视为同一天', () => {
+  const a = G.settle(G.EMPTY_LEDGER, BLANK, NOW);
+  const b = G.settle(a, BLANK, '2026-11-18');
+  assert(b === a, '回拨之后又结算了一次');
+  return '原样返回';
+});
+
+check('结算：时钟前跳，缺席一天最多推进一天', () => {
+  const stale = { ...G.EMPTY_LEDGER, lastSettled: '2026-11-01', awayDays: 0 };
+  const book = { ...BLANK, enteredAt: { x: '2026-11-14' } };
+  const jump = G.settle(stale, book, NOW);
+  assert(jump.awayDays === 1, `一次推进到 ${jump.awayDays} 天`);
+  const then = G.settle(jump, book, '2026-11-20');
+  assert(then.awayDays === 2, `第二天应当是 2 天，实际 ${then.awayDays}`);
+  return '真实缺席 5 天，只推进 1 天';
+});
+
+check('姿态由缺席天数分档', () => {
+  assert(G.poseOf(0) === 'ok' && G.poseOf(3) === 'dry' && G.poseOf(4) === 'wilt', '前三档不对');
+  assert(G.poseOf(8) === 'shed' && G.poseOf(14) === 'bare' && G.poseOf(99) === 'bare', '后三档不对');
+  return 'ok / dry / wilt / shed / bare';
+});
+
+check('连着来了几天', () => {
+  const book = { ...BLANK, enteredAt: { a: NOW, b: '2026-11-18', c: '2026-11-17', d: '2026-11-14' } };
+  assert(G.streakOf(book, NOW) === 3, `实际 ${G.streakOf(book, NOW)}`);
+  return '3 天（11-16 断了）';
+});
+
+check('兽一旦得到就永久', () => {
+  const got = G.animalsOf(BLANK, NOW, ['snail']);
+  assert(got.includes('snail'), '连来不够 7 天后蜗牛消失了');
+  return '蜗牛还在';
+});
+
+check('花园一次算完：四科汇总对得上', () => {
+  const gd = G.gardenOf(BLANK, G.EMPTY_LEDGER, NOW);
+  const total = gd.banks.reduce((n, b) => n + b.plants, 0);
+  assert(total === gd.plants.length, `四科 ${total} 株，合计 ${gd.plants.length} 株`);
+  assert(gd.pose === 'ok' && gd.animals.length === 0, '空存档不该有姿态或兽');
+  return gd.banks.map((b) => `${b.bank}${b.plants}`).join(' / ');
+});
+
 section('与原始输入对账');
 
 check('字表与教材识字表一致', () => {
