@@ -13,7 +13,7 @@ const SERIAL = /[·\s]+(?:[一二三四五六七八九十]+|\d+)$/;
 
 function nameOf(level: CharLevel): string {
   if (level.radicalName) return level.radicalName;
-  return level.title.replace(SERIAL, '').replace(/\s+/g, '');
+  return level.title.replace(SERIAL, '');
 }
 
 export const CHAR_GROUPS: CharGroup[] = (() => {

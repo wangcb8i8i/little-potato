@@ -161,7 +161,7 @@ mergedFamilyLevels.forEach(({ fam, chars: charsOfLevel }, i) => {
   levels.push({
     id: `ch-${fam.component}-${i + 1}`,
     bank: 'char',
-    title: fam.name ? `${fam.name}` : `${fam.component} 字旁`,
+    title: fam.name ? `${fam.name}` : `${fam.component}字旁`,
     goal: fam.name ? `带「${fam.name}」的字，多半跟它的意思有关` : `认一批含「${fam.component}」的字`,
     chars: charsOfLevel,
     radical: fam.component,
