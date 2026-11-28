@@ -963,6 +963,8 @@ button.tcard__block:active {
   z-index: 3;
   justify-content: flex-end;
   max-width: 320px;
+  /* 它自己不接点击：压在选项上时不能替选项吃下这一下 */
+  pointer-events: none;
 }
 
 .play__body > .play__bean .praise {
@@ -1353,6 +1355,8 @@ button.tcard__block:active {
 /* 没接住：他拼的那个词掉下去 */
 .build.is-drop .build__slot {
   animation: slot-drop 460ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+  /* 停在 forwards 的淡出态上仍占命中区，会默默盖住托盘上的字牌 */
+  pointer-events: none;
 }
 
 @keyframes slot-drop {

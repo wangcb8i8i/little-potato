@@ -137,6 +137,14 @@ const FLASH_GAP = 450;
 /** 他刚才是怎么答的。三档只决定「哪一类反应」，不决定好坏 */
 type Tier = 'fast' | 'slow' | 'retry';
 
+/** 豆子的正常尺寸；内容挤过来时它降到 BEAN_MIN，再小就认不出是它了 */
+const BEAN_SIZE = 168;
+const BEAN_MIN = 96;
+/** 内容与豆子身体之间至少留这么多：贴上了就已经算遮住 */
+const BEAN_GAP = 10;
+/** 豆子画布 0 0 120 130，身体从 y=26 开始（上面这一段是空的） */
+const BEAN_BODY_TOP = 26 / 130;
+
 const GROWS: Record<Tier, Grow[]> = {
   fast: ['open', 'rise'],
   slow: ['layer', 'split'],
@@ -241,6 +249,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [leaving, setLeaving] = useState(false);
   /** 做完全部题之后的第三拍：他当老师教小土豆。空=这趟没东西可教，直接收尾 */
   const [teaching, setTeaching] = useState<TeachRound[] | null>(null);
+  /** 豆子的实际尺寸：内容压到它身上时它自己缩小（场地 overflow:hidden，顶出去就真没了） */
+  const [beanSize, setBeanSize] = useState(BEAN_SIZE);
 
   const retried = useRef(new Map<string, number>());
   const retriesLeft = useRef(RETRY_BUDGET);
@@ -1166,6 +1176,42 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     else strike(item, null);
   }
 
+  // 豆子退让：内容最低点压到它身上时，把它缩到刚好让开。
+  // 场地是 overflow:hidden，不能靠滚动解决，只能让装饰退。
+  // 量的是 offsetTop/offsetHeight，不是 getBoundingClientRect ——
+  // 卡片正在播抖动/掉落动画时，rect 带着位移，量出来会把豆子缩得不够。
+  const fitBeanToContent = useCallback(() => {
+    const body = document.querySelector<HTMLElement>('.play__body');
+    const bean = document.querySelector<HTMLElement>('.play__bean');
+    if (!body || !bean) return;
+    const beanH = bean.offsetHeight;
+    const beanW = bean.offsetWidth;
+    if (!beanH || !beanW) return;
+    let contentBottom = 0;
+    for (const child of Array.from(body.children)) {
+      const el = child as HTMLElement;
+      if (el.classList.contains('band') || el.classList.contains('play__bean') || el.classList.contains('learned'))
+        continue;
+      const bottom = el.offsetTop + el.offsetHeight;
+      if (el.offsetHeight > 0 && bottom > contentBottom) contentBottom = bottom;
+    }
+    // 豆子贴在 body 底边 6px；它的身体顶在盒子顶下方 0.2 个盒子高（上面那段是空的）
+    const scale = beanH / beanW;
+    const room = body.clientHeight - 6 - BEAN_GAP - contentBottom;
+    const fit = Math.round(room / (1 - BEAN_BODY_TOP) / scale);
+    const next = Math.max(BEAN_MIN, Math.min(BEAN_SIZE, fit));
+    setBeanSize((prev) => (Math.abs(prev - next) > 2 ? next : prev));
+  }, []);
+
+  // 每屏都要重量；转屏不在 React 的渲染里，得单独听一次 resize
+  useEffect(() => {
+    fitBeanToContent();
+  });
+  useEffect(() => {
+    window.addEventListener('resize', fitBeanToContent);
+    return () => window.removeEventListener('resize', fitBeanToContent);
+  }, [fitBeanToContent]);
+
   // 这一趟留下一条痕迹：走到哪儿、判了几题、错在哪一类。收尾屏与中途离开都记
   useEffect(() => {
     if (logged.current || (!done && !leaving)) return;
@@ -1644,7 +1690,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           data-yay={phase === 'right' ? '' : undefined}
         >
           <Bean
-            size={168}
+            size={beanSize}
             idle
             mood={
               beanFx?.kind === 'cheer'

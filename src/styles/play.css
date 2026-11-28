@@ -475,10 +475,10 @@
 }
 @keyframes play-wob {
   25% {
-    transform: translateX(-50%) translateX(-6px);
+    transform: translateX(-6px);
   }
   75% {
-    transform: translateX(-50%) translateX(6px);
+    transform: translateX(6px);
   }
 }
 /* ---------- 拼音：拼合轨道 ---------- */
