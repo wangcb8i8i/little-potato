@@ -11,7 +11,8 @@
     "verify": "node tools/verify-content.mjs",
     "pages": "node tools/build-pages.mjs",
     "content": "node tools/build-content.mjs",
-    "font": "node tools/font.mjs"
+    "font": "node tools/font.mjs",
+    "verify:offline": "node tools/verify-offline.mjs"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

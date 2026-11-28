@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '@/App';
+import { PassGate } from '@/pwa/PassGate';
+import { WarmPill } from '@/pwa/WarmPill';
+import { registerOffline } from '@/pwa/offline';
 import '@/styles/tokens.css';
 import '@/styles/global.css';
 import '@/styles/play.css';
@@ -8,14 +11,14 @@ import '@/styles/library.css';
 import '@/styles/pic.css';
 import '@/styles/home.css';
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js');
-  });
-}
+registerOffline();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* 门在应用外面：没过口令就不装应用，也不开始下载 23M 语音 */}
+    <PassGate>
+      <App />
+      <WarmPill />
+    </PassGate>
   </StrictMode>
 );
