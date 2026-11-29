@@ -3,7 +3,7 @@
  * 挡的是"拿到链接随手点进来"的人；懂开发者工具的人绕得过去——这一条在对齐时已讲明并接受。
  * 为了让改口令不牵动别处，只改 PASS_HASH 一行（算法见 gateHash）。
  */
-const PASS_HASH = '';
+const PASS_HASH = '8266498d969081c29737b8daeb5b51d60e56d008fff243a39d16c3032d42f6cf';
 
 const KEY = 'potato.gate.v1';
 
