@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
 import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLesson';
 import { clearBook, loadBook, saveBook } from '@/learn/libraryStore';
-import { settleToday } from '@/learn/gardenStore';
 import { dayKey, markEntered, standing, unvisitedToday, type Book } from '@/learn/progress';
 import { isReviewId, reviewLevel, type ReviewBank } from '@/learn/review';
 import { HomePage, type HomeStation } from '@/pages/Home/HomePage';
@@ -30,12 +29,6 @@ export function LibraryApp() {
   const [view, setView] = useState<View>('entry');
   const [level, setLevel] = useState<LessonLevel | null>(null);
   const today = dayKey();
-
-  // 一天结算一次花园。它只写账本（结算标记 / 兽 / 今天来过没），不动 Book。
-  // 放这里是为了让"打开"这件事本身开始被记下来——主动打开在离线环境里只有这一个可取的信号。
-  useEffect(() => {
-    settleToday(book, today);
-  }, [book, today]);
 
   const commit = useCallback((next: Book) => {
     setBook(next);
