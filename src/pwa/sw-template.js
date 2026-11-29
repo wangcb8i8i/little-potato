@@ -2,8 +2,9 @@
    版本变了就换一套核心缓存；核心缓存里必须有产物，否则装完立刻断网就是白屏 */
 
 const VERSION = '__SW_VERSION__';
+const BASE = '__SW_BASE__';
 const CORE_ASSETS = __CORE_ASSETS__;
-const AUDIO_MANIFEST = '/audio-manifest.json';
+const AUDIO_MANIFEST = `${BASE}audio-manifest.json`;
 
 /* 音频单独一套缓存且不随版本清：文件名是内容哈希，换版本不代表换音频，
    跟着核心缓存一起删会让每次发布都重下 23M */
@@ -56,10 +57,10 @@ async function navigation(event) {
   const request = event.request;
   try {
     const fresh = await fetch(request);
-    await putIfUsable(CORE_CACHE, '/', fresh);
+    await putIfUsable(CORE_CACHE, BASE, fresh);
     return fresh;
   } catch {
-    return (await caches.match('/')) || Response.error();
+    return (await caches.match(BASE)) || Response.error();
   }
 }
 
@@ -93,7 +94,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(navigation(event));
     return;
   }
-  if (url.pathname.startsWith('/audio/')) {
+  if (url.pathname.startsWith(`${BASE}audio/`)) {
     event.respondWith(audio(event));
     return;
   }

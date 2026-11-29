@@ -5,7 +5,7 @@ const supported = () => import.meta.env.PROD && 'serviceWorker' in navigator;
 
 export function registerOffline(): void {
   if (!supported()) return;
-  navigator.serviceWorker.register('/sw.js').catch(() => {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
     /* 注册失败不影响在线使用；离线能力降级而已 */
   });
 }

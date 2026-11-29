@@ -19,7 +19,10 @@ const DIST = `${ROOT}dist`;
 const PROFILE = `${ROOT}.scratch/chrome-offline`;
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 4173;
-const BASE = `http://127.0.0.1:${PORT}`;
+/** 线上挂在仓库子路径下，本地验也得走同一条路径，否则验的不是会上线的那一份 */
+const BASE_PATH = (process.env.PUBLIC_BASE || '/little-potato/').replace(/\/?$/, '/');
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const APP = `${ORIGIN}${BASE_PATH}`;
 
 class Cdp {
   #ws;
@@ -67,18 +70,27 @@ class Cdp {
   }
 }
 
+/** 任何一步卡住都要立刻报出来，不能挂在那儿让人干等 */
+const withTimeout = (promise, ms, label) =>
+  Promise.race([
+    promise,
+    sleep(ms).then(() => {
+      throw new Error(`超时 ${ms}ms：${label}`);
+    }),
+  ]);
+
 const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok, detail });
 
 /** 自带预览服务：不依赖外部是否已经把 dist 端上来 */
 async function serve() {
-  const server = spawn(`${ROOT}node_modules/.bin/vite`, ['preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], {
+  const server = spawn(`${ROOT}node_modules/.bin/vite`, ['preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1', `--base=${BASE_PATH}`], {
     cwd: ROOT,
     stdio: 'ignore',
   });
   for (let i = 0; i < 100; i += 1) {
     try {
-      const res = await fetch(`${BASE}/`);
+      const res = await fetch(APP);
       if (res.ok) return server;
     } catch {
       /* 还没起来 */
@@ -114,19 +126,25 @@ async function launch() {
 
 async function main() {
   if (!existsSync(`${DIST}/sw.js`)) throw new Error('dist 里没有 sw.js，先 npm run build');
+  const watchdog = setTimeout(() => {
+    console.error('整体超时 180s，收摊');
+    process.exit(1);
+  }, 180000);
+  watchdog.unref();
   const server = await serve();
   const { child, cdp } = await launch();
   const goto = async (url) => {
     const loaded = cdp.once('Page.loadEventFired');
     await cdp.send('Page.navigate', { url });
-    await loaded;
+    // 断网时的导航不会走到 load，超时即认为页面已定局
+    await withTimeout(loaded, 8000, `导航 ${url}`).catch(() => {});
   };
   const js = async (expression) => {
-    const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', {
-      expression,
-      awaitPromise: true,
-      returnByValue: true,
-    });
+    const { result, exceptionDetails } = await withTimeout(
+      cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+      15000,
+      `执行 ${expression.slice(0, 60)}`
+    );
     if (exceptionDetails) {
       throw new Error(`${expression} → ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
     }
@@ -146,7 +164,7 @@ async function main() {
     await cdp.send('Network.enable');
 
     // 1 · 首次打开：sw 装好、核心资源进缓存
-    await goto(`${BASE}/`);
+    await goto(APP);
     const active = await js('navigator.serviceWorker.ready.then((r) => !!(r.active || r.waiting))');
     check('sw 装好并接管', active === true);
 
@@ -162,25 +180,25 @@ async function main() {
     const indexPath = `${DIST}/index.html`;
     const original = readFileSync(indexPath, 'utf8');
     writeFileSync(indexPath, original.replace('</body>', '<!--marker-sw-fresh--></body>'));
-    await goto(`${BASE}/`);
+    await goto(APP);
     const fresh = await js("document.documentElement.outerHTML.includes('marker-sw-fresh')");
     check('有网时拿到新 HTML', fresh === true);
     writeFileSync(indexPath, original);
 
     // 3 · 断网：页面、脚本、音频三条路
     await offline(true);
-    await goto(`${BASE}/`);
+    await goto(APP);
     const rendered = await js("document.getElementById('root').textContent.trim().length");
     check('断网能打开页面', rendered > 0, `首屏文本 ${rendered} 字`);
 
     const scriptOk = await js(
-      "fetch('/assets/' + [...document.querySelectorAll('script[src]')].map((s) => s.src.split('/assets/')[1])[0]).then((r) => r.status).catch(() => 0)"
+      `fetch(${JSON.stringify(BASE_PATH)} + 'assets/' + [...document.querySelectorAll('script[src]')].map((s) => s.src.split('/assets/')[1])[0]).then((r) => r.status).catch(() => 0)`
     );
     check('断网能取到主脚本', scriptOk === 200, `HTTP ${scriptOk}`);
 
     // 4 · 预热：联网后让 sw 下音频，观察缓存增长
     await offline(false);
-    await goto(`${BASE}/`);
+    await goto(APP);
     await js("navigator.serviceWorker.ready.then((r) => r.active.postMessage({ type: 'warm' }))");
 
     let audioCount = 0;
@@ -213,6 +231,7 @@ async function main() {
     await sleep(300);
   }
 
+  clearTimeout(watchdog);
   for (const { name, ok, detail } of results) {
     console.log(`${ok ? '✓' : '✗'} ${name}${detail ? `  （${detail}）` : ''}`);
   }

@@ -1,0 +1,46 @@
+name: deploy
+
+# 推上 main 就重建、重建完就发。构建与发布都在 GitHub 机器上跑，
+# 与哪台电脑推的无关——A4 要的是"推完就能看到"，不是"我按下去了"。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          # Pages 把站挂在 /<仓库名>/ 下；构建期要按这条路径生成 sw 与音频清单
+          PUBLIC_BASE: /little-potato/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
