@@ -19,10 +19,16 @@ const DIST = `${ROOT}dist`;
 const PROFILE = `${ROOT}.scratch/chrome-offline`;
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 4173;
+/** 给了 APP_URL 就验线上，否则在本机按同样的子路径起一份 */
+const LIVE = process.env.APP_URL || '';
 /** 线上挂在仓库子路径下，本地验也得走同一条路径，否则验的不是会上线的那一份 */
-const BASE_PATH = (process.env.PUBLIC_BASE || '/little-potato/').replace(/\/?$/, '/');
-const ORIGIN = `http://127.0.0.1:${PORT}`;
-const APP = `${ORIGIN}${BASE_PATH}`;
+const BASE_PATH = (LIVE ? new URL(LIVE).pathname : (process.env.PUBLIC_BASE || '/little-potato/')).replace(/\/?$/, '/');
+const ORIGIN = live_or_origin();
+const APP = LIVE || `${ORIGIN}${BASE_PATH}`;
+
+function live_or_origin() {
+  return LIVE ? new URL(LIVE).origin : `http://127.0.0.1:${PORT}`;
+}
 
 class Cdp {
   #ws;
@@ -79,6 +85,9 @@ const withTimeout = (promise, ms, label) =>
     }),
   ]);
 
+/** 口令指纹从源码读：验的是"过了门之后"的可用性，得先在这台设备上把门过掉 */
+const PASS_HASH = readFileSync(`${ROOT}src/pwa/passphrase.ts`, 'utf8').match(/PASS_HASH = '([^']*)'/)?.[1] ?? '';
+
 const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok, detail });
 
@@ -131,7 +140,7 @@ async function main() {
     process.exit(1);
   }, 180000);
   watchdog.unref();
-  const server = await serve();
+  const server = LIVE ? null : await serve();
   const { child, cdp } = await launch();
   const goto = async (url) => {
     const loaded = cdp.once('Page.loadEventFired');
@@ -176,20 +185,35 @@ async function main() {
       : 0;
     check('核心缓存含构建产物', coreCount >= 7, `${coreCount} 个条目 @ ${coreKey}`);
 
-    // 2 · 有网必最新：换一份 HTML 再打开，拿到的必须是新的
-    const indexPath = `${DIST}/index.html`;
-    const original = readFileSync(indexPath, 'utf8');
-    writeFileSync(indexPath, original.replace('</body>', '<!--marker-sw-fresh--></body>'));
-    await goto(APP);
-    const fresh = await js("document.documentElement.outerHTML.includes('marker-sw-fresh')");
-    check('有网时拿到新 HTML', fresh === true);
-    writeFileSync(indexPath, original);
+    // 2 · 有网必最新
+    if (LIVE) {
+      const deployed = await js("document.querySelector('script[src]').getAttribute('src')");
+      const local = readFileSync(`${DIST}/index.html`, 'utf8').match(/src="([^"]*\.js)"/)?.[1] ?? '';
+      check('线上入口与本地构建同一次', deployed === local, `${deployed} vs ${local}`);
+    } else {
+      const indexPath = `${DIST}/index.html`;
+      const original = readFileSync(indexPath, 'utf8');
+      writeFileSync(indexPath, original.replace('</body>', '<!--marker-sw-fresh--></body>'));
+      await goto(APP);
+      const fresh = await js("document.documentElement.outerHTML.includes('marker-sw-fresh')");
+      check('有网时拿到新 HTML', fresh === true);
+      writeFileSync(indexPath, original);
+    }
+
+    // 2.5 · 过门：真实设备上过一次就不再问，这里照做
+    if (PASS_HASH) {
+      await js(`localStorage.setItem('potato.gate.v1', ${JSON.stringify(PASS_HASH)})`);
+      await goto(APP);
+      const gateGone = await js("document.querySelector('.gate') === null");
+      check('过了口令的设备不再显示门', gateGone === true);
+    }
 
     // 3 · 断网：页面、脚本、音频三条路
     await offline(true);
     await goto(APP);
     const rendered = await js("document.getElementById('root').textContent.trim().length");
-    check('断网能打开页面', rendered > 0, `首屏文本 ${rendered} 字`);
+    const gateShown = await js("document.querySelector('.gate') !== null");
+    check('断网能进应用（不是停在门口）', rendered > 0 && !gateShown, `首屏文本 ${rendered} 字，口令页=${gateShown}`);
 
     const scriptOk = await js(
       `fetch(${JSON.stringify(BASE_PATH)} + 'assets/' + [...document.querySelectorAll('script[src]')].map((s) => s.src.split('/assets/')[1])[0]).then((r) => r.status).catch(() => 0)`
@@ -207,9 +231,9 @@ async function main() {
       audioCount = await js(
         "caches.open('potato-audio').then((c) => c.keys()).then((k) => k.length).catch(() => 0)"
       );
-      if (audioCount >= 200) break;
+      if (audioCount >= (LIVE ? 60 : 200)) break;
     }
-    check('音频预热在写入', audioCount >= 200, `${audioCount} 个已缓存`);
+    check('音频预热在写入', audioCount >= (LIVE ? 60 : 200), `${audioCount} 个已缓存`);
 
     // 5 · 断网放音频：缓存里是整文件，分片请求也应拿到内容而不是 HTML
     const firstAudio = await js(
@@ -227,7 +251,7 @@ async function main() {
   } finally {
     cdp.close();
     child.kill();
-    server.kill();
+    server?.kill();
     await sleep(300);
   }
 
