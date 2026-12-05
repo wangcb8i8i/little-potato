@@ -352,8 +352,7 @@
   text-overflow: ellipsis;
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: #8a6238;
-  opacity: 0.9;
+  color: #6b4423;
   /* 列向 flex 的子项默认不肯缩到内容以下：少了这一行，长关名会顶着牌面溢出去 */
   min-width: 0;
   width: 100%;
@@ -418,7 +417,7 @@
   color: #4a6644;
 }
 .sign[data-done='true'] .sign__sub {
-  color: #6d8763;
+  color: #4a6644;
 }
 .sign[data-done='true'] .sign__icon {
   color: #5b7d52;
@@ -586,15 +585,16 @@
   right: 16px;
   bottom: 12px;
   z-index: 3;
-  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
   border-radius: var(--radius-pill);
   font-size: 13px;
-  color: #5d7256;
-  opacity: 0.72;
+  color: #3f5a41;
 }
 .home__parents:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.7);
 }
 
 /* ---------- 竖屏：同一套构图，拉高天空 ---------- */

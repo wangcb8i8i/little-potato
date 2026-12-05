@@ -41,9 +41,11 @@
   text-align: center;
 }
 
+/* 光换边框颜色不算焦点：橙色边与家底只差 1.6:1 */
 .gate__input:focus {
-  outline: none;
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-strong);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .gate__go {

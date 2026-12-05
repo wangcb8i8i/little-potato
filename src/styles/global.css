@@ -42,6 +42,12 @@ button:disabled {
   cursor: default;
 }
 
+/* 键盘焦点要看得见：默认焦点环在木牌与橙底上几乎不可见（1.3:1） */
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
 /* 第一击之后的梯子：被他这一下排除掉的候选。
    它得看得出来「不用管了」，但不能像「答对了」或「答错了」——那两种颜色是判定的语言。 */
 .is-out {

@@ -30,7 +30,7 @@
 }
 
 .lib__link {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: none;
   background: transparent;
@@ -81,7 +81,7 @@
 }
 
 .lib__due-item {
-  min-height: 28px;
+  min-height: 44px;
   padding: 3px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
@@ -96,7 +96,7 @@
 }
 
 .lib__more {
-  min-height: 28px;
+  min-height: 44px;
   padding: 3px 8px;
   border: none;
   background: transparent;
@@ -116,7 +116,7 @@
 }
 
 .lib__tab {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: none;
   background: transparent;
@@ -161,7 +161,7 @@
 
 .lib__group-btn {
   width: 100%;
-  min-height: 36px;
+  min-height: 44px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -264,18 +264,17 @@
   margin: 2px 0 0;
   font-size: var(--font-xs);
   color: var(--color-text-muted);
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .lib__go {
   flex: none;
   min-width: 96px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--font-sm);
   font-weight: 700;
@@ -304,14 +303,10 @@
   padding-top: 10px;
 }
 
-/* 电脑上一屏看完一整科；窄屏排一列，指标行允许折行 */
+/* 电脑上一屏看完一整科；窄屏排一列 */
 @media (max-width: 900px) {
   .lib__groups {
     column-count: 1;
-  }
-
-  .lib__meta {
-    white-space: normal;
   }
 }
 
@@ -361,7 +356,7 @@ button.tcard__block:active {
 
 .tcard__out {
   min-width: 132px;
-  height: 96px;
+  min-height: 96px;
   display: grid;
   place-items: center;
   border-radius: 18px;
@@ -538,7 +533,7 @@ button.tcard__block:active {
 
 .letter {
   width: 78px;
-  height: 96px;
+  min-height: 96px;
   border-radius: 18px;
   background: #fff;
   font-size: 44px;
@@ -572,7 +567,7 @@ button.tcard__block:active {
 
 .mark {
   width: 92px;
-  height: 84px;
+  min-height: 84px;
   border-radius: 20px;
   background: #fff;
   color: #2c4630;
@@ -1484,7 +1479,7 @@ button.tcard__block:active {
 
 .compose .tcard__block,
 .compose .tcard__out {
-  height: 84px;
+  min-height: 84px;
   min-width: 84px;
   font-family: var(--font-kai);
   font-size: 40px;
@@ -1562,10 +1557,10 @@ button.tcard__block:active {
   display: inline-grid;
   place-items: center;
   min-width: 76px;
-  height: 76px;
+  min-height: 76px;
   border-radius: 16px;
   background: #fff;
-  color: #b6a68f;
+  color: #7b8c77;
   box-shadow: 0 5px 0 #c9d8c4;
 }
 
@@ -1588,8 +1583,15 @@ button.tcard__block:active {
   margin-top: 26px;
 }
 
+/* 手机上六张卡排不下：三列两行，也不挤出场地外 */
+@media (max-width: 560px) {
+  .numpad {
+    grid-template-columns: repeat(3, minmax(72px, 96px));
+  }
+}
+
 .numcard {
-  height: 84px;
+  min-height: 84px;
   border-radius: 16px;
   border: none;
   background: #fff;
@@ -1620,7 +1622,7 @@ button.tcard__block:active {
 
 .opcard {
   width: 116px;
-  height: 96px;
+  min-height: 96px;
   border-radius: 20px;
   border: none;
   background: #fff;
@@ -1670,7 +1672,7 @@ button.tcard__block:active {
 
 .place__slot {
   width: 96px;
-  height: 96px;
+  min-height: 96px;
   border-radius: 16px;
   background: #fff;
   display: grid;

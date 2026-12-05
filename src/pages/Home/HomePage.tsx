@@ -170,7 +170,7 @@ export function HomePage({ stations, onPick, onParents }: Props) {
               data-done={s.doneToday ? 'true' : undefined}
               data-resume={s.resume ? 'true' : undefined}
               disabled={!s.next}
-              aria-label={s.name}
+              aria-label={s.next ? `${s.name}，${s.next}` : `${s.name}，都稳了`}
               onClick={() => pick(s)}
             >
               <span className="sign__flag" aria-hidden />

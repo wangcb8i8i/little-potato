@@ -5,8 +5,13 @@
   --color-primary-strong: #f59e0b;
   --color-accent: #6dd3b0;
   --color-text: #3d3226;
-  --color-text-muted: #8a7b68;
+  /* 次要文字要压到 4.5:1 以上：#8a7b68 在家底与纸上都只有 3.9–4.1，目录里每一行说明都靠它 */
+  --color-text-muted: #6f6152;
   --color-border: #f0dfc4;
+  /* 控件边界：
+     --color-border 在白底只有 1.2:1，够画卡片、不够画按钮——按钮的边是它唯一的外形 */
+  --color-border-strong: #a8894f;
+  --color-focus: #1f3b2c;
 
   --radius-sm: 12px;
   --radius-md: 20px;
@@ -36,12 +41,25 @@
   --motion-base: 240ms;
 }
 
+/* 两套触发：属性的那套留给以后的面板，媒体查询那套今天就能用 */
+@media (prefers-contrast: more) {
+  :root {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-text: #1a1a1a;
+    --color-text-muted: #444444;
+    --color-border: #333333;
+    --color-border-strong: #333333;
+  }
+}
+
 [data-contrast='high'] {
   --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-text: #1a1a1a;
   --color-text-muted: #444444;
   --color-border: #333333;
+  --color-border-strong: #333333;
 }
 
 [data-font-size='large'] {

@@ -163,12 +163,15 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
   const dueRows = active.rows.filter((row) => row.stand.due > 0);
   const halfRows = active.rows.filter((row) => row.run && !row.run.done && row.stand.due === 0);
 
+  /** 一行只说这个人真能看的：没碰过的关，三个数字说同一件事 */
   const metaOf = (row: Row) => {
-    const parts = [
-      `已稳 ${row.stand.solid}/${row.stand.total} 个`,
-      `真做过 ${row.stand.seen} 个`,
-      whenText(row.stand.last, today),
-    ];
+    const parts = [`已稳 ${row.stand.solid}/${row.stand.total} 个`];
+    if (row.stand.seen === 0) {
+      parts.push('还没做过');
+    } else {
+      parts.push(`真做过 ${row.stand.seen} 个`);
+      if (row.stand.last) parts.push(whenText(row.stand.last, today));
+    }
     if (row.stand.due > 0) parts.push(`今天该复习 ${row.stand.due} 个`);
     if (row.run && !row.run.done) parts.push(`上次做了 ${row.run.judged}/${row.run.planned} 道题`);
     return parts.join(' · ');
