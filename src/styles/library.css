@@ -2008,3 +2008,48 @@ button.tcard__block:active {
   transform: scale(1);
 }
 
+/* ---------- 桌面：舞台得有一个桌面该有的尺寸 ----------
+   同一块板子拉宽到 1440，题面还是按手机的尺子画在中圈，
+   下面空着 400px 草地——看上去是手机版被放大，不是桌面版。
+   放文件末尾：与 play.css 同权，靠后面的位置才盖得过去。 */
+@media (min-width: 1024px) {
+  .play__body {
+    padding-bottom: 40px;
+  }
+  .stage-hint {
+    font-size: 1.125rem;
+    margin-bottom: 24px;
+  }
+  .board {
+    width: min(1060px, 90vw);
+    grid-template-columns: 170px 1fr 170px;
+    gap: 34px;
+  }
+  .blk {
+    min-height: 64px;
+    font-size: 1.75rem;
+  }
+  .slot {
+    width: 68px;
+    min-height: 68px;
+    font-size: 1.875rem;
+  }
+  .out {
+    width: 96px;
+    min-height: 68px;
+    font-size: 1.875rem;
+  }
+  .merge {
+    padding: 20px 26px;
+  }
+  .numpad {
+    grid-template-columns: repeat(6, minmax(84px, 112px));
+    gap: 16px;
+    margin-top: 32px;
+  }
+  .numcard {
+    min-height: 96px;
+    font-size: 2.375rem;
+  }
+}
+
