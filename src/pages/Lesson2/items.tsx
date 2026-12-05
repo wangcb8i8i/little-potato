@@ -159,12 +159,15 @@ export function ToneBoard({
   tone,
   verdict,
   onPick,
+  narrowed,
 }: {
   item: Extract<Item, { kind: 'tone' }>;
   at: number | null;
   tone: number | null;
   verdict: Verdict;
   onPick: (part: 'at' | 'tone', value: number) => void;
+  /** 第一击之后划掉的调号 */
+  narrowed?: string[];
 }) {
   const done = at !== null && tone !== null;
   /** 判错与重演都要把**正确**的调摆出来：他看到的不能是他刚拼出的那个错字 */
@@ -201,20 +204,79 @@ export function ToneBoard({
         ))}
       </div>
       <div className="tone-marks">
-        {TONES.map((mark, i) => (
-          <button
-            key={mark}
-            type="button"
-            className={markClass(i + 1)}
-            onClick={() => onPick('tone', i + 1)}
-            disabled={done}
-            aria-label={`第 ${i + 1} 声`}
-          >
-            {/* 四个调号在 40px 上几乎分不出，用音高走向来分：孩子听的是走向，挑的也是走向 */}
-            <ToneCurve tone={i + 1} />
-            <b>{mark}</b>
-          </button>
+        {TONES.map((mark, i) => {
+          const out = narrowed?.includes(String(i + 1)) ?? false;
+          return (
+            <button
+              key={mark}
+              type="button"
+              className={out ? `${markClass(i + 1)} is-out` : markClass(i + 1)}
+              onClick={() => onPick('tone', i + 1)}
+              disabled={done || out}
+              aria-label={`第 ${i + 1} 声`}
+            >
+              {/* 四个调号在 40px 上几乎分不出，用音高走向来分：孩子听的是走向，挑的也是走向 */}
+              <ToneCurve tone={i + 1} />
+              <b>{mark}</b>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/**
+ * 词里的第几声：圈出那个字，让他只判一个维度。
+ * 孤立三声在音源里是平的，只有放进词里才听得出拐弯——所以三声只能这样考。
+ */
+export function ToneWordBoard({
+  item,
+  value,
+  verdict,
+  narrowed,
+  onPick,
+}: {
+  item: Extract<Item, { kind: 'tone-word' }>;
+  value: number | null;
+  verdict: Verdict;
+  narrowed: string[];
+  onPick: (tone: number) => void;
+}) {
+  return (
+    <>
+      <div className="tone-word">
+        {[...item.word].map((ch, i) => (
+          <span key={`${ch}-${i}`} className={i === item.at ? 'tone-word__ch is-target' : 'tone-word__ch'}>
+            {ch}
+          </span>
         ))}
+      </div>
+      <div className="tone-marks">
+        {TONES.map((mark, i) => {
+          const out = narrowed.includes(String(i + 1));
+          const picked = value === i + 1;
+          const cls = [
+            'mark',
+            out ? 'is-out' : '',
+            picked ? (verdict === 'wrong' || verdict === 'replay' ? 'is-wrong' : 'is-picked') : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <button
+              key={mark}
+              type="button"
+              className={cls}
+              onClick={() => onPick(i + 1)}
+              disabled={value !== null || out}
+              aria-label={`第 ${i + 1} 声`}
+            >
+              <ToneCurve tone={i + 1} />
+              <b>{mark}</b>
+            </button>
+          );
+        })}
       </div>
     </>
   );
@@ -390,6 +452,7 @@ export function BuildBoard({
   onPlace,
   onRemove,
   drop,
+  narrowed,
 }: {
   item: Extract<Item, { kind: 'char-build' }>;
   built: (string | null)[];
@@ -399,6 +462,8 @@ export function BuildBoard({
   onRemove: (index: number) => void;
   /** 没接住：他拼的那个词掉下去（不是被划掉，是掉在它嘴边没人接） */
   drop?: boolean;
+  /** 第一击之后划掉的干扰块 */
+  narrowed?: string[];
 }) {
   const [ghost, setGhost] = useState<{ ch: string; x: number; y: number } | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -493,17 +558,18 @@ export function BuildBoard({
       <div className="charfield">
         {item.blocks.map((ch, i) => {
           const taken = built.includes(ch);
+          const out = narrowed?.includes(ch) ?? false;
           return (
             <button
               key={`${ch}-${i}`}
               type="button"
-              className={taken ? 'charcard is-picked' : 'charcard'}
-              onPointerDown={taken || full || locked ? undefined : down(ch, null)}
+              className={['charcard', taken ? 'is-picked' : '', out ? 'is-out' : ''].filter(Boolean).join(' ')}
+              onPointerDown={taken || out || full || locked ? undefined : down(ch, null)}
               onPointerMove={move}
               onPointerUp={up}
               onPointerCancel={up}
               onClick={() => tap(ch, null)}
-              disabled={taken || full || locked}
+              disabled={taken || out || full || locked}
             >
               {ch}
             </button>
@@ -545,6 +611,7 @@ export function FamilyBoard({
   onSubmit,
   done,
   answer,
+  narrowed,
 }: {
   radical: string;
   caption?: string;
@@ -554,6 +621,8 @@ export function FamilyBoard({
   onSubmit: () => void;
   done: boolean;
   answer: string[];
+  /** 第一击之后划掉的干扰字（归族不划，只有同音字用） */
+  narrowed?: string[];
 }) {
   return (
     <>
@@ -564,15 +633,17 @@ export function FamilyBoard({
       <div className="charfield">
         {options.map((ch) => {
           const on = chosen.includes(ch);
+          const out = narrowed?.includes(ch) ?? false;
           const cls = [
             'charcard is-small',
             on ? 'is-picked' : '',
+            out ? 'is-out' : '',
             done ? (answer.includes(ch) ? 'is-right' : on ? 'is-wrong' : '') : '',
           ]
             .filter(Boolean)
             .join(' ');
           return (
-            <button key={ch} type="button" className={cls} onClick={() => onToggle(ch)} disabled={done}>
+            <button key={ch} type="button" className={cls} onClick={() => onToggle(ch)} disabled={done || out}>
               {ch}
             </button>
           );
@@ -593,12 +664,15 @@ export function FamilyBoard({
 export function NumberPad({
   options,
   used,
+  usedIdx,
   onPick,
   disabled,
   narrowed,
 }: {
   options: number[];
   used: number[];
+  /** 已用掉的牌子下标：两个空要填同一个数时，同值的另一张还该能点 */
+  usedIdx?: number[];
   onPick: (value: number) => void;
   disabled: boolean;
   narrowed?: string[];
@@ -606,7 +680,7 @@ export function NumberPad({
   return (
     <div className="numpad">
       {options.map((value, i) => {
-        const taken = used.includes(value);
+        const taken = usedIdx ? usedIdx.includes(i) : used.includes(value);
         const out = narrowed?.includes(String(value)) ?? false;
         return (
           <button

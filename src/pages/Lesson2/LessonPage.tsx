@@ -10,14 +10,25 @@ import { planEnLesson, planEnRounds, retryEn, enHint, type EnItem, type EnTeachC
 import type { EnLevel } from '@/learn/enAttrs';
 import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
 import { narrowOf, NO_NARROW, type Narrow } from '@/learn/narrow';
-import { appendSession } from '@/learn/sessionLog';
+import { appendSession, lastOf } from '@/learn/sessionLog';
 import { parentLine } from '@/learn/summary';
 import { monotone } from '@/learn/sequence';
 import { planWordRounds, type TeachRound } from '@/learn/teachBack';
-import { blendHint, stepsHint, toneHint } from '@/learn/feedback';
+import {
+  blendHint,
+  buildHint,
+  familyHint,
+  FIND_OTHER,
+  placeHint,
+  soundsHint,
+  stepsHint,
+  syllableHint,
+  TONE_TONE,
+  toneHint,
+} from '@/learn/feedback';
 import { HINTS, SAY_HINT, TEACH_HINT, WRITE_HINT } from '@/learn/hints';
 import pagesJson from '@/learn/data/pages.json';
-import { dayKey, dueSoonOf, recordResult, unitKey, visitNo, type Book, type UnitKind } from '@/learn/progress';
+import { dayKey, daysBetween, dueSoonOf, recordResult, unitKey, visitNo, type Book, type UnitKind } from '@/learn/progress';
 import { isReviewId } from '@/learn/review';
 import { playOrSpeak, playSequence, stopAudio, whenQuiet } from '@/speech/clips';
 import * as sfx from '@/speech/sfx';
@@ -42,6 +53,7 @@ import {
   StepsBoard,
   TeachBoard,
   ToneBoard,
+  ToneWordBoard,
   type Verdict,
 } from './items';
 import { TeachBack } from './TeachBack';
@@ -130,6 +142,25 @@ const LADDER_STEP = 280;
 /** 他念完、豆子应一声之后，等这个数才出箭头 */
 const HEARD_MS = 720;
 
+/**
+ * 数字板哪几张已经用掉了。
+ *
+ * 按「张」算而不是按「值」算：数位题要填十位与个位，11 与 66 两格是同一个数字，
+ * 按值禁用会把第二张同桌的牌也锁掉，那两个空就再也填不下来。
+ */
+function spentOf(options: readonly number[], slots: readonly (number | null)[]): number[] {
+  const taken = new Set<number>();
+  const out: number[] = [];
+  for (const value of slots) {
+    if (value === null) continue;
+    const at = options.findIndex((option, i) => option === value && !taken.has(i));
+    if (at < 0) continue;
+    taken.add(at);
+    out.push(at);
+  }
+  return out;
+}
+
 /** 闪现题：字亮多久、拿掉之后空多久再摆候选。空档留给「刚才那个形」散掉 */
 const FLASH_MS = 2000;
 const FLASH_GAP = 450;
@@ -177,26 +208,52 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 进站时已经记过账，所以这一遍就是 1：演示卡只摆第一遍。复习课不是新关，没有教卡 */
   /** 复习课不教：复习考的是「还认不认得」，先讲再考就测不出还记不记得 */
   const canTeach = !isReviewId(level.id);
-  /** 拼音与算术的演示卡是规则示范，只摆第一遍；识字每趟都讲最不熟的几个（见 teachTargets） */
-  const firstVisit = canTeach && visitNo(book, level.id) <= 1;
 
   const plan = useMemo(
     () =>
       isEn
-        ? planEnLesson(level as EnLevel, book, today, seed, canTeach)
+        ? planEnLesson(level as EnLevel, book, today, seed, true)
         : isChar
-        ? planCharLesson(level as CharLevel, book, today, seed, canTeach)
-        : isMath
-          ? isReviewId(level.id)
-            ? planMathReview(book, today, seed)
-            : planMathLesson(level as MathLevel, book, today, seed, firstVisit)
-          : planLesson(level as Level, book, today, seed, firstVisit),
+          ? planCharLesson(level as CharLevel, book, today, seed, true)
+          : isMath
+            ? isReviewId(level.id)
+              ? planMathReview(book, today, seed)
+              : planMathLesson(level as MathLevel, book, today, seed, true)
+            : planLesson(level as Level, book, today, seed, true),
     // 只在开场排一次：中途换题会把已经答过的题重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
-  const [screens, setScreens] = useState<Screen[]>(plan.screens);
+  /** 这一次的示范卡：要不要摆、什么时候摆，下面算；不摆也留着，随时能叫回来 */
+  const ruleCards = useMemo(
+    () => plan.screens.filter((screen): screen is Extract<Screen, { kind: 'teach' }> => screen.kind === 'teach'),
+    [plan],
+  );
+
+  /**
+   * 示范按「要不要」摆，不按「第几遍」摆。
+   * 一关要进五六趟才算过，只讲第一遍等于默认第二趟起他还记得——而中间隔了好几天。
+   */
+  const teachWanted = useMemo(() => {
+    if (!canTeach || !ruleCards.length) return false;
+    if (visitNo(book, level.id) <= 1) return true;
+    const last = lastOf(level.id);
+    if (!last) return true;
+    // ① 隔了两天以上：忘的可能性高 ② 上次错得多 ③ 这一趟考的题里有从没答对过的
+    if (daysBetween(last.day, today) >= 2) return true;
+    if (last.judged > 0 && last.wrong * 2 >= last.judged) return true;
+    return plan.screens.some(
+      (screen) => screen.kind === 'item' && !(book.units[screen.item.unit]?.right ?? 0),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [screens, setScreens] = useState<Screen[]>(
+    teachWanted ? plan.screens : plan.screens.filter((screen) => screen.kind !== 'teach'),
+  );
+  /** 「再看一遍规则」每趟只开一次：反复开就成了绕开题目的一条路 */
+  const [rulesShown, setRulesShown] = useState(teachWanted);
   const [at, setAt] = useState(0);
   const [phase, setPhase] = useState<Phase>('idle');
   const [picked, setPicked] = useState<string | null>(null);
@@ -215,6 +272,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [opPick, setOpPick] = useState<'+' | '-' | null>(null);
   const [blend, setBlend] = useState<{ sm: string | null; ym: string | null }>({ sm: null, ym: null });
   const [tone, setTone] = useState<{ at: number | null; tone: number | null }>({ at: null, tone: null });
+  /** 词里的第几声：他点的那个调；null 表示这一屏还没落手 */
+  const [toneWord, setToneWord] = useState<number | null>(null);
   const [bookState, setBookState] = useState<Book>(book);
   const [flowers, setFlowers] = useState(0);
   const [grows, setGrows] = useState<Grow[]>([]);
@@ -286,7 +345,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 划梯子用独立的随机流：与抽题、开花分开，改哪一头都不会扰动另两头 */
   const narrowRand = useRef(rng(seed + 631)).current;
   /** 他这一下落的到底是哪一块：划梯子时要绕开它（划掉他刚点过的等于白划） */
-  const tried = useRef<{ one?: string | null; sm?: string | null; ym?: string | null }>({});
+  const tried = useRef<{ one?: string | null; sm?: string | null; ym?: string | null; tone?: number | null }>({});
   const grew = useRef<Grow[]>([]);
   /** 这一屏已经陪他想过一回了 */
   const thought = useRef(false);
@@ -295,11 +354,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 这一趟错在哪一类（诊断句 → 次数）：收尾那句给家长的从这里挑第一个 */
   const hintTally = useRef(new Map<string, number>());
   const wrongCount = useRef(0);
+  /** 真判过的题：同一题错两下只算一道，回炉屏不算（它本来就不进计划） */
+  const judgedIds = useRef(new Set<string>());
+  /** 这一趟插了几次回炉：屏数会因此变多，但不进分母 */
+  const retryCount = useRef(0);
+  /** 读一页里指认对了/错了几个：他真在听差别才拿得到花 */
+  const pickRight = useRef(0);
+  const pickWrong = useRef(0);
   /** 这一趟的痕迹只写一次：收尾屏会重绘好几次 */
   const logged = useRef(false);
   const lastTier = useRef<Tier | null>(null);
 
   const judged = plan.judged;
+  /** 分母：开课时定下的记分题数。教卡与回炉都不进分母 */
+  const planned = plan.judged;
+  /** 实际摆出来的教卡：他后来又点「再看一遍」也算 */
+  const taught = screens.filter((screen) => screen.kind === 'teach').length;
   const thin = useMemo(
     () => monotone(plan.screens.flatMap((s) => (s.kind === 'item' ? [s.item.kind] : []))),
     [plan],
@@ -412,6 +482,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setOpPick(null);
     setBlend({ sm: null, ym: null });
     setTone({ at: null, tone: null });
+    setToneWord(null);
     setReplayDone(false);
     setSaidIt(false);
     setPose(null);
@@ -514,6 +585,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setFlowers((n) => n + 1);
     later(sfx.bloom, 120);
   }, [later, looks]);
+
+  /** 规则不是第一趟的专利：忘了就把它叫回来，看完接着做刚才那道题 */
+  const showRules = useCallback(() => {
+    if (!canTeach || rulesShown || !ruleCards.length) return;
+    setRulesShown(true);
+    setScreens((list) => [...list.slice(0, at), ...ruleCards, ...list.slice(at)]);
+  }, [at, canTeach, ruleCards, rulesShown]);
 
   const advance = useCallback(() => {
     if (advancing.current) return;
@@ -635,6 +713,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           case 'char-sound':
             setChosen(item.answer);
             break;
+          case 'tone-word':
+            setToneWord(item.answer);
+            break;
           default:
             setPicked(item.answer);
         }
@@ -720,6 +801,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setOpPick(null);
     setBlend({ sm: null, ym: null });
     setTone({ at: null, tone: null });
+    setToneWord(null);
     setPhase('idle');
   }, []);
 
@@ -790,6 +872,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       if (retried.current.has(item.unit) || retriesLeft.current <= 0) return;
       retried.current.set(item.unit, 1);
       retriesLeft.current -= 1;
+      retryCount.current += 1;
       const again = isEn
         ? retryEn(level as EnLevel, item as EnItem, rand, `${item.id}-again`)
         : isChar
@@ -917,7 +1000,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         // 耳朵在错音上，而诊断句紧接着就起。落得早一点、慢一点，才看得见「范围在变小」
         const ladder = makeNarrow(item);
         setNarrow(NO_NARROW);
-        const first = { one: ladder.one.slice(0, 1), sm: ladder.sm.slice(0, 1), ym: ladder.ym.slice(0, 1) };
+        const first = { one: ladder.one.slice(0, 1), sm: ladder.sm.slice(0, 1), ym: ladder.ym.slice(0, 1), tone: ladder.tone.slice(0, 1) };
         later(() => setNarrow(first), LADDER_GAP);
         later(() => setNarrow(ladder), LADDER_GAP + LADDER_STEP);
         // oops 只是豆子和音效：板子锁住但不判对错，答案是第二击的事
@@ -949,6 +1032,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   function judgeAndReport(item: Item, ok: boolean, unit: string, hint: string | null = null) {
     const untracked = screen?.kind === 'item' && Boolean(screen.untracked);
+    // 只有计划里的题进分母：回炉屏是课后补的一下，插几次都不改变这一趟的题数
+    if (!untracked) judgedIds.current.add(item.id);
     if (!ok) {
       wrong(unit, item, hint, untracked);
       return;
@@ -974,7 +1059,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     if (item.kind !== 'pick' && item.kind !== 'char-find' && item.kind !== 'char-flash' && item.kind !== 'char-near' && item.kind !== 'char-compose') return;
     setPicked(value);
     tried.current = { one: value };
-    judgeAndReport(item, judgePick(value, item.answer).ok, item.unit);
+    // 听音选音节：差在开头那块还是后面那块；选字：他点的是另一个字，读的自然不是题面这个音
+    const hint = item.kind === 'pick' ? syllableHint(value, item.answer) : FIND_OTHER;
+    judgeAndReport(item, judgePick(value, item.answer).ok, item.unit, hint);
   }
 
   function pickBlend(side: 'sm' | 'ym', value: string) {
@@ -993,12 +1080,21 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     );
   }
 
+  function pickToneWord(value: number) {
+    if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'tone-word') return;
+    const item = screen.item;
+    setToneWord(value);
+    tried.current = { tone: value };
+    judgeAndReport(item, value === item.answer, item.unit, value === item.answer ? null : TONE_TONE);
+  }
+
   function pickTone(part: 'at' | 'tone', value: number) {
     if (phase !== 'idle' || screen?.kind !== 'item' || screen.item.kind !== 'tone') return;
     const item = screen.item;
     const next = part === 'at' ? { ...tone, at: value } : { ...tone, tone: value };
     setTone(next);
     if (next.at === null || next.tone === null) return;
+    tried.current = { tone: next.tone };
     judgeAndReport(
       item,
       next.at === item.answer.at && next.tone === item.answer.tone,
@@ -1042,7 +1138,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       }
       // 错的成品也念出来：他听见自己造的那个词，比听一句「再试一次」有用
       const echo = filled.map((c) => CHAR_BY_CH.get(c)?.speak ?? '').filter(Boolean);
-      wrong(item.unit, item, null, untrackedNow, echo);
+      wrong(item.unit, item, buildHint(filled, item.chars), untrackedNow, echo);
     },
     [correct, flyToBean, later, playBeanFx, rememberAll, rememberWord, screen, screenHit, say, wrong],
   );
@@ -1098,7 +1194,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       setPlaceSlots(next);
       if (next[0] === null || next[1] === null) return;
       tried.current = { one: String(next[0]) };
-      judgeAndReport(item, next[0] === item.tens && next[1] === item.ones, item.unit);
+      judgeAndReport(
+        item,
+        next[0] === item.tens && next[1] === item.ones,
+        item.unit,
+        placeHint([next[0] ?? -1, next[1] ?? -1], item.tens, item.ones),
+      );
       return;
     }
     if (item.kind === 'math-model') {
@@ -1162,7 +1263,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       const missed = touched.find((ch) => chosen.includes(ch) !== item.answer.includes(ch));
       showRight(unitKey('char', missed ?? item.answer[0]));
     } else {
-      strike(item, null);
+      const missing = item.answer.filter((ch) => !chosen.includes(ch)).length;
+      const extra = chosen.filter((ch) => !item.answer.includes(ch)).length;
+      strike(item, familyHint(missing, extra));
     }
   }
 
@@ -1173,7 +1276,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     const verdict = judgeSet(chosen, item.answer);
     if (!screen.untracked) remember(item.unit, verdict.ok);
     if (verdict.ok) showRight(item.unit);
-    else strike(item, null);
+    else {
+      const missing = item.answer.filter((ch) => !chosen.includes(ch)).length;
+      const extra = chosen.filter((ch) => !item.answer.includes(ch)).length;
+      strike(item, soundsHint(missing, extra));
+    }
   }
 
   // 豆子退让：内容最低点压到它身上时，把它缩到刚好让开。
@@ -1212,7 +1319,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     return () => window.removeEventListener('resize', fitBeanToContent);
   }, [fitBeanToContent]);
 
-  // 这一趟留下一条痕迹：走到哪儿、判了几题、错在哪一类。收尾屏与中途离开都记
+  // 这一趟留下一条痕迹：看了几张卡、做了几道题、错在哪一类。收尾屏与中途离开都记
   useEffect(() => {
     if (logged.current || (!done && !leaving)) return;
     logged.current = true;
@@ -1221,14 +1328,17 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       levelId: level.id,
       title: level.title,
       bank: level.bank,
-      reached: done ? screens.length : at + 1,
-      screens: screens.length,
-      judged: screens.filter((s) => s.kind === 'item').length,
+      planned,
+      judged: judgedIds.current.size,
+      taught,
+      retried: retryCount.current,
+      pickRight: pickRight.current,
+      pickWrong: pickWrong.current,
       wrong: wrongCount.current,
       topHint: top,
       done,
     });
-  }, [at, done, leaving, level, screens]);
+  }, [at, done, leaving, level, planned, taught]);
 
   // 第三拍：他当老师。演完才进收尾——收尾屏上的「教会了小土豆这几块」是它留下的痕迹
   if (teaching) {
@@ -1241,6 +1351,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         shown={flowers}
         grows={grows}
         onBloom={bloom}
+        onJudge={(ok) => {
+          if (ok) pickRight.current += 1;
+          else pickWrong.current += 1;
+        }}
         onDone={() => {
           setTeaching(null);
           setDone(true);
@@ -1291,13 +1405,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <p className="finish__parent">
             <span>给家长</span>
             {parentLine({
-              judged: screens.filter((s) => s.kind === 'item').length,
+              planned,
+              judged: judgedIds.current.size,
+              taught,
               wrong: wrongCount.current,
               topHint: [...hintTally.current.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
               due: soonUnits.length,
               done,
-              reached: at + 1,
-              screens: screens.length,
             })}
           </p>
           <button type="button" className="finish__go" onClick={onExit}>
@@ -1363,6 +1477,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       <div className="play__top">
         <span className="lesson2__name">{level.title}</span>
         <span className="play__grow" />
+        {canTeach && ruleCards.length > 0 && !rulesShown && (
+          <button type="button" className="play__rules" onClick={showRules}>
+            再看一遍规则
+          </button>
+        )}
         <button type="button" className="play__exit" onClick={() => setLeaving(true)}>
           今天先到这里
         </button>
@@ -1457,7 +1576,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'item' && screen.item.kind === 'tone' && (
           <>
-            <ToneBoard item={screen.item} at={tone.at} tone={tone.tone} verdict={verdict} onPick={pickTone} />
+            <ToneBoard item={screen.item} at={tone.at} tone={tone.tone} verdict={verdict} onPick={pickTone} narrowed={narrow.tone} />
+            <div className="ear-row">
+              <Ear onTap={() => speakQuestion(screen.item)} />
+            </div>
+          </>
+        )}
+
+        {screen.kind === 'item' && screen.item.kind === 'tone-word' && (
+          <>
+            <ToneWordBoard
+              item={screen.item}
+              value={toneWord}
+              verdict={verdict}
+              narrowed={narrow.tone}
+              onPick={pickToneWord}
+            />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
             </div>
@@ -1554,10 +1688,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             ) : (
               <FillBoard item={screen.item} filled={picks} verdict={verdict} />
             )}
-            {/* 凑十要两个数，两个数可能一模一样（7+6 就是 3、3）：拿过一个不等于这个数没了 */}
+            {/* 两个空可能填同一个数（7+6 就是 3、3）：板上摆两张，每张只用一次 */}
             <NumberPad
               options={screen.item.options}
               used={screen.item.kind === 'math-steps' ? [] : picks}
+              usedIdx={screen.item.kind === 'math-steps' ? spentOf(screen.item.options, picks) : undefined}
               narrowed={narrow.one}
               onPick={pickNumber}
               disabled={phase !== 'idle'}
@@ -1574,6 +1709,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             <NumberPad
               options={screen.item.options}
               used={placeSlots.filter((x): x is number => x !== null)}
+              usedIdx={spentOf(screen.item.options, placeSlots)}
               narrowed={narrow.one}
               onPick={pickNumber}
               disabled={phase !== 'idle'}
@@ -1594,6 +1730,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               onPlace={putSlot}
               onRemove={removeSlot}
               drop={phase === 'oops'}
+              narrowed={narrow.one}
             />
             <div className="ear-row">
               <Ear onTap={() => speakQuestion(screen.item)} />
@@ -1611,6 +1748,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             onSubmit={submitSound}
             done={revealed}
             answer={screen.item.answer}
+            narrowed={narrow.one}
           />
         )}
 

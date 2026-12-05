@@ -14,7 +14,7 @@ import {
   type Book,
   type LevelStanding,
 } from '@/learn/progress';
-import { loadSessions } from '@/learn/sessionLog';
+import { loadSessions, type SessionRecord } from '@/learn/sessionLog';
 import { Bean } from '@/components/Bean';
 import type { LessonLevel } from '@/pages/Lesson2/LessonPage';
 
@@ -58,7 +58,7 @@ type Row = {
   name: string;
   stand: LevelStanding;
   blocked?: string;
-  run?: { reached: number; screens: number; done: boolean };
+  run?: SessionRecord;
 };
 
 type Props = {
@@ -85,7 +85,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
 
   /** 每一关最近一趟走到哪：家长想知道的不是「总分」，是「他每回都做到一半」 */
   const lastRun = useMemo(() => {
-    const map = new Map<string, { reached: number; screens: number; done: boolean }>();
+    const map = new Map<string, SessionRecord>();
     for (const row of loadSessions()) map.set(row.levelId, row);
     return map;
   }, [book]);
@@ -170,7 +170,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
       whenText(row.stand.last, today),
     ];
     if (row.stand.due > 0) parts.push(`今天该复习 ${row.stand.due} 个`);
-    if (row.run && !row.run.done) parts.push(`上次做到第 ${row.run.reached}/${row.run.screens} 屏`);
+    if (row.run && !row.run.done) parts.push(`上次做了 ${row.run.judged}/${row.run.planned} 道题`);
     return parts.join(' · ');
   };
 
@@ -311,7 +311,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
             {halfRows.map((row) => (
               <li key={row.level.id}>
                 <button type="button" className="lib__due-item" onClick={() => onEnter(row.level)}>
-                  {row.name} · 上次第 {row.run!.reached}/{row.run!.screens} 屏
+                  {row.name} · 上次做了 {row.run!.judged}/{row.run!.planned} 道题
                 </button>
               </li>
             ))}

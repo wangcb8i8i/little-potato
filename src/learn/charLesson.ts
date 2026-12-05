@@ -122,6 +122,36 @@ export function teachCardsOf(level: CharLevel): TeachCard[] {
   return teachWordsOf(level).map(({ ch, words }) => ({ ...teachCardOf(ch), words }));
 }
 
+/** 本关某一字的手写教卡：字 + 两个词 + 每个词一句例句 */
+function handCardOf(level: CharLevel, ch: string): TeachCard | null {
+  const entry = teachWordsOf(level).find((row) => row.ch === ch);
+  return entry ? { ...teachCardOf(ch), words: entry.words } : null;
+}
+
+/**
+ * 这一趟讲哪几个字。
+ *
+ * 先讲「有手写教卡且还不稳」的字；不够三个，就补「第一次遇到、但本关没有手写教卡」的字，
+ * 用轻教卡（字形 + 读音 + 结构）——没有词与例句，但总比直接发卷子强。
+ * 不写死三个字：写死就会反复讲已经会了的那三个，而他真不会的永远没人讲。
+ */
+function cardsFor(level: CharLevel, book: Book): TeachCard[] {
+  const unsteady = level.chars.filter((ch) => {
+    const state = book.units[unitKey('char', ch)]?.state;
+    return state !== 'solid' && state !== 'held';
+  });
+  const picked: string[] = [];
+  for (const ch of unsteady) {
+    if (picked.length >= 3) break;
+    if (handCardOf(level, ch)) picked.push(ch);
+  }
+  for (const ch of unsteady) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(ch) && !book.units[unitKey('char', ch)]) picked.push(ch);
+  }
+  return picked.map((ch) => handCardOf(level, ch) ?? teachCardOf(ch));
+}
+
 /** 一关备着的那几个词：两个字都在这关及更早的关出现过（见 tools/pages.mjs） */
 const wordsOf = (level: CharLevel): string[] => (PAGES[level.id] ?? []).map((p) => p.w);
 
@@ -292,7 +322,7 @@ export function planCharLesson(level: CharLevel, book: Book, today: string, seed
     const state = book.units[unitKey('char', ch)]?.state;
     return state === 'solid' || state === 'held';
   });
-  const cards = teach && !steady ? teachCardsOf(level) : [];
+  const cards = teach && !steady ? cardsFor(level, book) : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   // 判断这一关能出几种题型；题型排在前面定，字在后面配。

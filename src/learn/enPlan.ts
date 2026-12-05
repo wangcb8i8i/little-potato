@@ -136,11 +136,38 @@ export const teachCardsOf = (level: EnLevel): EnTeachCard[] =>
     return { ...card, example: entry.say, speak: entry.text };
   });
 
+/** 这一关全部八句都能当教卡：教哪三句由「教过没」决定，不由数据里写死的那三个决定 */
+export const teachAllOf = (level: EnLevel): EnTeachCard[] =>
+  level.phrases.map((phrase) => {
+    const said = level.teach.find((entry) => entry.text === phrase.text);
+    const card = teachCardOf(phrase);
+    return { ...card, ...(said ? { example: said.say } : {}), speak: phrase.text };
+  });
+
+/** 首趟先讲五句：只讲三句的话，剩下五句第一次出现就直接进考题 */
+const FIRST_VISIT_CARDS = 5;
+
 export function planEnLesson(level: EnLevel, book: Book, today: string, seed: number, teach = true): Plan {
   const rand = rng(seed + 97);
-  const units = unitsOfEn(level);
+  const visit = Math.max(1, book.visits?.[level.id] ?? 1);
+  const allCards = teachAllOf(level);
+  // 字母关不跟短语关套同一个公式：26 个字母，先按字母表顺序教三个、考十个
+  const taughtUpTo =
+    !teach || level.letter ? allCards.length : visit === 1 ? FIRST_VISIT_CARDS : allCards.length;
+  const shown = !teach
+    ? []
+    : level.letter
+      ? allCards.slice(0, 3)
+      : visit === 1
+        ? allCards.slice(0, FIRST_VISIT_CARDS)
+        : visit === 2
+          ? allCards.slice(FIRST_VISIT_CARDS)
+          : allCards.filter((card) => (book.units[unitKey('en', card.speak)]?.state ?? 'learning') !== 'held').slice(0, 3);
+
+  // 只考教过的：没讲过就发卷子，孩子只能靠试错凑对
+  const allowed = new Set(allCards.slice(0, taughtUpTo).map((card) => card.speak));
+  const units = unitsOfEn(level).filter((text) => allowed.has(text));
   const retryAll = retryOf(book, units, 'en');
-  // 首尾从已稳的句子里各取一句：待回炉那趟不放热手，昨天错的那句就是今天的开场
   const frame =
     level.practice >= 4
       ? arcFrame(book, units, today, 'en', retryAll.length === 0, rand)
@@ -148,11 +175,12 @@ export function planEnLesson(level: EnLevel, book: Book, today: string, seed: nu
   const warm = [...frame.head, ...frame.tail];
   const retry = retryAll.filter((text) => !warm.includes(text)).slice(0, Math.max(0, level.practice - warm.length));
   const skip = new Set([...retry, ...warm]);
+  const practice = Math.min(level.practice, Math.max(warm.length + retry.length, units.length));
   const picked = pickTargets(
     book,
     units,
     today,
-    Math.max(0, level.practice - retry.length - warm.length),
+    Math.max(0, practice - retry.length - warm.length),
     skip,
     'en',
     rand,
@@ -160,7 +188,7 @@ export function planEnLesson(level: EnLevel, book: Book, today: string, seed: nu
   const targets = [...frame.head, ...retry, ...picked, ...frame.tail];
   const untracked = new Set(warm);
 
-  const cards = teach ? teachCardsOf(level) : [];
+  const cards = teach ? shown : [];
   const screens: Screen[] = cards.map((card, i) => ({ kind: 'teach', card, index: i }));
 
   // 字母关只有一种动作：听一个字母名，指出那一牌

@@ -1917,6 +1917,44 @@ button.tcard__block:active {
   color: #c4694c;
 }
 
+/* 词里的声调：圈出来的那个字才是他要判的，整句不圈就成了一团 */
+.tone-word {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.tone-word__ch {
+  font-size: 54px;
+  line-height: 1.1;
+  color: #3d5a44;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+}
+
+.tone-word__ch.is-target {
+  border-color: #f0b649;
+  background: rgba(246, 201, 107, 0.22);
+}
+
+/* 两张牌只出文字：摆上图就成了「看哪张像刚才听的那个」 */
+.teacher__pick {
+  min-width: 120px;
+  padding: 18px 22px;
+  border: 2px solid rgba(120, 150, 122, 0.35);
+  border-radius: 18px;
+  background: #fff;
+  font-size: 26px;
+  color: #3d5a44;
+  box-shadow: 0 6px 0 #d9e4d6;
+}
+
+.teacher__pick:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #d9e4d6;
+}
+
 .teacher__btn:active {
   transform: translateY(3px);
   box-shadow: 0 3px 0 #c9d8c4;

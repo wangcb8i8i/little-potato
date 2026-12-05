@@ -111,25 +111,68 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
   return out;
 }
 
+/** 数字板上的格子数 */
+export const BOARD = 6;
+
+/**
+ * 一侧要用的偏移：近的留作「差一点」，全用远偏移错就都错在量级上，看不出错在哪。
+ * 每一侧至少钉一个近的，剩下的从整段里抽。
+ */
+function offsetsFor(room: number, count: number, near: number, rand: () => number): number[] {
+  const pool = Array.from({ length: room }, (_, i) => i + 1);
+  const close = pool.filter((d) => d <= near);
+  const out: number[] = [];
+  if (close.length && count > 0) out.push(close[Math.floor(rand() * close.length)]);
+  const rest = shuffled(pool.filter((d) => !out.includes(d)), rand);
+  while (out.length < count && rest.length) out.push(rest.pop()!);
+  return out.slice(0, count);
+}
+
 /**
  * 数字板：必含的值 + 若干干扰。
  * must 里的每一个都必须出现在板上——补过程题要填两个数，只钉住第一个，
  * 第二个就可能不在板上，孩子怎么点都错。
+ *
+ * 一个答案时**先定名次再填数**：按偏移抽出来的板子，答案永远不落在两端，
+ * 「划掉最大和最小、点中间」不用算也能中——那是算术之外的一条路。
+ * 两个必填值时名次由这两个值自己决定，控不了，只能保证它们都在板上。
  */
-function numberOptions(
+export function numberOptions(
   must: number | number[],
   rand: () => number,
   spread: number[] = [1, -1, 2, -2, 3, -3, 10, -10],
 ): number[] {
   const required = Array.isArray(must) ? must : [must];
   const answer = required[0];
-  const set = new Set(required);
-  for (const d of shuffled(spread, rand)) {
-    if (set.size >= 6) break;
-    const v = answer + d;
-    if (v >= 0 && v <= 100) set.add(v);
+  const range = Math.max(...spread.map((d) => Math.abs(d)));
+  const near = Math.min(range, 3);
+
+  if (required.length > 1) {
+    // 必填值不去重：两个空要填同一个数时，板上就要有两张这个牌
+    const board = [...required];
+    const taken = new Set(required);
+    for (const d of shuffled(spread, rand)) {
+      if (board.length >= BOARD) break;
+      const v = answer + d;
+      if (v >= 0 && !taken.has(v)) {
+        taken.add(v);
+        board.push(v);
+      }
+    }
+    return shuffled(board, rand);
   }
-  return shuffled([...set], rand);
+
+  // 两侧各有多少整数可用（越界的不摆）——名次的取值范围也是它决定的
+  const below = Math.min(answer, range);
+  const above = range;
+  const lo = Math.max(0, BOARD - 1 - above);
+  const hi = Math.min(BOARD - 1, below);
+  const rank = lo + Math.floor(rand() * (hi - lo + 1));
+
+  const values = new Set(required);
+  for (const d of offsetsFor(below, rank, near, rand)) values.add(answer - d);
+  for (const d of offsetsFor(above, BOARD - 1 - rank, near, rand)) values.add(answer + d);
+  return shuffled([...values], rand);
 }
 
 function problemsOf(level: MathLevel): Problem[] {

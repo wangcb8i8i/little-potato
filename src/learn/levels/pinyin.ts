@@ -54,6 +54,36 @@ export function contrastOf(base: string): string[] {
 }
 
 /**
+ * 同族：与这个音只差一个特征的兄弟，拿来摆四张牌。
+ *
+ * 两张牌的题一个听不出的孩子也有一半概率点对，隔天再蒙对一次就把单元推成「已稳」。
+ * 牌要多，但不能多到能靠排除——所以只收「同韵母异声母」与「同声母异韵母」两类：
+ * 四个选项互相只差一块，排出一个就得多听一次。
+ * 先拿真会混的那几组（平翘舌、n/l、前后鼻音），不够才扩到同一韵母的其它声母。
+ */
+export function familyOf(base: string): string[] {
+  const syl = byBase.get(base);
+  if (!syl) return [];
+  const out: string[] = [];
+  const push = (b: string) => {
+    if (b !== base && byBase.has(b) && !out.includes(b)) out.push(b);
+  };
+  const pair = SM_NEAR.find((group) => group.includes(syl.sm));
+  for (const sm of pair ?? []) push(sm + syl.ym);
+  for (const [a, b] of YM_NEAR) {
+    if (syl.ym === a) push(syl.sm + b);
+    if (syl.ym === b) push(syl.sm + a);
+  }
+  if (out.length < 3) {
+    for (const other of SYLLABLES) {
+      if (out.length >= 3) break;
+      if (other.ym === syl.ym) push(other.base);
+    }
+  }
+  return out;
+}
+
+/**
  * 声母的呼读音。
  *
  * 引擎合成不了辅音本音：直接喂「b」得到的是字母名/怪音，示范卡上的声母只能念它的
@@ -125,7 +155,7 @@ export type Level = {
   /** 判分题量 */
   practice: number;
   /** 允许出的题型；回炉时会换另一种 */
-  kinds: readonly ('pick' | 'blend' | 'tone' | 'char-sound')[];
+  kinds: readonly ('pick' | 'blend' | 'tone' | 'tone-word' | 'char-sound')[];
   /** 单元是词不是音节（注音关）：题面听的是一个词，选的是它的拼音 */
   wordLevel?: boolean;
   /** 选项只摆「最小对立对」（听清它那一关）：四张牌只差一个声母或一个韵母 */
@@ -174,7 +204,8 @@ export const PINYIN_LEVELS: Level[] = [
       { parts: ['l', 'iu'], display: ['liú'], speak: 'liu2', note: 'iu 排在一起，调号标后面那个 u' },
     ],
     practice: 12,
-    kinds: ['tone', 'pick'],
+    // 词里的声调是主型：孤立音节永远问不到三声，主型必须靠词撑着
+    kinds: ['tone-word', 'tone', 'pick'],
   },
   {
     bank: 'pinyin',
@@ -242,8 +273,8 @@ export const PINYIN_LEVELS: Level[] = [
     id: 'py-contrast',
     title: '听清它',
     goal: 'zhi 和 zi、an 和 ang、n 和 l——只差一点的两个音，要听得出不一样',
-    // 池子是能凑出对立对的音节：一个音至少要有一个「只差一块」的兄弟，才摆得出两张牌
-    pool: SYLLABLES.filter((s) => contrastOf(s.base).length >= 1).map((s) => s.base),
+    // 池子是能凑出同族的音节：一个音至少要凑得齐三张牌，否则这一关的题又退回成抛硬币
+    pool: SYLLABLES.filter((s) => familyOf(s.base).length >= 2).map((s) => s.base),
     teach: [
       { parts: [], display: ['zhī', 'zī'], outSep: '≠', speak: 'zhi1', note: 'zh 要翘舌，舌头卷起来；z 是平舌，舌尖顶住上牙' },
       { parts: [], display: ['nǎi', 'lǎi'], outSep: '≠', speak: 'nai3', note: 'n 从鼻子出来，l 从舌头两边出来' },

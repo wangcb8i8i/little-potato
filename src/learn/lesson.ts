@@ -5,18 +5,43 @@
  * 这一层只回答一个问题：现在该让他看见哪几个音节、以什么形式。
  */
 import { displaySyllable } from './pinyin';
-import { byBase, contrastOf, type Level, type TeachCard } from './levels/pinyin';
+import { byBase, familyOf, type Level, type TeachCard } from './levels/pinyin';
 import type { EnPhrase } from './enAttrs';
 import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
 import { planKinds } from './sequence';
 import { rng } from './rng';
 import annotateJson from './data/annotateWords.json';
 import charsJson from './data/chars.json';
+import pagesJson from './data/pages.json';
 import { ANNOTATE_HINT } from './hints';
 
 export { rng };
 
+/** 一页词：词里的声调题从这里取（这些词的朗读音频本来就有） */
+const PAGES = pagesJson as Record<string, { w: string; py?: string }[]>;
+const CHAR_BY_CH = new Map((charsJson as { ch: string; speak: string; py: string }[]).map((row) => [row.ch, row]));
+
 export type Item =
+  | {
+      /**
+       * 词里的第几声：孤立三声在音源里是平的，放进词里才是真 214。
+       * 所以三声只能这样考——问的是**词里圈出来的那个字**是第几声，四个调轮流问。
+       */
+      kind: 'tone-word';
+      id: string;
+      unit: string;
+      /** 圈出来的那个字的音节（不带调），进度记在它身上 */
+      base: string;
+      /** 屏上摆的那个词 */
+      word: string;
+      /** 圈的是第几个字 */
+      at: number;
+      ch: string;
+      /** 念的是整个词（已有音频） */
+      speak: string;
+      /** 正确声调 1–4 */
+      answer: number;
+    }
   | {
       kind: 'pick';
       id: string;
@@ -248,21 +273,23 @@ function drawOf(level: Level): readonly string[] {
 const ANNOTATE = annotateJson as { words: { w: string; py: string; wrong: string[] }[] };
 
 /**
- * 听清它：两张牌只差一个声母或一个韵母，调还是同一个调。
+ * 听清它：四张牌同属一族，任意两张只差一个声母或一个韵母，调还是同一个调。
  *
- * 只有两张是有意的：这一关考的是「听不听得出 zhi 与 zi」，牌一多，
- * 孩子靠排除就能过，而排除用不到耳朵。调一致同样是为了堵住这条捷径。
+ * 两张牌的题全靠抛硬币：一个听不出的孩子也有一半概率点对，隔天再蒙对一次就升「已稳」。
+ * 牌加到四张，且全部互为最小对立对——多出来的牌不能变成可排除的东西，
+ * 否则他只是换了一条不用耳朵的路。凑不出三个兄弟的音节只摆三张（池子已滤过）。
  */
 function makeContrast(base: string, rand: () => number, id: string): PinyinItem {
   const tone = audibleTone(rand);
-  const pair = sample(contrastOf(base), 1, rand)[0];
+  const sibs = sample(familyOf(base), 3, rand);
+  const cards = [base, ...sibs].map((b) => displaySyllable(`${b}${tone}`));
   return {
     kind: 'pick',
     id,
     unit: unitKey('syl', base),
     base,
     speak: `${base}${tone}`,
-    options: sample([base, pair].map((b) => displaySyllable(`${b}${tone}`)), 2, rand),
+    options: sample(cards, cards.length, rand),
     answer: displaySyllable(`${base}${tone}`),
   };
 }
@@ -387,7 +414,52 @@ function makeTone(base: string, rand: () => number, id: string): PinyinItem {
   };
 }
 
-type PinyinItem = Extract<Item, { kind: 'pick' | 'blend' | 'tone' | 'char-sound' }>;
+type PinyinItem = Extract<Item, { kind: 'pick' | 'blend' | 'tone' | 'tone-word' | 'char-sound' }>;
+
+/**
+ * 词里的声调题：从一页词里找「能指到那个字、又能听到真调」的。
+ *
+ * 三声不能只靠一句「以后在词里学」撑着——它必须在题面上出现过，否则标调关的「已稳」
+ * 里就有一块从来没被验过的东西。四个调轮流问，不是只问三声：一直问三声本身就是泄露。
+ */
+const TONE_WORDS = (() => {
+  const by: Record<number, { word: string; at: number; ch: string; base: string }[]> = { 1: [], 2: [], 3: [], 4: [] };
+  const seen = new Set<string>();
+  for (const page of Object.values(PAGES)) {
+    for (const row of page) {
+      const chars = [...row.w];
+      if (chars.length !== 2 || seen.has(row.w)) continue;
+      seen.add(row.w);
+      for (let at = 0; at < chars.length; at++) {
+        const speak = CHAR_BY_CH.get(chars[at])?.speak ?? '';
+        const tone = Number(speak.slice(-1));
+        const base = speak.replace(/\d$/, '');
+        if (!(tone >= 1 && tone <= 4) || !byBase.has(base)) continue;
+        by[tone].push({ word: row.w, at, ch: chars[at], base });
+        break;
+      }
+    }
+  }
+  return by;
+})();
+
+function makeToneWord(rand: () => number, id: string): PinyinItem | null {
+  const tone = 1 + Math.floor(rand() * 4);
+  const pool = TONE_WORDS[tone];
+  if (!pool.length) return null;
+  const pick = pool[Math.floor(rand() * pool.length)];
+  return {
+    kind: 'tone-word',
+    id,
+    unit: unitKey('syl', pick.base),
+    base: pick.base,
+    word: pick.word,
+    at: pick.at,
+    ch: pick.ch,
+    speak: pick.word,
+    answer: tone,
+  };
+}
 
 function makeItem(level: Level, base: string, rand: () => number, id: string, seq = 0, want?: PinyinItem['kind']): PinyinItem {
   if (level.soundLevel) return makeSound(base, rand, id);
@@ -400,6 +472,7 @@ function makeItem(level: Level, base: string, rand: () => number, id: string, se
   const kinds = level.kinds;
   // 按顺序轮换题型，不随机抽：随机会让「标调」关的前几题全是选形题，规则一次都没真用上
   const kind = want && kinds.includes(want) ? want : kinds[seq % kinds.length];
+  if (kind === 'tone-word') return makeToneWord(rand, id) ?? makePick(level, base, rand, id);
   if (kind === 'tone') return makeTone(base, rand, id);
   if (kind === 'blend') return makeBlend(level, base, rand, id);
   return makePick(level, base, rand, id);

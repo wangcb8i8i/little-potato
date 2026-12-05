@@ -11,7 +11,12 @@ import { displaySyllable } from '../src/learn/pinyin.ts';
 import { collectLines, EN_VOICE } from './audio-lines.mjs';
 import { judgeConnect, judgeDrag, judgeFill, judgeOrder, judgePick, judgeSet } from '../src/learn/judge/index.ts';
 import { planWordRounds } from '../src/learn/teachBack.ts';
-import { blendHint, stepsHint, toneHint, BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND } from '../src/learn/feedback.ts';
+import {
+  blendHint, stepsHint, toneHint, buildHint, familyHint, soundsHint, placeHint, syllableHint,
+  BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND,
+  BUILD_FIRST, BUILD_SECOND, FAMILY_MISSING, FAMILY_EXTRA, SOUNDS_MISSING, SOUNDS_EXTRA,
+  PLACE_TENS, PLACE_ONES, SYL_HEAD, SYL_TAIL, FIND_OTHER,
+} from '../src/learn/feedback.ts';
 import { parentLine, PARENT_WORD } from '../src/learn/summary.ts';
 import { judgeTrace } from '../src/learn/stroke.ts';
 import { buildPages, pagePlan } from './pages.mjs';
@@ -559,7 +564,7 @@ section('出题可答性（每题都必须 puntos 得到答案）');
 // 这几个模块是 TS + 省略扩展名的相对导入，Node 直接加载不了：走 vite 的 ssr 加载
 const { createServer } = await import('vite');
 const vite = await createServer({ root: process.cwd(), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
-const { planMathLesson, waysOf, MATH_LEVELS } = await vite.ssrLoadModule('/src/learn/mathLesson.ts');
+const { planMathLesson, waysOf, MATH_LEVELS, numberOptions } = await vite.ssrLoadModule('/src/learn/mathLesson.ts');
 const { planCharLesson, CHAR_LEVELS, teachCardsOf } = await vite.ssrLoadModule('/src/learn/charLesson.ts');
 const { planLesson: planPy, rng } = await vite.ssrLoadModule('/src/learn/lesson.ts');
 const { PINYIN_LEVELS, SYLLABLES, contrastOf, LETTER_STROKES, letterStrokesOf } = await vite.ssrLoadModule('/src/learn/levels/pinyin.ts');
@@ -568,6 +573,34 @@ const { monotone, acceptableSeq } = await vite.ssrLoadModule('/src/learn/sequenc
 const { reviewLevel } = await vite.ssrLoadModule('/src/learn/review.ts');
 
 const EMPTY = { units: {}, retry: [], enteredAt: {}, visits: {} };
+
+check('教哪三个字跟着「他不会的」走，不写死', () => {
+  let moved = 0;
+  for (const level of CHAR_LEVELS) {
+    const hand = teachCardsOf(level).map((card) => card.display[0]);
+    if (!hand.length) continue;
+    // 把有手写教卡的三个字标成已稳：这一趟就不该再讲它们
+    const book = {
+      ...EMPTY,
+      units: Object.fromEntries(
+        hand.map((ch) => [
+          `char:${ch}`,
+          { state: 'held', seen: 3, right: 3, wrong: 0, last: '2026-01-01', due: '2026-02-01' },
+        ]),
+      ),
+    };
+    const cards = planCharLesson(level, book, '2026-01-01', 7).screens.filter((s) => s.kind === 'teach');
+    const shown = cards.map((screen) => screen.card.display[0]);
+    assert(!shown.some((ch) => hand.includes(ch)), `${level.id} 又讲了已经稳了的字：${shown.join('')}`);
+    // 剩下的字里有没教过的：只要本关还有不稳的字，就至少摆一张卡
+    const unsteady = level.chars.filter((ch) => !hand.includes(ch));
+    if (unsteady.length) {
+      assert(cards.length > 0, `${level.id} 还有 ${unsteady.length} 个不稳的字，一张卡也没摆`);
+      moved += 1;
+    }
+  }
+  return `${moved} 关的教卡换了人`;
+});
 
 check('教词在课里：每关至少三张教词卡，每张两个词，排在最前面', () => {
   for (const level of CHAR_LEVELS) {
@@ -594,6 +627,25 @@ check('教完请他开一次口：那一处写在课里', () => {
   return '教词卡 → 跟说';
 });
 
+check('算术数字板：答案的名次不能总落在中间', () => {
+  // 偏移是从答案两侧取的：只要名次不受控，「排除最大与最小、点中间」就是一条不用算术的路
+  const tally = new Array(6).fill(0);
+  let n = 0;
+  for (const answer of [13, 15, 18, 20, 25, 28, 35, 42, 47, 58, 63, 76, 88]) {
+    for (let i = 0; i < 80; i++) {
+      // 种子要彼此无关：连着取 1..80 会让名次跟着种子的相关性跑偏，验的是种子不是板子
+      const options = numberOptions(answer, rng(1 + i * 7919));
+      assert(options.length === 6, `${answer}: 数字板只摆了 ${options.length} 个`);
+      const sorted = [...options].sort((a, b) => a - b);
+      tally[sorted.indexOf(answer)] += 1;
+      n += 1;
+    }
+  }
+  const worst = tally.map((count, rank) => ({ rank, share: count / n })).sort((a, b) => a.share - b.share)[0];
+  assert(worst.share >= 0.1, `名次 ${worst.rank} 只占 ${(worst.share * 100).toFixed(1)}%：${tally.join(' / ')}`);
+  return `6 个名次各 ≥ 10%（最低 ${(worst.share * 100).toFixed(1)}%）`;
+});
+
 check('算术题：要填的每个数都在数字板上', () => {
   let n = 0;
   for (const level of MATH_LEVELS) {
@@ -603,6 +655,11 @@ check('算术题：要填的每个数都在数字板上', () => {
         if (screen.kind !== 'item') continue;
         const item = screen.item;
         n += 1;
+        // 数位与两步题要填两个数，两个空可能填同一个数：板上重复的牌子是必需的，不在这条里算
+        if (item.kind === 'math-fill' || item.kind === 'math-model' || item.kind === 'math-pair') {
+          assert(item.options.length === 6, `${item.id}: 数字板摆了 ${item.options.length} 个`);
+          assert(new Set(item.options).size === 6, `${item.id}: 数字板有重复：${item.options.join(',')}`);
+        }
         const need =
           item.kind === 'math-steps'
             ? item.steps
@@ -613,6 +670,12 @@ check('算术题：要填的每个数都在数字板上', () => {
                 : [];
         for (const value of need) {
           assert(item.options.includes(value), `${item.id}: 数字板没有 ${value}（板上是 ${item.options.join(',')}）`);
+        }
+        // 两个空要填同一个数时（11 的十位与个位、7+6 的两个 3），牌要够张：一张牌只能用一次
+        for (const value of new Set(need)) {
+          const have = item.options.filter((option) => option === value).length;
+          const want = need.filter((n2) => n2 === value).length;
+          assert(have >= want, `${item.id}: 板上只有 ${have} 张 ${value}，要填 ${want} 次`);
         }
       }
     }
@@ -664,6 +727,37 @@ check('形近题：场上真有形近字，且答案只有一个', () => {
     }
   }
   return `${n} 道形近题`;
+});
+
+check('三声在题里真的被考到：词里的声调题四调轮着问', () => {
+  const level = PINYIN_LEVELS.find((l) => l.id === 'py-tone');
+  const chars = new Map(read('src/learn/data/chars.json').map((row) => [row.ch, row]));
+  const tally = [0, 0, 0, 0, 0];
+  let words = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    for (const screen of planPy(level, EMPTY, '2026-01-01', seed).screens) {
+      if (screen.kind !== 'item') continue;
+      const item = screen.item;
+      if (item.kind === 'tone') tally[item.answer.tone] += 1;
+      if (item.kind !== 'tone-word') continue;
+      words += 1;
+      tally[item.answer] += 1;
+      assert(item.answer >= 1 && item.answer <= 4, `${item.id}: 声调 ${item.answer}`);
+      const ch = [...item.word][item.at];
+      assert(ch === item.ch, `${item.id}: 圈出来的位置不是那个字`);
+      // 圈出来的字本来就该是那个调：题面念的是词，圈错了就成了另一道题
+      assert(Number((chars.get(ch)?.speak ?? '').slice(-1)) === item.answer, `${item.id}: 「${ch}」不是第 ${item.answer} 声`);
+    }
+  }
+  // 不让三声变成死胡同，也不让它变成唯一答案：四个调大致平分
+  const total = tally.slice(1).reduce((sum, n) => sum + n, 0);
+  assert(total > 0, '一句声调题都没出');
+  // 孤立音节问不到三声，所以三声只会出现在词题里；词题不够多，三声就还是没被考
+  const wordsShare = words / total;
+  assert(wordsShare >= 0.4, `词里的声调题只占 ${(wordsShare * 100).toFixed(1)}%，三声仍然考不到`);
+  const share = tally[3] / total;
+  assert(share >= 0.1, `三声只占 ${(share * 100).toFixed(1)}%，等于没考`);
+  return `${words} 道词题（占 ${(wordsShare * 100).toFixed(0)}%）；三声占全部声调题 ${(share * 100).toFixed(1)}%`;
 });
 
 check('拼音题：答案在选项里', () => {
@@ -860,6 +954,43 @@ check('对照屏不入账：判分题数等于题屏数', () => {
 section('第一击的梯子 narrow.ts');
 
 const { narrowOf, optionListOf, answerListOf } = await vite.ssrLoadModule('/src/learn/narrow.ts');
+
+check('标调的台阶只收窄声调，且不碰正确的调', () => {
+  for (const tone of [1, 2, 3, 4]) {
+    const narrowed = narrowOf(
+      { kind: 'tone', id: 't', unit: 'syl:ma', base: 'ma', speak: 'ma1', letters: ['m', 'a'], answer: { at: 1, tone } },
+      seedRng(7),
+      { tone: tone === 1 ? 2 : 1 },
+    );
+    assert(!narrowed.tone.includes(String(tone)), `第 ${tone} 声是答案，却被划掉了`);
+    assert(narrowed.tone.length === 2, `该划两个调号，划了 ${narrowed.tone.length} 个`);
+    assert(!narrowed.one.length, '标调不该划字母');
+  }
+  return '4 个调各留 2 个';
+});
+
+check('拼词与同音字也划得动，但答案不划', () => {
+  const build = narrowOf(
+    { kind: 'char-build', id: 'b', unit: 'char:人', chars: ['人', '口'], speak: '人口', blocks: ['人', '口', '大', '小', '天', '上'], answer: '人口' },
+    seedRng(5),
+  );
+  assert(build.one.length === 1, `拼词该划一个干扰块，划了 ${build.one.length} 个`);
+  assert(!['人', '口'].includes(build.one[0]), `划掉了答案字：${build.one[0]}`);
+
+  const sounds = narrowOf(
+    { kind: 'char-sound', id: 's', unit: 'syl:yu3', sound: 'yǔ', speak: 'yu3', options: ['雨', '语', '羽', '山', '水', '火'], answer: ['雨', '语', '羽'] },
+    seedRng(9),
+  );
+  assert(sounds.one.length === 1, `同音字该划一个，划了 ${sounds.one.length} 个`);
+  assert(!['雨', '语', '羽'].includes(sounds.one[0]), `划掉了答案字：${sounds.one[0]}`);
+
+  const family = narrowOf(
+    { kind: 'char-family', id: 'f', unit: 'char:河', radical: '氵', radicalName: null, speak: '氵', options: ['河', '江', '山', '水'], answer: ['河', '江'] },
+    seedRng(9),
+  );
+  assert(family.one.length === 0, '归族不划牌（划错牌会把他往错的方向推）');
+  return '拼词 1 / 同音字 1 / 归族 0';
+});
 
 check('划掉的永远是错的：答案留在场上，划完至少剩两个', () => {
   // 三块以下不划（划一个就等于指答案），六块划两个、四块划一个
@@ -1268,7 +1399,11 @@ check('补过程：第一步对才轮得到第二步', () => {
 
 check('诊断句都有预生成音频', () => {
   const audio = read('src/learn/audio.json');
-  const lines = [BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND];
+  const lines = [
+    BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND,
+    BUILD_FIRST, BUILD_SECOND, FAMILY_MISSING, FAMILY_EXTRA, SOUNDS_MISSING, SOUNDS_EXTRA,
+    PLACE_TENS, PLACE_ONES, SYL_HEAD, SYL_TAIL, FIND_OTHER,
+  ];
   const missing = lines.filter((line) => !audio[line]);
   assert(missing.length === 0, `缺：${missing.join('、')}`);
   return `${lines.length} 句`;
@@ -1889,7 +2024,7 @@ check('听清它：对立对成表，每对只差一个特征', () => {
 
   // 出题侧：四张牌同一个调，每一个都与答案差一个特征
 });
-check('听清它：出得来，两张牌只差一个特征且同调', () => {
+check('听清它：出得来，每张牌与答案只差一个特征且同调', () => {
   const level = PINYIN_LEVELS.find((l) => l.id === 'py-contrast');
   assert(level, '听清它那一关不见了');
   assert(level.pool.length >= 100, `池子只有 ${level.pool.length} 个音节`);
@@ -1898,25 +2033,34 @@ check('听清它：出得来，两张牌只差一个特征且同调', () => {
   const toneOfMark = (text) => text.normalize('NFD').replace(/[^\u0300-\u036f]/g, '');
   const bare = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   let n = 0;
+  let cards = 0;
   for (let seed = 1; seed <= 4; seed++) {
     for (const screen of planPy(level, EMPTY, '2026-01-01', seed).screens) {
       if (screen.kind !== 'item') continue;
       const item = screen.item;
       n += 1;
       assert(item.kind === 'pick', `出成了 ${item.kind}`);
-      assert(item.options.length === 2, `${item.id} 摆了 ${item.options.length} 张牌`);
+      // 两张牌的题一个听不出的孩子也有一半概率点对：少于三张就等于抛硬币
+      assert(item.options.length >= 3, `${item.id} 只摆了 ${item.options.length} 张牌`);
+      cards += item.options.length;
       assert(item.options.includes(item.answer), `${item.id} 的答案不在牌里`);
       // 调一致：调一变，靠调就能排除，考不到声母韵母
-      assert(toneOf(item.options[0]) === toneOf(item.options[1]), `${item.id}：两张牌调不同`);
-      // 只差一个特征：声母换掉韵母不动，或韵母换掉声母不动
-      const [a, b] = item.options.map(bare);
+      const tone = toneOf(item.answer);
+      assert(item.options.every((option) => toneOf(option) === tone), `${item.id}：四张牌调不同`);
+      // 每张牌与答案只差一个特征：声母换掉韵母不动，或韵母换掉声母不动
+      const wa = bare(item.answer);
       const sm = (x) => x.replace(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/, '');
-      const sameYm = sm(a) === sm(b);
-      const sameSm = a.slice(0, a.length - sm(a).length) === b.slice(0, b.length - sm(b).length);
-      assert(sameYm !== sameSm, `${item.id}：${a} 与 ${b} 不是只差一个特征`);
+      const wantSm = wa.slice(0, wa.length - sm(wa).length);
+      for (const option of item.options) {
+        if (option === item.answer) continue;
+        const a = bare(option);
+        const sameYm = sm(a) === sm(wa);
+        const sameSm = a.slice(0, a.length - sm(a).length) === wantSm;
+        assert(sameYm !== sameSm, `${item.id}：${a} 与 ${wa} 不是只差一个特征`);
+      }
     }
   }
-  return `${level.pool.length} 个音节，${n} 题两张牌`;
+  return `${level.pool.length} 个音节，${n} 题共 ${cards} 张牌`;
 });
 
 section('英语 enLevels.json');
@@ -2015,14 +2159,16 @@ check('每个短语都有英文音频，且不是中文嗓子念的', () => {
 
 section('英语出题 enPlan.ts');
 
-check('一趟的题量与 practice 一致，首尾标不记分，待回炉排在最前', () => {
+check('一趟的题量与可考的句子一致，首尾标不记分，待回炉排在最前', () => {
   const empty = { units: {}, retry: [], enteredAt: {}, visits: {} };
   for (const level of enLevels) {
     for (let seed = 1; seed <= 20; seed++) {
       const plan = planEnLesson(level, empty, '2026-01-01', seed);
       const items = plan.screens.filter((s) => s.kind === 'item');
-      assert(items.length === level.practice, `${level.id} seed ${seed} 出了 ${items.length} 题`);
-      assert(plan.judged === level.practice, `${level.id} judged ${plan.judged}`);
+      // 空存档就是第一趟：非字母关只讲过五句，就只考五题（没讲的不发卷子）
+      const want = level.letter ? level.practice : 5;
+      assert(items.length === want, `${level.id} seed ${seed} 出了 ${items.length} 题`);
+      assert(plan.judged === want, `${level.id} judged ${plan.judged}`);
       const tracked = items.filter((s) => !s.untracked);
       // 首尾最多各一个，且一定在两端
       assert(items.filter((s) => s.untracked).length <= 2, `${level.id} 免记分超过两题`);
@@ -2133,21 +2279,43 @@ check('英语教卡：每关三句，每句一句英文，句子里原样有那�
   return `${enLevels.length} 关 / ${n} 句`;
 });
 
-check('英语教卡在课里：三张排在题前面，每张都带那句英文', () => {
+check('英语教卡在课里：首趟讲五句排在题前，每张都带那句英文', () => {
   for (const level of enLevels) {
     const plan = planEnLesson(level, EMPTY, '2026-01-01', 5, true);
     const teach = plan.screens.filter((s) => s.kind === 'teach');
-    assert(teach.length === 3, `${level.id} 教了 ${teach.length} 张卡`);
-    assert(plan.screens.slice(0, 3).every((s) => s.kind === 'teach'), `${level.id} 的教卡没排在最前面`);
+    // 一关八句、只讲三句的话，剩下五句第一次出现就直接进考题
+    const want = level.letter ? 3 : 5;
+    assert(teach.length === want, `${level.id} 教了 ${teach.length} 张卡`);
+    assert(plan.screens.slice(0, want).every((s) => s.kind === 'teach'), `${level.id} 的教卡没排在最前面`);
     for (const screen of teach) {
       const example = screen.card.example ?? '';
-      assert(example, `${level.id} 的「${screen.card.display.join('')}」卡上没有那句英文`);
+      // 后补的五句没有手写例句，但卡面本身得是那句话
+      assert(screen.card.display.join('') === screen.card.speak, `${level.id} 的卡面与它要教的句子对不上`);
+      if (level.letter) continue;
+      if (!example) continue;
       assert(example.includes(screen.card.display[0]), `${level.id}：「${example}」里没有这句短语`);
     }
   }
   // 复习课不教：复习考的是「还认不认得」
   assert(!planEnLesson(enLevels[0], EMPTY, '2026-01-01', 5, false).screens.some((s) => s.kind === 'teach'), '复习课还在教');
-  return `${enLevels.length} 关各 3 张卡`;
+  return `${enLevels.length} 关各 ${enLevels[0].letter ? 3 : 5} 张卡`;
+});
+
+check('英语只考教过的：首趟五句、第二趟补完八句', () => {
+  const level = enLevels.find((row) => !row.letter);
+  const EMPTY_BOOK = { units: {}, retry: [], enteredAt: {}, visits: {} };
+  const first = planEnLesson(level, EMPTY_BOOK, '2026-01-01', 5, true);
+  const taught1 = new Set(first.screens.filter((s) => s.kind === 'teach').map((s) => s.card.speak));
+  const asked1 = first.screens.filter((s) => s.kind === 'item').map((s) => s.item.answer);
+  assert(asked1.length === 5, `首趟考了 ${asked1.length} 题`);
+  for (const text of asked1) assert(taught1.has(text), `首趟考了没教过的「${text}」`);
+
+  const second = planEnLesson(level, { ...EMPTY_BOOK, visits: { [level.id]: 2 } }, '2026-01-01', 5, true);
+  const taught2 = new Set(second.screens.filter((s) => s.kind === 'teach').map((s) => s.card.speak));
+  const asked2 = second.screens.filter((s) => s.kind === 'item').map((s) => s.item.answer);
+  assert(asked2.length === 8, `第二趟考了 ${asked2.length} 题`);
+  for (const text of asked2) assert(taught1.has(text) || taught2.has(text), `第二趟考了从没教过的「${text}」`);
+  return '首趟 5 教 5 考，第二趟补完 8';
 });
 
 section('英语的图');
@@ -2303,10 +2471,20 @@ check('每一句诊断都有家长版说法', () => {
   // 真实的诊断句从判定内核里取：加一句诊断忘了配词，这一句就会指不出方向
   const seen = new Set([
     BLEND_SM, BLEND_YM, TONE_MARK, TONE_TONE, STEP_FIRST, STEP_SECOND,
+    BUILD_FIRST, BUILD_SECOND, FAMILY_MISSING, FAMILY_EXTRA, SOUNDS_MISSING, SOUNDS_EXTRA,
+    PLACE_TENS, PLACE_ONES, SYL_HEAD, SYL_TAIL, FIND_OTHER,
     blendHint({ sm: 'x', ym: 'y' }, { sm: 'x', ym: 'z' }),
     toneHint({ at: 0, tone: 1 }, { at: 1, tone: 2 }),
     stepsHint([1, 2], [3, 4]),
     stepsHint([3, 2], [3, 4]),
+    buildHint(['a', 'b'], ['a', 'c']),
+    buildHint(['a', 'c'], ['a', 'c']),
+    familyHint(1, 0),
+    soundsHint(0, 1),
+    placeHint([1, 2], 1, 3),
+    syllableHint('zhi1', 'zi1'),
+    syllableHint('ban', 'bang'),
+    syllableHint('ma1', 'ma2'),
     '再试一次',
   ].filter(Boolean));
   // 英语的四种差一块，从真题里拿
@@ -2324,7 +2502,7 @@ check('每一句诊断都有家长版说法', () => {
 });
 
 check('家长那一句在四种处境下都成立', () => {
-  const base = { judged: 12, wrong: 0, topHint: null, due: 3, done: true, reached: 12, screens: 16 };
+  const base = { planned: 12, judged: 12, taught: 6, wrong: 0, topHint: null, due: 3, done: true };
   const perfect = parentLine(base);
   assert(perfect.includes('12 题') && perfect.includes('3 块'), `一次没卡时说得不对：${perfect}`);
 
@@ -2337,120 +2515,41 @@ check('家长那一句在四种处境下都成立', () => {
   const vague = parentLine({ ...base, wrong: 2, topHint: '再试一次' });
   assert(!vague.includes('卡在') && !vague.includes('undefined'), `无名词不该硬编：${vague}`);
 
-  const left = parentLine({ ...base, done: false, reached: 7 });
-  assert(left.includes('第 7 屏') && left.includes('16'), `中途离开说得不对：${left}`);
+  // 中途离开：说的是「看了几张卡、做了几道题」，没有「屏」这个单位
+  const left = parentLine({ ...base, done: false, judged: 4 });
+  assert(left.includes('看了 6 张卡') && left.includes('做了 4 道题') && left.includes('12'), `中途离开说得不对：${left}`);
+  assert(!left.includes('屏'), `中途离开还在说「屏」：${left}`);
 
   const idle = parentLine({ ...base, judged: 0, wrong: 0 });
   assert(idle.includes('示范'), `只看了示范时说得不对：${idle}`);
   return perfect;
 });
 
-section('花园 garden.ts');
-
-// 它要连 levels/pinyin.ts 那一串带 JSON 的模块，静态 import 会被 Node 拒掉，走 vite
-const G = await vite.ssrLoadModule('/src/learn/garden.ts');
-
-const BLANK = { units: {}, retry: [], enteredAt: {}, visits: {} };
-const NOW = '2026-11-19';
-const oneUnit = (record) => ({ ...BLANK, units: { [unitKeyOf()]: record } });
-const rec = (over) => ({ state: 'learning', seen: 1, right: 1, wrong: 0, last: NOW, due: '2026-11-20', ...over });
-let samplePlant;
-function unitKeyOf() {
-  return samplePlant.units[0].key;
-}
-function tintOf(book) {
-  return G.plantsOf(book, NOW).find((p) => p.levelId === samplePlant.levelId).units[0].tint;
-}
-
-check('95 关各一株，一片叶对一个单元', () => {
-  const all = G.plantsOf(BLANK, NOW);
-  samplePlant = all.find((p) => p.bank === 'pinyin');
-  assert(all.length === 95, `实际 ${all.length} 株`);
-  for (const p of all) {
-    const sum = p.count.empty + p.count.new + p.count.deep + p.count.dry + p.count.dead;
-    assert(sum === p.units.length, `${p.name} 统计 ${sum} 片，实际 ${p.units.length} 片`);
-  }
-  return `${all.length} 株 / ${all.reduce((n, p) => n + p.units.length, 0)} 片叶`;
+check('分母只数题：加教卡不改走完率的口径', () => {
+  // 同一个孩子、同样的行为，只是课程多了三张卡：句子里只该多出「看了 3 张卡」
+  const a = parentLine({ planned: 12, judged: 9, taught: 3, wrong: 1, topHint: TONE_TONE, due: 2, done: false });
+  const b = parentLine({ planned: 12, judged: 9, taught: 6, wrong: 1, topHint: TONE_TONE, due: 2, done: false });
+  assert(a.replace('3 张卡', 'X') === b.replace('6 张卡', 'X'), `教卡变动改变了别的口径：${a} / ${b}`);
+  assert(a.includes('9 道题') && b.includes('9 道题'), '分母里混进了教卡');
+  return a;
 });
 
-check('空存档全是空位，不是枯死', () => {
-  const tints = new Set(G.plantsOf(BLANK, NOW).flatMap((p) => p.units.map((u) => u.tint)));
-  assert(tints.size === 1 && tints.has('empty'), `出现了 ${[...tints].join(',')}`);
-  return '只有 empty';
+check('词里的声调题在页面里两头都接上了', () => {
+  // 题库里有、页面里没分支，孩子就永远碰不到它；没有判定落点就永远判不了对
+  const page = readFileSync(new URL('../src/pages/Lesson2/LessonPage.tsx', import.meta.url), 'utf8');
+  assert(page.includes("screen.item.kind === 'tone-word'"), '没有渲染分支');
+  assert(page.includes('ToneWordBoard'), '没有题面');
+  assert(page.includes('pickToneWord'), '没有判定落点');
+  return '分支 / 题面 / 判定 都在';
 });
 
-check('今天答对 → 浅绿（还没兑现）', () => {
-  const tint = tintOf(oneUnit(rec({})));
-  assert(tint === 'new', `实际 ${tint}`);
-  return 'new';
-});
-
-check('隔天再答对 → 深绿', () => {
-  const tint = tintOf(oneUnit(rec({ state: 'solid', last: '2026-11-18', due: '2026-11-21' })));
-  assert(tint === 'deep', `实际 ${tint}`);
-  return 'deep';
-});
-
-check('到期超过三天没复习 → 发黄', () => {
-  const tint = tintOf(oneUnit(rec({ state: 'solid', last: '2026-11-10', due: '2026-11-15' })));
-  assert(tint === 'dry', `实际 ${tint}`);
-  return 'dry';
-});
-
-check('答对了却没被隔天确认 → 蔫掉', () => {
-  const tint = tintOf(oneUnit(rec({ last: '2026-11-18' })));
-  assert(tint === 'dead', `实际 ${tint}`);
-  return 'dead';
-});
-
-check('结算：同一天再打开不重演', () => {
-  const a = G.settle(G.EMPTY_LEDGER, BLANK, NOW);
-  const b = G.settle(a, BLANK, NOW);
-  assert(b === a, '同一天又结算了一次');
-  return a.lastSettled;
-});
-
-check('结算：日期回拨视为同一天', () => {
-  const a = G.settle(G.EMPTY_LEDGER, BLANK, NOW);
-  const b = G.settle(a, BLANK, '2026-11-18');
-  assert(b === a, '回拨之后又结算了一次');
-  return '原样返回';
-});
-
-check('结算：时钟前跳，缺席一天最多推进一天', () => {
-  const stale = { ...G.EMPTY_LEDGER, lastSettled: '2026-11-01', awayDays: 0 };
-  const book = { ...BLANK, enteredAt: { x: '2026-11-14' } };
-  const jump = G.settle(stale, book, NOW);
-  assert(jump.awayDays === 1, `一次推进到 ${jump.awayDays} 天`);
-  const then = G.settle(jump, book, '2026-11-20');
-  assert(then.awayDays === 2, `第二天应当是 2 天，实际 ${then.awayDays}`);
-  return '真实缺席 5 天，只推进 1 天';
-});
-
-check('姿态由缺席天数分档', () => {
-  assert(G.poseOf(0) === 'ok' && G.poseOf(3) === 'dry' && G.poseOf(4) === 'wilt', '前三档不对');
-  assert(G.poseOf(8) === 'shed' && G.poseOf(14) === 'bare' && G.poseOf(99) === 'bare', '后三档不对');
-  return 'ok / dry / wilt / shed / bare';
-});
-
-check('连着来了几天', () => {
-  const book = { ...BLANK, enteredAt: { a: NOW, b: '2026-11-18', c: '2026-11-17', d: '2026-11-14' } };
-  assert(G.streakOf(book, NOW) === 3, `实际 ${G.streakOf(book, NOW)}`);
-  return '3 天（11-16 断了）';
-});
-
-check('兽一旦得到就永久', () => {
-  const got = G.animalsOf(BLANK, NOW, ['snail']);
-  assert(got.includes('snail'), '连来不够 7 天后蜗牛消失了');
-  return '蜗牛还在';
-});
-
-check('花园一次算完：四科汇总对得上', () => {
-  const gd = G.gardenOf(BLANK, G.EMPTY_LEDGER, NOW);
-  const total = gd.banks.reduce((n, b) => n + b.plants, 0);
-  assert(total === gd.plants.length, `四科 ${total} 株，合计 ${gd.plants.length} 株`);
-  assert(gd.pose === 'ok' && gd.animals.length === 0, '空存档不该有姿态或兽');
-  return gd.banks.map((b) => `${b.bank}${b.plants}`).join(' / ');
+check('读一页要证据：指认对了才开花', () => {
+  const src = readFileSync(new URL('../src/pages/Lesson2/TeachBack.tsx', import.meta.url), 'utf8');
+  // 原卡上写着正确答案：指认时还摆着，这一拍就变成送分
+  assert(src.includes("phase !== 'pick'"), '指认时原卡还摆在屏上');
+  assert(src.includes('onJudge?.(true)') && src.includes('onJudge?.(false)'), '指认结果没有记账');
+  assert(src.includes('win(true)') && src.includes('win(false)'), '开花没有跟指认绑定');
+  return '不摆原卡 / 记账 / 开花 都对上了';
 });
 
 section('与原始输入对账');

@@ -24,7 +24,7 @@ Node 需要 `^20.19.0 || >=22.12.0`（Vite 8 的要求）。
 | `npm run dev` | 起开发服务器（5173） |
 | `npm run build` | `tsc --noEmit` + `vite build` → `dist/` |
 | `npm run preview` | 预览 `dist/` |
-| `npm run verify` | 内容自检 136 项：数据契约 + 判定内核 |
+| `npm run verify` | 内容自检 145 项：数据契约 + 判定内核 |
 | `npm run audio` | 预生成朗读音频（联网 + 需要 `ffmpeg`） |
 | `npm run pages` | 生成每关的「一页词」→ `src/learn/data/pages.json` |
 | `npm run content` | 生成 `chars / families / syllables.json` |

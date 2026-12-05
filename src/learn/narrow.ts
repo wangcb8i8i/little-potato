@@ -13,22 +13,23 @@
  */
 import type { Item } from './lesson';
 
-/** 划掉了哪几块。one 是单列候选，sm/ym 是拼合的两边 */
-export type Narrow = { one: string[]; sm: string[]; ym: string[] };
+/** 划掉了哪几块。one 是单列候选，sm/ym 是拼合的两边，tone 是四个调号 */
+export type Narrow = { one: string[]; sm: string[]; ym: string[]; tone: string[] };
 
-export const NO_NARROW: Narrow = { one: [], sm: [], ym: [] };
+export const NO_NARROW: Narrow = { one: [], sm: [], ym: [], tone: [] };
 
 function pickSome(
   options: readonly string[],
   answers: readonly string[],
   rand: () => number,
   tried: readonly string[] = [],
+  minWrong = 3,
 ): string[] {
   const kept = new Set(answers);
   const wrong = options.filter((option) => !kept.has(option));
   // 剩下能给陪跑的名额：划掉之后场上还得有一个错的和一个对的
   const room = options.length - kept.size - 1;
-  if (wrong.length < 3 || room < 1) return [];
+  if (wrong.length < minWrong || room < 1) return [];
 
   const shuffle = (list: string[]) => {
     for (let i = list.length - 1; i > 0; i--) {
@@ -54,6 +55,10 @@ export function optionListOf(item: Item): string[] {
     case 'char-near':
     case 'char-compose':
       return [...item.options];
+    case 'char-sound':
+      return [...item.options];
+    case 'char-build':
+      return [...item.blocks];
     case 'en-pick':
     case 'en-find':
     case 'en-letter':
@@ -79,6 +84,10 @@ export function answerListOf(item: Item): string[] {
     case 'en-pick':
     case 'en-find':
       return [item.answer];
+    case 'char-sound':
+      return [...item.answer];
+    case 'char-build':
+      return [...item.chars];
     case 'math-fill':
     case 'math-model':
     case 'math-pair':
@@ -100,7 +109,7 @@ export function answerListOf(item: Item): string[] {
 export function narrowOf(
   item: Item,
   rand: () => number,
-  tried?: { one?: string | null; sm?: string | null; ym?: string | null },
+  tried?: { one?: string | null; sm?: string | null; ym?: string | null; tone?: number | null },
 ): Narrow {
   if (item.kind === 'blend') {
     const smTried = tried?.sm ? [tried.sm] : [];
@@ -109,8 +118,36 @@ export function narrowOf(
       one: [],
       sm: tried?.sm !== item.answerSm ? pickSome(item.smPool, [item.answerSm], rand, smTried) : [],
       ym: tried?.ym !== item.answerYm ? pickSome(item.ymPool, [item.answerYm], rand, ymTried) : [],
+      tone: [],
     };
   }
-  // 归族是多选、拼词是两格、标调是两个维度：划掉一块帮不上忙，这三类不划
-  return { ...NO_NARROW, one: pickSome(optionListOf(item), answerListOf(item), rand, tried?.one ? [tried.one] : []) };
+
+  // 标调：位置与声调是两个维度，一次只收窄一个——两个都收，等于把答案圈出来
+  if (item.kind === 'tone') {
+    const wrongTone = [1, 2, 3, 4].filter((t) => t !== item.answer.tone && t !== tried?.tone);
+    const cut = wrongTone.sort(() => rand() - 0.5).slice(0, 2);
+    return { ...NO_NARROW, tone: cut.map(String) };
+  }
+
+  // 词里的声调只有一个维度：同样划两个调号
+  if (item.kind === 'tone-word') {
+    const wrongTone = [1, 2, 3, 4].filter((t) => t !== item.answer && t !== tried?.tone);
+    const cut = wrongTone.sort(() => rand() - 0.5).slice(0, 2);
+    return { ...NO_NARROW, tone: cut.map(String) };
+  }
+
+  // 同音字与归族是多选：划错牌会把孩子往错的方向推，归族在诊断里说他差什么就够了
+  if (item.kind === 'char-family') return NO_NARROW;
+
+  return {
+    ...NO_NARROW,
+    // 同音字答案是 3–4 个字，错项只剩 2–3 张：门槛跟着答案的多少走，否则这张永远划不动
+    one: pickSome(
+      optionListOf(item),
+      answerListOf(item),
+      rand,
+      tried?.one ? [tried.one] : [],
+      item.kind === 'char-sound' ? 2 : 3,
+    ),
+  };
 }
