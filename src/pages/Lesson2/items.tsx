@@ -718,10 +718,11 @@ export function StepsBoard({
   return (
     <div className="eq eq--steps">
       <span className="eq__given">
-        {item.a} {sign} {item.b} =
+        {item.a} {sign} {item.b}
       </span>
+      {/* 等号跟着后半截：窄屏断行时第二行从「=」开始，不会读成另一道题 */}
       <span className="eq__work">
-        {item.a} {sign} {blank(0)} {sign} {blank(1)}
+        = {item.a} {sign} {blank(0)} {sign} {blank(1)}
       </span>
       <small>{item.op === '+' ? (item.a < 20 ? '先凑到 10' : '先凑到整十') : item.a < 20 ? '先减到 10' : '先减到整十'}</small>
     </div>

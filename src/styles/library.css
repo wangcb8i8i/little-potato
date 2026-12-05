@@ -1576,6 +1576,25 @@ button.tcard__block:active {
   animation: play-wob 0.35s;
 }
 
+/* 手机上让整道算式落在同一行：空格和字距一起收，收不住才断行 */
+@media (max-width: 560px) {
+  .eq {
+    font-size: 32px;
+    gap: 10px;
+  }
+  .eq--steps {
+    gap: 12px;
+  }
+  .eq__work {
+    gap: 8px;
+  }
+  .blank {
+    min-width: 56px;
+    min-height: 56px;
+    border-radius: 14px;
+  }
+}
+
 .numpad {
   display: grid;
   grid-template-columns: repeat(6, minmax(72px, 96px));
@@ -1988,3 +2007,4 @@ button.tcard__block:active {
   opacity: 1;
   transform: scale(1);
 }
+
