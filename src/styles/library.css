@@ -819,7 +819,6 @@ button.tcard__block:active {
 }
 
 /* 工具按钮统一取消浏览器默认边框：项目里其它地方也没靠默认值 */
-.lib__go,
 .lib__link,
 .finish__go,
 .finish__again,
