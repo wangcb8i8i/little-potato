@@ -647,14 +647,6 @@ button.tcard__block:active {
   color: #2c4630;
 }
 
-.finish__count {
-  margin: 0;
-  font-size: var(--font-xl);
-  font-weight: 800;
-  color: #3f9f6e;
-  font-variant-numeric: tabular-nums;
-}
-
 .finish__next {
   margin: 6px 0 0;
   font-size: var(--font-sm);
@@ -791,7 +783,7 @@ button.tcard__block:active {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: rgba(255, 184, 77, 0.18);
-  color: #8a6a34;
+  color: #6f5426;
   font-size: 11px;
   letter-spacing: 0.1em;
 }
@@ -811,7 +803,7 @@ button.tcard__block:active {
 /* 下一趟是选项，不是默认动作：比「回草地」小一号、无实体块 */
 .finish__again {
   margin-top: 4px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: var(--radius-pill);
   color: var(--color-text-muted);
@@ -838,7 +830,7 @@ button.tcard__block:active {
 
 .tcard__sep {
   font-size: 26px;
-  color: #9fb8a2;
+  color: #6d8070;
 }
 
 /* 花长在草地上：把花带压到底，不做进度条 */
@@ -1486,7 +1478,7 @@ button.tcard__block:active {
 
 .compose .tcard__out.is-blank {
   background: #f4ece0;
-  color: #b6a68f;
+  color: #8b7a63;
   box-shadow: none;
 }
 
@@ -1697,7 +1689,7 @@ button.tcard__block:active {
   place-items: center;
   font-family: var(--font-kai);
   font-size: 48px;
-  color: #b6a68f;
+  color: #8b7a63;
   box-shadow: 0 5px 0 #c9d8c4;
 }
 
