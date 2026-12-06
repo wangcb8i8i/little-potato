@@ -218,7 +218,9 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
       <div className="lib__main">
         <div className="lib__name">
           {row.name}
-          <span className="lib__state">{STATE_LABEL[row.stand.state]}</span>
+          <span className="lib__state" data-state={row.stand.state}>
+            {STATE_LABEL[row.stand.state]}
+          </span>
         </div>
         {withGoal && <p className="lib__goal">{row.level.goal}</p>}
         <p className="lib__meta">{row.blocked ? row.blocked : metaOf(row)}</p>
@@ -284,8 +286,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
           共 {total} 关，已经稳了 {solid} 关 ·{' '}
           {week.runs > 0
             ? `最近 7 天：${week.days} 天有练习，共 ${week.runs} 趟`
-            : '最近 7 天还没有练习'}{' '}
-          · 每一关都能重做、能跳，顺序只是建议
+            : '最近 7 天还没有练习'}
         </p>
 
         {dueRows.length > 0 && (

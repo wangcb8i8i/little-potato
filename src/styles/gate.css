@@ -14,9 +14,9 @@
   align-items: stretch;
   gap: 14px;
   padding: 28px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: 0 6px 0 rgba(43, 51, 42, 0.1);
 }
 
 .gate__name {
@@ -30,13 +30,13 @@
 }
 
 .gate__input {
-  min-height: var(--tap-min);
+  min-height: var(--tap-parent);
   padding: 0 16px;
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-bg);
   color: var(--color-text);
-  font-size: var(--font-md);
+  font-size: var(--t-4);
   font-family: inherit;
   text-align: center;
 }
@@ -49,15 +49,15 @@
 }
 
 .gate__go {
-  min-height: var(--tap-min);
+  min-height: var(--tap-parent);
   border: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-text);
-  font-size: var(--font-md);
+  border-radius: var(--radius-md);
+  background: var(--go);
+  color: #fff;
+  font-size: var(--t-3);
   font-family: inherit;
   font-weight: 700;
-  box-shadow: 0 5px #d99a2c;
+  box-shadow: 0 4px 0 var(--go-c);
 }
 
 .gate__go:active {

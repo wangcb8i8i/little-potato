@@ -28,7 +28,15 @@
 .home__sky {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#b7dcf4 0%, #cfe8f0 26%, #e4f2e4 44%, #e9f4dc 100%);
+  /* 和课内同一片天：两块平色，硬地平线 */
+  background: var(--sky);
+}
+
+.home__sky::after {
+  content: '';
+  position: absolute;
+  inset: 48% 0 0 0;
+  background: var(--grass);
 }
 
 .home__sun {
@@ -38,8 +46,9 @@
   width: 112px;
   height: 112px;
   border-radius: 50%;
-  background: radial-gradient(circle at 42% 38%, #fffdf0 0 44%, #ffeaa6 74%, #ffdb83 100%);
-  box-shadow: 0 0 54px 24px rgba(255, 238, 176, 0.5);
+  /* 太阳是一片纸：一个平色 + 一道硬边，不发光 */
+  background: #ffeeb8;
+  box-shadow: 0 6px 0 #f2d68d;
 }
 
 .home__cloud {
@@ -296,33 +305,17 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  padding: 11px 9px 9px;
-  border-radius: 18px 18px 12px 12px;
-  background: linear-gradient(180deg, var(--board) 0%, var(--board-mid) 56%, var(--board-low) 100%);
+  padding: 13px 10px 11px;
+  border-radius: var(--radius-md);
+  /* 一块木板只有一个平色：渐变、内高光、木纹都不是木头，是塑料 */
+  background: var(--board);
   color: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  box-shadow:
-    0 4px 0 var(--board-edge),
-    0 16px 22px rgba(58, 74, 40, 0.22),
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -7px 9px rgba(150, 100, 46, 0.22);
+  box-shadow: 0 5px 0 var(--board-edge);
   transition: translate 0.12s, box-shadow 0.16s, filter 0.3s;
-}
-/* 木纹：只留一点点，别把牌子做成纸箱 */
-.sign__board::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border-radius: 14px;
-  background-image: repeating-linear-gradient(
-    180deg,
-    rgba(150, 100, 46, 0.05) 0 1px,
-    transparent 1px 9px
-  );
-  pointer-events: none;
 }
 
 .sign__icon {
@@ -331,9 +324,8 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: rgba(255, 252, 244, 0.72);
+  background: #fdf3e3;
   color: #8a5621;
-  box-shadow: inset 0 -2px 4px rgba(150, 100, 46, 0.24);
 }
 
 .sign__name {
@@ -365,8 +357,8 @@
   height: 56px;
   margin-top: -6px;
   border-radius: 0 0 6px 6px;
-  background: linear-gradient(90deg, #a9793f, #cfa269 42%, #9e6f37);
-  box-shadow: 0 8px 12px rgba(58, 74, 40, 0.22);
+  /* 木桩也是一片纸：一个平色，一根直边 */
+  background: #b78a53;
 }
 .sign__post::after {
   content: '';
@@ -385,30 +377,20 @@
   translate: 0 5px;
 }
 .sign:active .sign__board {
-  box-shadow:
-    0 1px 0 var(--board-edge),
-    0 8px 14px rgba(58, 74, 40, 0.2),
-    inset 0 2px 0 rgba(255, 255, 255, 0.72);
+  box-shadow: 0 1px 0 var(--board-edge);
 }
 
 @media (hover: hover) {
   .sign:hover .sign__board {
     translate: 0 -4px;
-    box-shadow:
-      0 8px 0 var(--board-edge),
-      0 22px 28px rgba(58, 74, 40, 0.24),
-      inset 0 2px 0 rgba(255, 255, 255, 0.72),
-      inset 0 -7px 9px rgba(150, 100, 46, 0.22);
+    box-shadow: 0 9px 0 var(--board-edge);
   }
 }
 
 /* 今天走过这一站：牌子褪成草地色，来路上留下走过的暖色 */
 .sign[data-done='true'] .sign__board {
-  background: linear-gradient(180deg, #eaf2df 0%, #d9e8c9 58%, #cbe0b8 100%);
-  box-shadow:
-    0 4px 0 #a8c290,
-    0 16px 20px rgba(58, 74, 40, 0.16),
-    inset 0 2px 0 rgba(255, 255, 255, 0.8);
+  background: #e4f0d8;
+  box-shadow: 0 5px 0 #a8c290;
 }
 .sign[data-done='true'] .sign__post {
   background: linear-gradient(90deg, #b0c69b, #c9dbb4 42%, #a5bc90);
@@ -421,7 +403,7 @@
 }
 .sign[data-done='true'] .sign__icon {
   color: #5b7d52;
-  background: rgba(255, 255, 255, 0.5);
+  background: #f4faf0;
 }
 
 /* 接着上次：牌子右上挂一面小旗 */
@@ -436,11 +418,11 @@
   right: 14px;
   width: 27px;
   height: 19px;
-  background: linear-gradient(180deg, #f9b463, #ee8f31);
+  /* 一面纸旗：一个平色，没有投影也没有渐变 */
+  background: #f2a24a;
   clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
   transform-origin: 0 50%;
   animation: home-flag 2.6s ease-in-out infinite;
-  filter: drop-shadow(0 2px 2px rgba(120, 78, 26, 0.28));
 }
 @keyframes home-flag {
   0%,
