@@ -173,6 +173,14 @@
   margin: 0 auto 4px;
 }
 
+/* 矮屏（平板横屏 768 高）：教卡上的图收一档，否则豆子会被顶到屏外 */
+@media (max-height: 800px) {
+  .tcard__pic {
+    width: 112px;
+    height: 112px;
+  }
+}
+
 /* 读一页：英语的牌上有画，光有字零基础的孩子不知道在指什么 */
 .teacher__pic {
   display: block;

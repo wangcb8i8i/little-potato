@@ -310,6 +310,7 @@ export function TeachBoard({
     words?: { text: string; py?: string; speak: string; said: string }[];
     example?: string;
     ways?: { name: string; say: string; steps: string[] }[];
+    picture?: { letter?: string };
   };
   onHear: () => void;
   onHearPart?: (part: string, index: number) => void;
@@ -319,7 +320,7 @@ export function TeachBoard({
 }) {
   return (
     <>
-      <div className="tcard">
+      <div className={card.picture ? 'tcard is-en' : 'tcard'}>
         {card.parts.length > 0 && <div className="tcard__parts">
           {card.parts.map((part, i) => (
             <Fragment key={`${part}-${i}`}>
@@ -543,6 +544,7 @@ export function BuildBoard({
               type="button"
               data-slot={i}
               className={cls}
+              aria-label={ch ? `第 ${i + 1} 格：${ch}` : `第 ${i + 1} 格，空着`}
               onPointerDown={down(ch ?? want, ch ? i : null)}
               onPointerMove={move}
               onPointerUp={up}

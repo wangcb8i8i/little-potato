@@ -175,7 +175,7 @@ export function TeachBack({ rounds, muted, slots, shown, grows, onBloom, onJudge
             onClick={handOff}
             disabled={phase !== 'fix'}
           >
-            <span className="teacher__word">
+            <span className={round.unit.pic ? 'teacher__word is-en' : 'teacher__word'}>
               {round.unit.pic && (
                 <span className="teacher__pic">
                   <Pic phrase={round.unit.pic} />

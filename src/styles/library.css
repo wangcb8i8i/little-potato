@@ -303,8 +303,9 @@
   padding-top: 10px;
 }
 
-/* 电脑上一屏看完一整科；窄屏排一列 */
-@media (max-width: 900px) {
+/* 两列能装下就摆两列：33 组在两列时正好一屏看完，收成一列要多滚一屏。
+   界线看的是「两列放不放得下」（~760），不是「是不是桌面」 */
+@media (max-width: 760px) {
   .lib__groups {
     column-count: 1;
   }
@@ -324,6 +325,13 @@
   align-items: center;
   gap: 20px;
   font-family: var(--font-kai);
+}
+
+/* 英语的牌：屏上的英文用拉丁字，不用汉字手写体——孩子认的是英文字母的形状 */
+.tcard.is-en .tcard__out,
+.tcard.is-en .tcard__say {
+  font-family: var(--font-en, ui-rounded, 'Helvetica Neue', Arial, sans-serif);
+  letter-spacing: 0.02em;
 }
 
 .tcard__parts {
@@ -670,6 +678,33 @@ button.tcard__block:active {
   gap: 10px;
 }
 
+/* 描红那一拍：字格占高度，上面那块题面已经答完了，只当参考。
+   矮屏（平板横屏 1024×768）下不收，字格会掉到屏外，花带与豆子跟着看不见 */
+@media (max-height: 800px) {
+  .play.is-write .stage-hint {
+    margin-bottom: 10px;
+  }
+  .play.is-write .blk {
+    min-height: 52px;
+  }
+  .play.is-write .siding {
+    gap: 8px;
+  }
+  .play.is-write .railbox {
+    height: 150px;
+  }
+  .play.is-write .charcard {
+    height: 96px;
+  }
+  .play.is-write .write__box {
+    width: clamp(160px, 22vh, 280px);
+    height: clamp(160px, 22vh, 280px);
+  }
+  .play.is-write .band {
+    height: 72px;
+  }
+}
+
 .write__box {
   width: clamp(200px, 30vh, 300px);
   height: clamp(200px, 30vh, 300px);
@@ -706,13 +741,14 @@ button.tcard__block:active {
   stroke-width: 7;
 }
 
-/* 还没写的笔衬托在很淡处；该写的那一笔稍亮，但不给答案以外的信息 */
+/* 还没写的笔衬托在很淡处；该写的那一笔要重得多——米底上「更亮」就是更看不见，
+   「下一笔是哪一笔」只能靠它自己发暗来说 */
 .write__stroke.is-todo {
   stroke: #e6dcc6;
 }
 
 .write__stroke.is-now {
-  stroke: #efe3c8;
+  stroke: #c4ac7c;
 }
 
 /* 写过的笔是他自己的痕迹，留深色 */
@@ -1392,10 +1428,11 @@ button.tcard__block:active {
   box-shadow: 0 6px 0 #f0c2bf;
 }
 
-/* 拖过来的字在哪个槽上：槽自己亮起来，孩子知道松手会落在哪 */
+/* 拖过来的字在哪个槽上：松手就会落在这里，所以这一下要比被拿起的那张牌更响 */
 .build__slot.is-over {
-  border: 3px dashed #f6c96b;
-  background: #fff8e8;
+  border: 3px solid var(--color-primary-strong);
+  background: #ffe9bd;
+  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.22);
 }
 
 /* 跟着手指走的那张牌：不挡命中测试（pointer-events: none），否则永远落不进槽里 */
@@ -1781,6 +1818,12 @@ button.tcard__block:active {
   gap: 10px;
 }
 
+/* 英语那一页读的是英文：和教卡一样用拉丁字，不用汉字手写体 */
+.teacher__word.is-en > span:not(.teacher__pic) {
+  font-family: var(--font-en, ui-rounded, 'Helvetica Neue', Arial, sans-serif);
+  letter-spacing: 0.02em;
+}
+
 /* 拼音关的产物是「看词读注音」：注音跟在词下面，字号要让远一点也看得清调号 */
 .teacher__py {
   font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
@@ -2041,6 +2084,20 @@ button.tcard__block:active {
   .numcard {
     min-height: 96px;
     font-size: 2.375rem;
+  }
+}
+
+/* 矮屏（平板横屏 1024×768）：整块场收一档，否则带图的教卡会把豆子顶到屏外 */
+@media (max-height: 800px) {
+  .play__body {
+    padding-bottom: 24px;
+  }
+  .tcard__say {
+    margin-top: 8px;
+  }
+  .tcard__hear,
+  .go-on {
+    margin-top: 16px;
   }
 }
 

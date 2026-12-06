@@ -1462,7 +1462,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   return (
     <div
-      className={['play', 'lesson2', (phase === 'wrong' || phase === 'oops') ? 'is-oops' : '', warm ? 'is-warm' : '', beat ? 'is-beat' : '', hit > 0 ? 'is-hit' : '']
+      className={['play', 'lesson2', (phase === 'wrong' || phase === 'oops') ? 'is-oops' : '', warm ? 'is-warm' : '', beat ? 'is-beat' : '', hit > 0 ? 'is-hit' : '', write ? 'is-write' : '']
         .filter(Boolean)
         .join(' ')}
       onPointerDown={onFieldDown}
