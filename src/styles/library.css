@@ -1869,16 +1869,35 @@ button.tcard__block:active {
   background: #fdf6e9;
 }
 
+.spread {
+  margin: 12px 0 4px;
+  padding: 12px 14px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1px solid var(--color-border);
+}
+
 .spread__hint {
-  margin: 0 0 10px;
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
+  margin: 0 0 12px;
+  font-size: var(--t-2);
+  color: var(--ink-2);
+}
+
+.spread__hint b {
+  color: var(--ink-1);
 }
 
 .spread__units {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.spread__count {
+  margin: 12px 0 0;
+  font-size: var(--t-1);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .chip {

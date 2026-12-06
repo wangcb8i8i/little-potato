@@ -188,7 +188,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     return (
       <div className="spread">
         <p className="spread__hint">
-          家长抽查：点一下单元切换「会了 / 再练练」。做过排前面；这关一共 {pool.length} 个，这里列 {list.length} 个。
+          点一下切换 <b>会了</b> / <b>再练练</b>
         </p>
         <div className="spread__units">
           {list.map((unit) => {
@@ -208,6 +208,9 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
             );
           })}
         </div>
+        <p className="spread__count">
+          这一关 {pool.length} 个单元，这里列 {list.length} 个
+        </p>
       </div>
     );
   };
