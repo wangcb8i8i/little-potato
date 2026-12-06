@@ -150,6 +150,54 @@
   }
 }
 
+/* 桌面：纸收窄、内容放大。1440 上把 1160 宽的纸原样摆着，
+   题面只占中间一小块，像把平板放大到显示器——那是放大，不是桌面版 */
+@media (min-width: 1200px) {
+  .play__body {
+    --stage-w: min(920px, 78vw);
+  }
+  .line {
+    max-width: min(820px, 70vw);
+  }
+  .tcard__out {
+    min-width: 212px;
+    min-height: 152px;
+    font-size: 78px;
+  }
+  .tcard__word {
+    min-height: 72px;
+    font-size: var(--t-6);
+  }
+  .board {
+    width: min(860px, 72vw);
+  }
+  .blk {
+    min-height: 72px;
+    font-size: var(--t-6);
+  }
+  /* 纸放大，坑也要放大：62px 的槽摆在 200px 的牌旁边像零件掉了一颗 */
+  .slot {
+    width: 80px;
+    min-height: 80px;
+    font-size: var(--t-6);
+  }
+  .out {
+    width: 116px;
+    min-height: 80px;
+    font-size: var(--t-6);
+  }
+  .merge {
+    gap: 22px;
+    padding: 14px 26px;
+  }
+  .rail {
+    height: 12px;
+  }
+  .railbox {
+    height: 240px;
+  }
+}
+
 /* 竖着的平板：纸不能把整个屏都铺满，否则题面飘在一块大白地的中间。
    纸头仍从纸上开始（一行字必须在纸里），只在下方封顶——多出来的就是草地 */
 @media (min-height: 900px) {

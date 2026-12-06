@@ -778,7 +778,8 @@ button.tcard__block:active {
   width: clamp(200px, 30vh, 300px);
   height: clamp(200px, 30vh, 300px);
   border-radius: var(--radius-md);
-  background: #fffdf7;
+  background: #fff;
+  border: 2px solid #e9dfca;
   box-shadow: var(--lift-m);
   /* 手指在上面走的时候不能把页面带着滑 */
   touch-action: none;
@@ -1558,14 +1559,15 @@ button.tcard__block:active {
 }
 
 .charcard.is-picked {
-  background: #ffe6b8;
-  box-shadow: 0 6px 0 #f0c37e, 0 0 0 6px rgba(255, 184, 77, 0.28);
+  background: #fff;
+  border: 3px solid var(--mark);
+  box-shadow: var(--lift-m);
 }
 
 .charcard.is-right {
-  background: #3f9f6e;
+  background: var(--go);
   color: #fff;
-  box-shadow: 0 6px 0 #2f7d55, 0 0 0 8px rgba(63, 159, 110, 0.25);
+  box-shadow: 0 6px 0 var(--go-c);
 }
 
 .charcard.is-wrong {
