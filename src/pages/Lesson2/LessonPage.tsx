@@ -103,7 +103,12 @@ function teachLine(card: TeachCard, isMath: boolean): string[] {
 const RETRY_BUDGET = 3;
 
 /** 哪些题型的那句话可以再听一遍：题面是声音的都要，题面是形或算式的无物可重听 */
-const REPLAYABLE = new Set(['pick', 'blend', 'tone', 'tone-word', 'char-build', 'char-find', 'char-near', 'char-compose', 'en-pick', 'en-find', 'en-letter']);
+const REPLAYABLE = new Set([
+  'pick', 'blend', 'tone', 'tone-word',
+  'char-build', 'char-find', 'char-near', 'char-compose',
+  'en-pick', 'en-find', 'en-letter',
+  'math-steps', 'math-model', 'math-place', 'math-pair', 'math-fill',
+]);
 
 /**
  * 答对后多久出「往下」的箭头。
@@ -1654,9 +1659,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
                 disabled={phase !== 'idle'}
               />
             )}
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
@@ -1670,9 +1672,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               onPick={pickNumber}
               disabled={phase !== 'idle'}
             />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
@@ -1692,9 +1691,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               onPick={pickNumber}
               disabled={phase !== 'idle'}
             />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
@@ -1709,9 +1705,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               onPick={pickNumber}
               disabled={phase !== 'idle'}
             />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 

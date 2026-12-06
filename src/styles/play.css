@@ -485,7 +485,7 @@
 }
 .ear:active {
   transform: translateY(3px);
-  box-shadow: 0 3px 0 #bfd3b4;
+  box-shadow: var(--lift-s);
 }
 @keyframes play-wob {
   25% {
@@ -509,9 +509,9 @@
   gap: 10px;
 }
 .siding span {
-  font-size: 0.75rem;
-  color: #4d6650;
-  letter-spacing: 0.12em;
+  font-size: var(--t-1);
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
 }
 .blk {
   min-height: 56px;
@@ -554,47 +554,51 @@
   top: 50%;
   height: 10px;
   border-radius: 6px;
-  background: repeating-linear-gradient(90deg, #d8cdb6 0 14px, transparent 14px 28px);
+  background: repeating-linear-gradient(90deg, #c6b598 0 14px, transparent 14px 28px);
 }
+/* 中间这三位站在纸上，把背后的虚线轨道挡住——否则虚线从块之间穿过去，像扎了一根线 */
 .merge {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  border-radius: var(--radius-md);
-  background: #fffdf7;
-  box-shadow: var(--lift-s);
+  gap: 18px;
+  padding: 12px 20px;
+  background: var(--paper);
 }
+/* 槽是等着的坑：白底 + 一道虚线边。原来的浅绿底压在米纸上只有 1.1:1，
+   孩子看不见「往这儿放」 */
 .slot {
-  width: 58px;
-  min-height: 58px;
-  border-radius: 12px;
+  width: 62px;
+  min-height: 62px;
+  border-radius: var(--radius-sm);
+  border: 3px dashed #b3c4b6;
   display: grid;
   place-items: center;
-  font-size: 1.75rem;
-  background: #f2f7ee;
-  color: #7b8c77;
-  box-shadow: inset 0 0 0 2px #dbe7d6;
+  font-size: var(--t-5);
+  background: #fff;
+  color: var(--ink-3);
 }
 .slot.is-on {
-  color: #2c4630;
-  background: #fff;
-  box-shadow: inset 0 0 0 2px #d9c9ac;
+  color: var(--ink-1);
+  border-style: solid;
+  border-color: #f0c37e;
+  box-shadow: var(--lift-s);
 }
 .merge__arrow {
   font-size: 1.25rem;
   color: #6d8070;
 }
+/* 结果是「拼出来的那一个」：比槽重一档，但还不是判定色 */
 .out {
-  width: 86px;
-  min-height: 58px;
-  border-radius: 12px;
+  width: 92px;
+  min-height: 62px;
+  border-radius: var(--radius-sm);
+  border: 3px solid #e3d9c4;
   display: grid;
   place-items: center;
-  font-size: 1.75rem;
-  background: #eaf1e5;
-  color: #7b8c77;
+  font-size: var(--t-5);
+  background: #fff;
+  color: var(--ink-3);
 }
 .out.is-right {
   background: #3f9f6e;
@@ -609,7 +613,7 @@
 .out.is-made {
   background: #fff;
   color: #2c4630;
-  box-shadow: inset 0 0 0 2px #d9c9ac;
+  box-shadow: var(--lift-s);
 }
 /* 重演：两侧候选退到后面，注意力收到中间那一次相撞上。此时不接受输入 */
 .board.is-demo .siding {

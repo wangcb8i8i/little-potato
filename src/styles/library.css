@@ -484,7 +484,7 @@ button.tcard__block:active {
 
 .ways__one:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 #d9c9ac;
+  box-shadow: var(--lift-s);
 }
 
 .ways__name {
@@ -553,7 +553,7 @@ button.tcard__block:active {
 
 .tcard__word:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 #d9c9ac;
+  box-shadow: var(--lift-s);
 }
 
 /* 手机上一个词一行：两个词并排会把字挤到可读尺寸以下 */
@@ -646,7 +646,7 @@ button.tcard__block:active {
   border-radius: 20px;
   background: #fff;
   color: #2c4630;
-  box-shadow: 0 5px 0 #c9d8c4;
+  box-shadow: var(--lift-s);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1016,7 +1016,7 @@ button.tcard__block:active {
   padding: 4px 14px;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 6px 0 #c9d8c4;
+  box-shadow: var(--lift-m);
   font-family: var(--font-kai);
   font-size: 30px;
   color: #2c4630;
@@ -1609,7 +1609,7 @@ button.tcard__block:active {
   background: #fff;
   border-radius: 16px;
   padding: 4px 18px;
-  box-shadow: 0 5px 0 #c9d8c4;
+  box-shadow: var(--lift-s);
 }
 
 .family-hint {
@@ -1640,10 +1640,9 @@ button.tcard__block:active {
 .eq small {
   width: 100%;
   text-align: center;
-  font-family: var(--font-xs);
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
-  letter-spacing: 0.08em;
+  font-size: var(--t-3);
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
 }
 
 /* 补过程：左边是题目给的，右边是孩子要填的走法 */
@@ -1664,8 +1663,8 @@ button.tcard__block:active {
   min-height: 76px;
   border-radius: 16px;
   background: #fff;
-  color: #7b8c77;
-  box-shadow: 0 5px 0 #c9d8c4;
+  color: #6f6152;
+  box-shadow: var(--lift-s);
 }
 
 .blank.is-filled {
@@ -1721,7 +1720,7 @@ button.tcard__block:active {
   font-size: 34px;
   font-weight: 700;
   color: #2c4630;
-  box-shadow: 0 5px 0 #c9d8c4;
+  box-shadow: var(--lift-s);
 }
 
 .numcard.is-picked {
@@ -1751,7 +1750,7 @@ button.tcard__block:active {
   background: #fff;
   font-size: 42px;
   color: #2c4630;
-  box-shadow: 0 6px 0 #c9d8c4;
+  box-shadow: var(--lift-m);
 }
 
 .opcard.is-picked {
@@ -1803,7 +1802,7 @@ button.tcard__block:active {
   font-family: var(--font-kai);
   font-size: 48px;
   color: #8b7a63;
-  box-shadow: 0 5px 0 #c9d8c4;
+  box-shadow: var(--lift-s);
 }
 
 .place__slot.is-filled {
@@ -2088,7 +2087,7 @@ button.tcard__block:active {
 
 .teacher__btn:active {
   transform: translateY(3px);
-  box-shadow: 0 3px 0 #c9d8c4;
+  box-shadow: var(--lift-s);
 }
 
 .teacher.is-won .teacher__card {
