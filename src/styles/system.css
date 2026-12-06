@@ -136,6 +136,16 @@
   }
 }
 
+/* 竖着的平板：纸不能把整个屏都铺满，否则题面飘在一块大白地的中间。
+   纸头仍从纸上开始（一行字必须在纸里），只在下方封顶——多出来的就是草地 */
+@media (min-height: 900px) {
+  .play__body::before {
+    top: -10px;
+    bottom: auto;
+    height: min(calc(100dvh - 280px), 900px);
+  }
+}
+
 /* 教卡上两个按钮不是一个重量：往下的是实心，听是纸牌那一档 */
 .tcard__hear {
   background: var(--paper);
