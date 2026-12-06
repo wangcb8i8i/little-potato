@@ -42,12 +42,12 @@
   position: absolute;
   right: 9%;
   top: 7%;
-  width: 112px;
-  height: 112px;
+  width: 7rem;
+  height: 7rem;
   border-radius: 50%;
   /* 太阳是一片纸：一个平色 + 一道硬边，不发光 */
   background: #ffeeb8;
-  box-shadow: 0 6px 0 #f2d68d;
+  box-shadow: 0 0.375rem 0 #f2d68d;
 }
 
 .home__cloud {
@@ -79,22 +79,22 @@
 .home__cloud--a {
   left: 8%;
   top: 11%;
-  width: 132px;
-  height: 42px;
+  width: 8.25rem;
+  height: 2.625rem;
 }
 .home__cloud--b {
   right: 26%;
   top: 19%;
-  width: 92px;
-  height: 30px;
+  width: 5.75rem;
+  height: 1.875rem;
   opacity: 0.8;
   animation-duration: 34s;
 }
 .home__cloud--c {
   left: 45%;
   top: 5%;
-  width: 70px;
-  height: 24px;
+  width: 4.375rem;
+  height: 1.5rem;
   opacity: 0.62;
   animation-duration: 42s;
 }
@@ -128,7 +128,7 @@
   position: absolute;
   left: 14%;
   top: 26%;
-  width: 190px;
+  width: 11.875rem;
   opacity: 0.55;
   fill: none;
   stroke: #7ba2b6;
@@ -154,18 +154,18 @@
 .home__tree {
   position: absolute;
   bottom: 55.2%;
-  width: 52px;
-  height: 84px;
+  width: 3.25rem;
+  height: 5.25rem;
 }
 .home__tree::before {
   content: '';
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 7px;
+  width: 0.4375rem;
   height: 36%;
   translate: -50% 0;
-  border-radius: 2px;
+  border-radius: 0.125rem;
   background: #b0906a;
 }
 .home__tree::after {
@@ -187,15 +187,15 @@
 }
 .home__tree--b {
   right: 9%;
-  width: 44px;
-  height: 70px;
+  width: 2.75rem;
+  height: 4.375rem;
   bottom: 54.6%;
   opacity: 0.92;
 }
 .home__tree--c {
   right: 18%;
-  width: 32px;
-  height: 52px;
+  width: 2rem;
+  height: 3.25rem;
   bottom: 54.2%;
   opacity: 0.8;
 }
@@ -216,7 +216,7 @@
   flex-direction: column;
   align-items: center;
   /* 四块站牌并排：手机上一块只有 25% 的宽度，136px 会直接顶到一起 */
-  width: clamp(96px, 15vw, 186px);
+  width: clamp(6rem, 15vw, 11.625rem);
   pointer-events: auto;
   /* 大小本身就是远近：中间两块远、两边两块近，一排硬排开才像菜单 */
   transform: translateX(-50%) scale(var(--s, 1));
@@ -242,7 +242,7 @@
   border-radius: 50%;
   aspect-ratio: 1;
   justify-content: center;
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
 }
 .sign[data-side='b'] .sign__board {
   border-radius: var(--radius-sm);
@@ -252,7 +252,7 @@
 .sign[data-side='c'] .sign__board {
   /* 石板：底下多一道厚边 */
   border-bottom: 14px solid var(--board-edge);
-  padding-bottom: 3px;
+  padding-bottom: 0.1875rem;
 }
 .sign[data-side='d'] .sign__board {
   /* 旗：右端削出燕尾。它是四样东西里唯一没有底边的东西——
@@ -261,7 +261,7 @@
   clip-path: polygon(0 0, 82% 0, 100% 50%, 82% 100%, 0 100%);
   box-shadow: none;
   filter: drop-shadow(0 5px 0 var(--board-edge));
-  padding: 13px 34px 11px 18px;
+  padding: 0.8125rem 2.125rem 0.6875rem 1.125rem;
 }
 
 @keyframes home-rise {
@@ -275,7 +275,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  padding: 13px 10px 11px;
+  padding: 0.8125rem 0.625rem 0.6875rem;
   border-radius: var(--radius-md);
   /* 一块木板只有一个平色：渐变、内高光、木纹都不是木头，是塑料 */
   background: var(--board);
@@ -283,23 +283,24 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  box-shadow: 0 5px 0 var(--board-edge);
+  gap: 0.125rem;
+  box-shadow: 0 0.3125rem 0 var(--board-edge);
   transition: translate 0.12s, box-shadow 0.16s, filter 0.3s;
 }
 
 .sign__icon {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 2.875rem;
+  height: 2.875rem;
   border-radius: 50%;
   background: #fdf3e3;
   color: #8a5621;
 }
 
 .sign__name {
-  margin-top: 4px;
+  margin-top: 0.25rem;
+  /* 烙字：跟着字号放大会顶破牌面，见台账「判为有意」 */
   font-size: 21px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -312,6 +313,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* 同上：它是牌面的一部分，不是正文 */
   font-size: 12px;
   letter-spacing: 0.04em;
   color: #6b4423;
@@ -323,10 +325,10 @@
 
 .sign__post {
   position: relative;
-  width: 16px;
-  height: 56px;
-  margin-top: -6px;
-  border-radius: 0 0 6px 6px;
+  width: 1rem;
+  height: 3.5rem;
+  margin-top: -0.375rem;
+  border-radius: 0 0 0.375rem 0.375rem;
   /* 木桩也是一片纸：一个平色，一根直边 */
   background: #b78a53;
 }
@@ -334,9 +336,9 @@
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -5px;
-  width: 44px;
-  height: 10px;
+  bottom: -0.3125rem;
+  width: 2.75rem;
+  height: 0.625rem;
   translate: -50% 0;
   border-radius: 50%;
   background: rgba(74, 96, 58, 0.18);
@@ -347,13 +349,13 @@
   translate: 0 5px;
 }
 .sign:active .sign__board {
-  box-shadow: 0 1px 0 var(--board-edge);
+  box-shadow: 0 0.0625rem 0 var(--board-edge);
 }
 
 @media (hover: hover) {
   .sign:hover .sign__board {
     translate: 0 -4px;
-    box-shadow: 0 9px 0 var(--board-edge);
+    box-shadow: 0 0.5625rem 0 var(--board-edge);
   }
 }
 
@@ -361,7 +363,7 @@
 /* 今天走过这一站：牌子褪成草地色，斜着靠在那里——走过去的东西会放下，不会还站着 */
 .sign[data-done='true'] .sign__board {
   background: #e4f0d8;
-  box-shadow: 0 5px 0 #a8c290;
+  box-shadow: 0 0.3125rem 0 #a8c290;
 }
 
 .sign[data-done='true'] {
@@ -389,10 +391,10 @@
   display: block;
   position: absolute;
   z-index: 2;
-  top: -14px;
-  right: 14px;
-  width: 34px;
-  height: 23px;
+  top: -0.875rem;
+  right: 0.875rem;
+  width: 2.125rem;
+  height: 1.4375rem;
   /* 一面纸旗：一个平色。比牌面深一档，否则压在木牌上就看不见了 */
   background: #dd7f1a;
   clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
@@ -499,20 +501,20 @@
 .home__bubble {
   position: absolute;
   left: 50%;
-  top: -12px;
+  top: -0.75rem;
   translate: -50% 0;
   display: flex;
-  gap: 4px;
+  gap: 0.25rem;
   align-items: center;
-  padding: 9px 12px;
-  border-radius: 16px 16px 16px 4px;
+  padding: 0.5625rem 0.75rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
   background: #fff;
   box-shadow: var(--lift-s);
   animation: home-pop 0.24s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 .home__bubble i {
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   border-radius: 50%;
   background: #c2a987;
   animation: home-talk 1s ease-in-out infinite;
@@ -540,15 +542,15 @@
 
 .home__parents {
   position: absolute;
-  right: 16px;
-  bottom: 12px;
+  right: 1rem;
+  bottom: 0.75rem;
   z-index: 7;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-parent);
-  padding: 10px 16px;
+  padding: 0.625rem 1rem;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: #3f5a41;
 }
 
@@ -563,7 +565,7 @@
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
   background: #a2c383;
   /* 一道朝上的硬边：纸剪的草叶边上会有一道光 */
-  box-shadow: 0 -5px 0 #b9d59d;
+  box-shadow: 0 -0.3125rem 0 #b9d59d;
   pointer-events: none;
 }
 .home::before {
@@ -585,8 +587,8 @@
   .home__sun {
     right: 13%;
     top: 5%;
-    width: 92px;
-    height: 92px;
+    width: 5.75rem;
+    height: 5.75rem;
   }
   .home__cloud--a {
     top: 9%;
@@ -605,7 +607,7 @@
     bottom: 56.6%;
   }
   .sign__post {
-    height: 44px;
+    height: 2.75rem;
   }
 }
 
@@ -629,17 +631,17 @@
     width: 21vw;
   }
   .sign__board {
-    padding: 8px 5px 7px;
-    border-radius: 15px 15px 10px 10px;
-    gap: 1px;
+    padding: 0.5rem 0.3125rem 0.4375rem;
+    border-radius: 0.9375rem 0.9375rem 0.625rem 0.625rem;
+    gap: 0.0625rem;
   }
   .sign__icon svg {
-    width: 24px;
-    height: 24px;
+    width: 1.5rem;
+    height: 1.5rem;
   }
   .sign__name {
-    margin-top: 3px;
-    font-size: 15px;
+    margin-top: 0.1875rem;
+    font-size: 0.9375rem;
     letter-spacing: 0.04em;
     text-indent: 0.04em;
   }
@@ -647,8 +649,8 @@
     display: none;
   }
   .sign__post {
-    width: 13px;
-    height: 44px;
+    width: 0.8125rem;
+    height: 2.75rem;
   }
 }
 

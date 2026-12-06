@@ -6,16 +6,16 @@
   min-height: 100dvh;
   background: var(--color-bg);
   color: var(--color-text);
-  padding: 16px clamp(16px, 4vw, 48px) 16px;
+  padding: 1rem clamp(1rem, 4vw, 3rem) 1rem;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .lib__top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .lib__title {
@@ -30,8 +30,8 @@
 }
 
 .lib__link {
-  min-height: 44px;
-  padding: 6px 12px;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
   border: none;
   background: transparent;
   border-radius: var(--radius-pill);
@@ -51,7 +51,7 @@
 .lib__facts {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .lib__fact {
@@ -69,7 +69,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .lib__due-label {
@@ -78,8 +78,8 @@
 }
 
 .lib__due-item {
-  min-height: 44px;
-  padding: 3px 10px;
+  min-height: 2.75rem;
+  padding: 0.1875rem 0.625rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -93,8 +93,8 @@
 }
 
 .lib__more {
-  min-height: 44px;
-  padding: 3px 8px;
+  min-height: 2.75rem;
+  padding: 0.1875rem 0.5rem;
   border: none;
   background: transparent;
   border-radius: var(--radius-pill);
@@ -110,14 +110,14 @@
    下划线是网页的做法，纸是立起来的 */
 .lib__tabs {
   display: flex;
-  gap: 4px;
+  gap: 0.25rem;
   border-bottom: 1px solid var(--color-border);
 }
 
 .lib__tab {
   min-height: var(--tap-parent);
-  margin-bottom: -1px;
-  padding: 8px 18px 10px;
+  margin-bottom: -0.0625rem;
+  padding: 0.5rem 1.125rem 0.625rem;
   border: 1px solid transparent;
   border-bottom: 0;
   background: transparent;
@@ -143,7 +143,7 @@
 }
 
 .lib__tab-n {
-  margin-left: 8px;
+  margin-left: 0.5rem;
   font-size: var(--t-1);
   font-weight: 400;
   color: var(--ink-3);
@@ -160,7 +160,7 @@
   margin: 0;
   padding: 0;
   column-count: 2;
-  column-gap: 24px;
+  column-gap: 1.5rem;
 }
 
 .lib__group {
@@ -175,8 +175,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 8px 9px;
+  gap: 0.5rem;
+  padding: 0.625rem 0.5rem 0.5625rem;
   border: none;
   border-bottom: 1px solid var(--color-border);
   background: transparent;
@@ -205,13 +205,13 @@
 .lib__drill {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .lib__drill-top {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .lib__drill-name {
@@ -238,8 +238,8 @@
 .lib__row {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 16px 2px 14px;
+  gap: 1rem;
+  padding: 1rem 0.125rem 0.875rem;
   border-top: 1px solid var(--color-border);
 }
 
@@ -259,7 +259,7 @@
 .lib__name {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   font-size: var(--t-5);
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -274,7 +274,7 @@
 .lib__state[data-state='learning'] {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   font-size: var(--t-2);
   font-weight: 400;
   color: var(--ink-2);
@@ -282,8 +282,8 @@
 
 .lib__state[data-state='learning']::before {
   content: '';
-  width: 9px;
-  height: 9px;
+  width: 0.5625rem;
+  height: 0.5625rem;
   border-radius: 50%;
   background: var(--mark);
 }
@@ -291,7 +291,7 @@
 .lib__state[data-state='solid'] {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   font-size: var(--t-2);
   font-weight: 400;
   color: var(--ink-2);
@@ -299,14 +299,14 @@
 
 .lib__state[data-state='solid']::before {
   content: '';
-  width: 9px;
-  height: 9px;
+  width: 0.5625rem;
+  height: 0.5625rem;
   border-radius: 50%;
   background: var(--go);
 }
 
 .lib__goal {
-  margin: 4px 0 0;
+  margin: 0.25rem 0 0;
   font-size: var(--t-2);
   line-height: 1.5;
   color: var(--ink-3);
@@ -314,7 +314,7 @@
 
 /* 数字单独一档：它是给家长扫的，不是给孩子读的句子 */
 .lib__meta {
-  margin: 6px 0 0;
+  margin: 0.375rem 0 0;
   font-size: var(--t-1);
   letter-spacing: 0.04em;
   color: var(--ink-3);
@@ -326,9 +326,9 @@
 .lib__go {
   flex: none;
   align-self: center;
-  min-width: 104px;
+  min-width: 6.5rem;
   min-height: var(--tap-parent);
-  padding: 0 18px;
+  padding: 0 1.125rem;
   border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background: transparent;
@@ -359,12 +359,12 @@
 .lib__row .lib__link {
   align-self: center;
   margin: 0;
-  padding: 0 6px;
+  padding: 0 0.375rem;
   color: var(--ink-3);
   font-size: var(--t-2);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 
 .lib__row .lib__link:hover {
@@ -376,9 +376,9 @@
 .lib__foot {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   margin-top: auto;
-  padding: 10px 2px 4px;
+  padding: 0.625rem 0.125rem 0.25rem;
   border-top: 1px solid var(--color-border);
   font-size: var(--t-1);
   color: var(--ink-3);
@@ -391,13 +391,13 @@
   align-items: center;
   justify-content: center;
   min-height: var(--tap-parent);
-  padding: 0 8px;
+  padding: 0 0.5rem;
   font-size: var(--t-1);
   line-height: 1;
   color: var(--ink-2);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 
 .lib__foot .lib__link:hover {
@@ -422,14 +422,14 @@
 .stage-hint {
   font-size: var(--font-sm);
   color: var(--color-text-muted);
-  margin-bottom: 18px;
+  margin-bottom: 1.125rem;
   letter-spacing: 0.04em;
 }
 
 .tcard {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 1.25rem;
   font-family: var(--font-kai);
 }
 
@@ -443,23 +443,23 @@
 .tcard__parts {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .tcard__block {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-width: 72px;
-  height: 84px;
-  padding: 0 18px;
+  gap: 0.25rem;
+  min-width: 4.5rem;
+  height: 5.25rem;
+  padding: 0 1.125rem;
   justify-content: center;
   border: none;
-  border-radius: 16px;
+  border-radius: 1rem;
   background: #fff;
   font-family: var(--font-kai);
   color: var(--color-text);
-  font-size: 40px;
+  font-size: 2.5rem;
   box-shadow: var(--lift-m);
 }
 
@@ -469,20 +469,20 @@ button.tcard__block:active {
 }
 
 .tcard__out {
-  min-width: 132px;
-  min-height: 96px;
+  min-width: 8.25rem;
+  min-height: 6rem;
   display: grid;
   place-items: center;
   border-radius: var(--radius-md);
   background: #ffe6b8;
   /* 边就是边：用真边框，不用内阴影画一个圈 */
   border: 3px solid #f6c96b;
-  font-size: 46px;
+  font-size: 2.875rem;
 }
 
 .tcard__note {
-  margin: 22px 0 0;
-  max-width: 620px;
+  margin: 1.375rem 0 0;
+  max-width: 38.75rem;
   text-align: center;
   font-size: var(--font-sm);
   color: var(--color-text-muted);
@@ -491,9 +491,9 @@ button.tcard__block:active {
 
 /* 注音题的那个词：题面是声音，但注的是这个词，它得在屏上 */
 .pick-stem {
-  margin: 0 0 18px;
+  margin: 0 0 1.125rem;
   font-family: var(--font-kai);
-  font-size: 44px;
+  font-size: 2.75rem;
   letter-spacing: 0.16em;
   color: var(--color-text);
 }
@@ -501,21 +501,21 @@ button.tcard__block:active {
 /* 识字卡上的读音：字在卡上，音必须在同一张卡上 */
 /* 两条路：同一道题的两栏拆法，左边平十、右边破十 */
 .ways {
-  margin-top: 20px;
+  margin-top: 1.25rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .ways__one {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  min-width: 168px;
-  padding: 16px 22px;
-  border-radius: 22px;
+  gap: 0.375rem;
+  min-width: 10.5rem;
+  padding: 1rem 1.375rem;
+  border-radius: 1.375rem;
   background: #fff;
   box-shadow: var(--lift-s);
   font-family: var(--font-kai);
@@ -540,7 +540,7 @@ button.tcard__block:active {
 }
 
 .tcard__py {
-  margin: 16px 0 0;
+  margin: 1rem 0 0;
   font-size: var(--font-lg);
   letter-spacing: 0.14em;
   color: #5c7a5f;
@@ -548,41 +548,41 @@ button.tcard__block:active {
 
 /* 英语卡的那句英文：与短语同一行距，但位置在下面，语气平一点——它是陪衬，不是题面 */
 .tcard__say {
-  margin-top: 14px;
+  margin-top: 0.875rem;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   min-height: var(--tap-min);
-  padding: 0 18px;
+  padding: 0 1.125rem;
   border-radius: var(--radius-pill);
   background: #fffdf8;
   font-family: var(--font-kai);
   font-size: var(--font-md);
   letter-spacing: 0.04em;
   color: var(--color-text);
-  box-shadow: 0 4px 0 #e7dbc4;
+  box-shadow: 0 0.25rem 0 #e7dbc4;
 }
 
 .tcard__say:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #e7dbc4;
+  box-shadow: 0 0.125rem 0 #e7dbc4;
 }
 
 /* 一个词：比起一句解释更像一个能拿起来看的实物，所以它是一个可点的牌 */
 .tcard__words {
-  margin-top: 18px;
+  margin-top: 1.125rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
+  gap: 0.875rem;
 }
 
 .tcard__word {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   min-height: var(--tap-min);
-  padding: 0 22px;
+  padding: 0 1.375rem;
   border-radius: var(--radius-pill);
   background: #fff;
   font-family: var(--font-kai);
@@ -617,73 +617,73 @@ button.tcard__block:active {
 
 .tcard__hear,
 .go-on {
-  margin-top: 26px;
+  margin-top: 1.625rem;
   min-height: var(--tap-min);
-  padding: 0 30px;
+  padding: 0 1.875rem;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
   color: #3d3226;
   font-size: var(--font-sm);
   font-weight: 700;
-  box-shadow: 0 5px 0 #d99a2c;
+  box-shadow: 0 0.3125rem 0 #d99a2c;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .go-on {
-  margin-top: 30px;
+  margin-top: 1.875rem;
   background: #6dd3b0;
-  box-shadow: 0 5px 0 #45a887;
+  box-shadow: 0 0.3125rem 0 #45a887;
 }
 
 /* ---------- 标调 ---------- */
 
 .tone-letters {
   display: flex;
-  gap: 14px;
+  gap: 0.875rem;
   align-items: center;
   font-family: var(--font-kai);
 }
 
 .letter {
-  width: 78px;
-  min-height: 96px;
-  border-radius: 18px;
+  width: 4.875rem;
+  min-height: 6rem;
+  border-radius: 1.125rem;
   background: #fff;
-  font-size: 44px;
+  font-size: 2.75rem;
   color: #2c4630;
   box-shadow: var(--lift-m);
 }
 
 .letter.is-picked {
   background: #ffe6b8;
-  box-shadow: 0 6px 0 #f0c37e, 0 0 0 6px rgba(255, 184, 77, 0.28);
+  box-shadow: 0 0.375rem 0 #f0c37e, 0 0 0 0.375rem rgba(255, 184, 77, 0.28);
 }
 
 .letter.is-wrong {
   background: #f7d9d4;
   color: #8f3b2f;
-  box-shadow: 0 6px 0 #d9a49b;
+  box-shadow: 0 0.375rem 0 #d9a49b;
   animation: play-wob 0.35s;
 }
 
 .letter.is-answer {
   background: #fff;
   color: #2f7d55;
-  box-shadow: 0 6px 0 #7fc49b, 0 0 0 4px rgba(63, 159, 110, 0.45);
+  box-shadow: 0 0.375rem 0 #7fc49b, 0 0 0 0.25rem rgba(63, 159, 110, 0.45);
 }
 
 .tone-marks {
   display: flex;
-  gap: 16px;
-  margin-top: 22px;
+  gap: 1rem;
+  margin-top: 1.375rem;
 }
 
 .mark {
-  width: 92px;
-  min-height: 84px;
-  border-radius: 20px;
+  width: 5.75rem;
+  min-height: 5.25rem;
+  border-radius: 1.25rem;
   background: #fff;
   color: #2c4630;
   box-shadow: var(--lift-s);
@@ -691,12 +691,12 @@ button.tcard__block:active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .mark svg {
-  width: 46px;
-  height: 20px;
+  width: 2.875rem;
+  height: 1.25rem;
   fill: none;
   stroke: #3f9f6e;
   stroke-width: 3;
@@ -704,19 +704,19 @@ button.tcard__block:active {
 }
 
 .mark b {
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1;
 }
 
 .mark.is-picked {
   background: #6dd3b0;
-  box-shadow: 0 5px 0 #45a887;
+  box-shadow: 0 0.3125rem 0 #45a887;
 }
 
 .mark.is-wrong {
   background: #f7d9d4;
   color: #8f3b2f;
-  box-shadow: 0 5px 0 #d9a49b;
+  box-shadow: 0 0.3125rem 0 #d9a49b;
   animation: play-wob 0.35s;
 }
 
@@ -726,7 +726,7 @@ button.tcard__block:active {
 
 .mark.is-answer {
   background: #fff;
-  box-shadow: 0 5px 0 #7fc49b, 0 0 0 4px rgba(63, 159, 110, 0.45);
+  box-shadow: 0 0.3125rem 0 #7fc49b, 0 0 0 0.25rem rgba(63, 159, 110, 0.45);
 }
 
 /* ---------- 答题区补充 ---------- */
@@ -734,8 +734,8 @@ button.tcard__block:active {
 .ear-row {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-top: 8px;
+  gap: 1.125rem;
+  margin-top: 0.5rem;
 }
 
 .play.is-oops .play__hill--a {
@@ -752,12 +752,12 @@ button.tcard__block:active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 0 24px 40px;
+  gap: 0.625rem;
+  padding: 0 1.5rem 2.5rem;
 }
 
 .finish__title {
-  margin: 4px 0 0;
+  margin: 0.25rem 0 0;
   font-size: var(--t-6);
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -765,7 +765,7 @@ button.tcard__block:active {
 }
 
 .finish__next {
-  margin: 6px 0 0;
+  margin: 0.375rem 0 0;
   font-size: var(--t-2);
   color: var(--ink-3);
 }
@@ -784,39 +784,39 @@ button.tcard__block:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 /* 描红那一拍：字格占高度，上面那块题面已经答完了，只当参考。
    矮屏（平板横屏 1024×768）下不收，字格会掉到屏外，花带与豆子跟着看不见 */
 @media (max-height: 800px) {
   .play.is-write .stage-hint {
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
   }
   .play.is-write .blk {
-    min-height: 52px;
+    min-height: 3.25rem;
   }
   .play.is-write .siding {
-    gap: 8px;
+    gap: 0.5rem;
   }
   .play.is-write .railbox {
-    height: 150px;
+    height: 9.375rem;
   }
   .play.is-write .charcard {
-    height: 96px;
+    height: 6rem;
   }
   .play.is-write .write__box {
-    width: clamp(160px, 22vh, 280px);
-    height: clamp(160px, 22vh, 280px);
+    width: clamp(10rem, 22vh, 17.5rem);
+    height: clamp(10rem, 22vh, 17.5rem);
   }
   .play.is-write .band {
-    height: 72px;
+    height: 4.5rem;
   }
 }
 
 .write__box {
-  width: clamp(200px, 30vh, 300px);
-  height: clamp(200px, 30vh, 300px);
+  width: clamp(12.5rem, 30vh, 18.75rem);
+  height: clamp(12.5rem, 30vh, 18.75rem);
   border-radius: var(--radius-md);
   background: #fff;
   border: 2px solid #e9dfca;
@@ -916,9 +916,9 @@ button.tcard__block:active {
 /* 给家长的那一行：换读者，不换场景。一根横线压在中间会把这一屏切成两块，
    分开两种读者的是一枚小标签和一行更小的字 */
 .finish__parent {
-  margin: 22px 0 0;
-  max-width: 640px;
-  padding: 0 8px;
+  margin: 1.375rem 0 0;
+  max-width: 40rem;
+  padding: 0 0.5rem;
   font-size: var(--t-2);
   color: var(--ink-3);
   line-height: 1.7;
@@ -927,8 +927,8 @@ button.tcard__block:active {
 
 .finish__parent span {
   display: inline-block;
-  margin-right: 8px;
-  padding: 2px 9px;
+  margin-right: 0.5rem;
+  padding: 0.125rem 0.5625rem;
   border-radius: var(--radius-pill);
   background: rgba(240, 161, 44, 0.18);
   color: #6f5426;
@@ -937,32 +937,32 @@ button.tcard__block:active {
 }
 
 .finish__go {
-  margin-top: 18px;
+  margin-top: 1.125rem;
   min-height: var(--tap-min);
-  padding: 0 34px;
+  padding: 0 2.125rem;
   border-radius: var(--radius-md);
   background: var(--go);
   color: #fff;
   font-size: var(--t-3);
   font-weight: 700;
-  box-shadow: 0 5px 0 var(--go-c);
+  box-shadow: 0 0.3125rem 0 var(--go-c);
 }
 
 .finish__go:active {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--go-c);
+  box-shadow: 0 0.0625rem 0 var(--go-c);
 }
 
 /* 下一趟是选项，不是默认动作：无实体块、一行字 */
 .finish__again {
-  margin-top: 8px;
+  margin-top: 0.5rem;
   min-height: var(--tap-parent);
-  padding: 0 10px;
+  padding: 0 0.625rem;
   color: var(--ink-3);
   font-size: var(--t-2);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
+  text-underline-offset: 0.3125rem;
 }
 
 /* 工具按钮统一取消浏览器默认边框：项目里其它地方也没靠默认值 */
@@ -984,7 +984,7 @@ button.tcard__block:active {
 }
 
 .tcard__sep {
-  font-size: 26px;
+  font-size: 1.625rem;
   color: #6d8070;
 }
 
@@ -996,7 +996,7 @@ button.tcard__block:active {
 /* 声母/韵母的小字压在云上会糊，给它垫一层底（只在新链路里生效） */
 .lesson2 .siding > span {
   align-self: flex-start;
-  padding: 2px 10px;
+  padding: 0.125rem 0.625rem;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.72);
   font-size: var(--font-xs);
@@ -1011,29 +1011,29 @@ button.tcard__block:active {
 .learned {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  max-width: 300px;
+  gap: 0.375rem;
+  max-width: 18.75rem;
 }
 
 .learned.is-wide {
   justify-content: center;
-  max-width: 560px;
-  gap: 10px;
+  max-width: 35rem;
+  gap: 0.625rem;
 }
 
 .learned__word {
-  padding: 2px 10px;
-  border-radius: 9px;
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.5625rem;
   background: #f2f7ea;
   color: #4a5f43;
   font-family: var(--font-kai);
-  font-size: 19px;
+  font-size: 1.1875rem;
   line-height: 1.5;
 }
 
 .learned.is-wide .learned__word {
-  font-size: 26px;
-  padding: 4px 14px;
+  font-size: 1.625rem;
+  padding: 0.25rem 0.875rem;
 }
 
 .learned__word.is-fresh {
@@ -1056,12 +1056,12 @@ button.tcard__block:active {
   position: fixed;
   z-index: 30;
   pointer-events: none;
-  padding: 4px 14px;
-  border-radius: 12px;
+  padding: 0.25rem 0.875rem;
+  border-radius: 0.75rem;
   background: #fff;
   box-shadow: var(--lift-m);
   font-family: var(--font-kai);
-  font-size: 30px;
+  font-size: 1.875rem;
   color: #2c4630;
   animation: flyword 560ms cubic-bezier(0.5, 0, 0.55, 1) both;
 }
@@ -1090,8 +1090,8 @@ button.tcard__block:active {
 /* 它站在草地上（左下角），不在顶栏里：够大才有戏 */
 .play__body > .play__bean {
   position: absolute;
-  left: 18px;
-  bottom: 6px;
+  left: 1.125rem;
+  bottom: 0.375rem;
   z-index: 4;
   pointer-events: none;
 }
@@ -1099,11 +1099,11 @@ button.tcard__block:active {
 /* 词表抬到花带上方：花在长的时候，这张表不能和它挤同一行 */
 .play__body > .learned {
   position: absolute;
-  right: 26px;
-  bottom: 122px;
+  right: 1.625rem;
+  bottom: 7.625rem;
   z-index: 3;
   justify-content: flex-end;
-  max-width: 320px;
+  max-width: 20rem;
   /* 它自己不接点击：压在选项上时不能替选项吃下这一下 */
   pointer-events: none;
 }
@@ -1516,18 +1516,18 @@ button.tcard__block:active {
 /* 两个格子：空着是虚线，填上就变成一张小牌；顺序从左往右，和词序一致 */
 .build {
   display: flex;
-  gap: 16px;
-  margin-bottom: 6px;
+  gap: 1rem;
+  margin-bottom: 0.375rem;
 }
 
 .build__slot {
-  width: 104px;
-  height: 112px;
+  width: 6.5rem;
+  height: 7rem;
   border: 3px dashed #cbdcC6;
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: rgba(255, 255, 255, 0.55);
   font-family: var(--font-kai);
-  font-size: 52px;
+  font-size: 3.25rem;
   color: #2c4630;
 }
 
@@ -1539,19 +1539,19 @@ button.tcard__block:active {
 
 .build__slot.is-right {
   background: #eaf7ee;
-  box-shadow: 0 6px 0 #b8ddc4;
+  box-shadow: 0 0.375rem 0 #b8ddc4;
 }
 
 .build__slot.is-wrong {
   background: #fdeceb;
-  box-shadow: 0 6px 0 #f0c2bf;
+  box-shadow: 0 0.375rem 0 #f0c2bf;
 }
 
 /* 拖过来的字在哪个槽上：松手就会落在这里，所以这一下要比被拿起的那张牌更响 */
 .build__slot.is-over {
   border: 3px solid var(--color-primary-strong);
   background: #ffe9bd;
-  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.22);
+  box-shadow: 0 0 0 0.3125rem rgba(245, 158, 11, 0.22);
 }
 
 /* 跟着手指走的那张牌：不挡命中测试（pointer-events: none），否则永远落不进槽里 */
@@ -1560,14 +1560,14 @@ button.tcard__block:active {
   z-index: 40;
   transform: translate(-50%, -50%) scale(1.06);
   pointer-events: none;
-  width: 92px;
-  height: 100px;
+  width: 5.75rem;
+  height: 6.25rem;
   display: grid;
   place-items: center;
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: #fff;
   font-family: var(--font-kai);
-  font-size: 46px;
+  font-size: 2.875rem;
   color: #2c4630;
   box-shadow: var(--lift-m);
 }
@@ -1575,16 +1575,16 @@ button.tcard__block:active {
 .charfield {
   display: grid;
   grid-template-columns: repeat(3, minmax(96px, 128px));
-  gap: 18px;
-  margin-top: 8px;
+  gap: 1.125rem;
+  margin-top: 0.5rem;
 }
 
 .charcard {
-  height: 108px;
-  border-radius: 18px;
+  height: 6.75rem;
+  border-radius: 1.125rem;
   background: #fff;
   font-family: var(--font-kai);
-  font-size: 52px;
+  font-size: 3.25rem;
   color: #2c4630;
   box-shadow: var(--lift-m);
   border: none;
@@ -1592,8 +1592,8 @@ button.tcard__block:active {
 }
 
 .charcard.is-small {
-  height: 92px;
-  font-size: 44px;
+  height: 5.75rem;
+  font-size: 2.75rem;
 }
 
 .charcard:hover:not(:disabled) {
@@ -1609,28 +1609,28 @@ button.tcard__block:active {
 .charcard.is-right {
   background: var(--go);
   color: #fff;
-  box-shadow: 0 6px 0 var(--go-c);
+  box-shadow: 0 0.375rem 0 var(--go-c);
 }
 
 .charcard.is-wrong {
   background: #e0796b;
   color: #fff;
-  box-shadow: 0 6px 0 #b5503f;
+  box-shadow: 0 0.375rem 0 #b5503f;
 }
 
 .compose {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 22px;
+  gap: 0.875rem;
+  margin-bottom: 1.375rem;
 }
 
 .compose .tcard__block,
 .compose .tcard__out {
-  min-height: 84px;
-  min-width: 84px;
+  min-height: 5.25rem;
+  min-width: 5.25rem;
   font-family: var(--font-kai);
-  font-size: 40px;
+  font-size: 2.5rem;
 }
 
 .compose .tcard__out.is-blank {
@@ -1642,17 +1642,17 @@ button.tcard__block:active {
 .family-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: 0.875rem;
+  margin-bottom: 0.875rem;
 }
 
 .family-radical {
   font-family: var(--font-kai);
-  font-size: 46px;
+  font-size: 2.875rem;
   color: #3f9f6e;
   background: #fff;
-  border-radius: 16px;
-  padding: 4px 18px;
+  border-radius: 1rem;
+  padding: 0.25rem 1.125rem;
   box-shadow: var(--lift-s);
 }
 
@@ -1662,7 +1662,7 @@ button.tcard__block:active {
 }
 
 .lib__section {
-  margin: 26px 0 8px;
+  margin: 1.625rem 0 0.5rem;
   font-size: var(--font-sm);
   color: var(--color-text-muted);
   letter-spacing: 0.08em;
@@ -1672,11 +1672,11 @@ button.tcard__block:active {
 
 .eq {
   font-family: var(--font-kai);
-  font-size: clamp(38px, 5vw, 56px);
+  font-size: clamp(2.375rem, 5vw, 3.5rem);
   color: #2c4630;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -1691,21 +1691,21 @@ button.tcard__block:active {
 
 /* 补过程：左边是题目给的，右边是孩子要填的走法 */
 .eq--steps {
-  gap: 18px;
+  gap: 1.125rem;
 }
 
 .eq__work {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .blank {
   display: inline-grid;
   place-items: center;
-  min-width: 76px;
-  min-height: 76px;
-  border-radius: 16px;
+  min-width: 4.75rem;
+  min-height: 4.75rem;
+  border-radius: 1rem;
   background: #fff;
   color: #6f6152;
   box-shadow: var(--lift-s);
@@ -1714,39 +1714,39 @@ button.tcard__block:active {
 .blank.is-filled {
   background: #ffe6b8;
   color: #2c4630;
-  box-shadow: 0 5px 0 #f0c37e;
+  box-shadow: 0 0.3125rem 0 #f0c37e;
 }
 .blank.is-wrong {
   background: #f7d9d4;
   color: #8f3b2f;
-  box-shadow: 0 5px 0 #d9a49b;
+  box-shadow: 0 0.3125rem 0 #d9a49b;
   animation: play-wob 0.35s;
 }
 
 /* 手机上让整道算式落在同一行：空格和字距一起收，收不住才断行 */
 @media (max-width: 560px) {
   .eq {
-    font-size: 32px;
-    gap: 10px;
+    font-size: 2rem;
+    gap: 0.625rem;
   }
   .eq--steps {
-    gap: 12px;
+    gap: 0.75rem;
   }
   .eq__work {
-    gap: 8px;
+    gap: 0.5rem;
   }
   .blank {
-    min-width: 56px;
-    min-height: 56px;
-    border-radius: 14px;
+    min-width: 3.5rem;
+    min-height: 3.5rem;
+    border-radius: 0.875rem;
   }
 }
 
 .numpad {
   display: grid;
   grid-template-columns: repeat(6, minmax(72px, 96px));
-  gap: 14px;
-  margin-top: 26px;
+  gap: 0.875rem;
+  margin-top: 1.625rem;
 }
 
 /* 手机上六张卡排不下：三列两行，也不挤出场地外 */
@@ -1757,11 +1757,11 @@ button.tcard__block:active {
 }
 
 .numcard {
-  min-height: 84px;
-  border-radius: 16px;
+  min-height: 5.25rem;
+  border-radius: 1rem;
   border: none;
   background: #fff;
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 700;
   color: #2c4630;
   box-shadow: var(--lift-s);
@@ -1769,12 +1769,12 @@ button.tcard__block:active {
 
 .numcard.is-picked {
   background: #ffe6b8;
-  box-shadow: 0 5px 0 #f0c37e;
+  box-shadow: 0 0.3125rem 0 #f0c37e;
 }
 
 .story {
-  max-width: 620px;
-  margin: 0 0 22px;
+  max-width: 38.75rem;
+  margin: 0 0 1.375rem;
   font-size: var(--font-md);
   line-height: 1.7;
   color: #2c4630;
@@ -1783,36 +1783,36 @@ button.tcard__block:active {
 
 .oprow {
   display: flex;
-  gap: 22px;
+  gap: 1.375rem;
 }
 
 .opcard {
-  width: 116px;
-  min-height: 96px;
-  border-radius: 20px;
+  width: 7.25rem;
+  min-height: 6rem;
+  border-radius: 1.25rem;
   border: none;
   background: #fff;
-  font-size: 42px;
+  font-size: 2.625rem;
   color: #2c4630;
   box-shadow: var(--lift-m);
 }
 
 .opcard.is-picked {
   background: #6dd3b0;
-  box-shadow: 0 6px 0 #45a887;
+  box-shadow: 0 0.375rem 0 #45a887;
 }
 
 .place {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 /* 被拆的那个数自己上屏：这一题考的是数位，不是听力 */
 .place__value {
   font-family: var(--font-kai);
-  font-size: 56px;
+  font-size: 3.5rem;
   font-weight: 700;
   line-height: 1;
   color: #2c4630;
@@ -1821,30 +1821,30 @@ button.tcard__block:active {
 .place__cell {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .place__icon {
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   flex: none;
 }
 
 .place__slots {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 1.75rem;
 }
 
 .place__slot {
-  width: 96px;
-  min-height: 96px;
-  border-radius: 16px;
+  width: 6rem;
+  min-height: 6rem;
+  border-radius: 1rem;
   background: #fff;
   display: grid;
   place-items: center;
   font-family: var(--font-kai);
-  font-size: 48px;
+  font-size: 3rem;
   color: #8b7a63;
   box-shadow: var(--lift-s);
 }
@@ -1852,33 +1852,33 @@ button.tcard__block:active {
 .place__slot.is-filled {
   background: #ffe6b8;
   color: #2c4630;
-  box-shadow: 0 5px 0 #f0c37e;
+  box-shadow: 0 0.3125rem 0 #f0c37e;
 }
 
 .place__slot.is-wrong {
   background: #f7d9d4;
   color: #8f3b2f;
-  box-shadow: 0 5px 0 #d9a49b;
+  box-shadow: 0 0.3125rem 0 #d9a49b;
   animation: play-wob 0.35s;
 }
 
 .spread {
-  margin-top: 12px;
-  padding: 14px 16px;
+  margin-top: 0.75rem;
+  padding: 0.875rem 1rem;
   border-radius: var(--radius-sm);
   background: #fdf6e9;
 }
 
 .spread {
-  margin: 12px 0 4px;
-  padding: 12px 14px 14px;
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.75rem 0.875rem 0.875rem;
   border-radius: var(--radius-sm);
   background: var(--paper);
   border: 1px solid var(--color-border);
 }
 
 .spread__hint {
-  margin: 0 0 12px;
+  margin: 0 0 0.75rem;
   font-size: var(--t-2);
   color: var(--ink-2);
 }
@@ -1890,33 +1890,33 @@ button.tcard__block:active {
 .spread__units {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .spread__count {
-  margin: 12px 0 0;
+  margin: 0.75rem 0 0;
   font-size: var(--t-1);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
 .chip {
-  min-width: 56px;
-  min-height: 44px;
-  padding: 0 12px;
+  min-width: 3.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
   border: none;
   border-radius: var(--radius-sm);
   background: #fff;
   font-family: var(--font-kai);
-  font-size: 24px;
+  font-size: 1.5rem;
   color: var(--color-text-muted);
-  box-shadow: 0 3px 0 #e3d6c2;
+  box-shadow: 0 0.1875rem 0 #e3d6c2;
 }
 
 .chip.is-solid {
   background: #d9f2e5;
   color: #2f7d55;
-  box-shadow: 0 3px 0 #a9d8c2;
+  box-shadow: 0 0.1875rem 0 #a9d8c2;
 }
 
 .lib__link.is-file {
@@ -1926,20 +1926,20 @@ button.tcard__block:active {
 /* ---------- 教小豆 ---------- */
 
 .teacher .play__body {
-  gap: 26px;
+  gap: 1.625rem;
 }
 
 .teacher__card {
-  min-width: 168px;
-  min-height: 128px;
-  padding: 0 34px;
+  min-width: 10.5rem;
+  min-height: 8rem;
+  padding: 0 2.125rem;
   display: grid;
   place-items: center;
   border: none;
-  border-radius: 22px;
+  border-radius: 1.375rem;
   background: #fff;
   font-family: var(--font-kai);
-  font-size: 72px;
+  font-size: 4.5rem;
   line-height: 1.1;
   color: #2c4630;
   box-shadow: var(--lift-m);
@@ -1953,7 +1953,7 @@ button.tcard__block:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 /* 英语那一页读的是英文：和教卡一样用拉丁字，不用汉字手写体 */
@@ -1965,7 +1965,7 @@ button.tcard__block:active {
 /* 拼音关的产物是「看词读注音」：注音跟在词下面，字号要让远一点也看得清调号 */
 .teacher__py {
   font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
-  font-size: 30px;
+  font-size: 1.875rem;
   line-height: 1.2;
   letter-spacing: 0.06em;
   color: #6b8570;
@@ -1974,7 +1974,7 @@ button.tcard__block:active {
 /* 递牌那一下：牌自己往小豆那边颠 */
 .teacher__card.is-hand {
   cursor: pointer;
-  box-shadow: 0 8px 0 #f6c96b, 0 0 0 6px rgba(246, 201, 107, 0.45),
+  box-shadow: 0 0.5rem 0 #f6c96b, 0 0 0 0.375rem rgba(246, 201, 107, 0.45),
     0 16px 28px rgba(246, 201, 107, 0.4);
   animation: hand-nudge 1.4s ease-in-out infinite;
 }
@@ -2083,12 +2083,12 @@ button.tcard__block:active {
 
 .teacher__judge {
   display: flex;
-  gap: 26px;
+  gap: 1.625rem;
 }
 
 .teacher__btn {
-  width: 84px;
-  height: 84px;
+  width: 5.25rem;
+  height: 5.25rem;
   display: grid;
   place-items: center;
   border: none;
@@ -2098,8 +2098,8 @@ button.tcard__block:active {
 }
 
 .teacher__btn svg {
-  width: 38px;
-  height: 38px;
+  width: 2.375rem;
+  height: 2.375rem;
 }
 
 .teacher__btn.is-yes {
@@ -2113,16 +2113,16 @@ button.tcard__block:active {
 /* 词里的声调：圈出来的那个字才是他要判的，整句不圈就成了一团 */
 .tone-word {
   display: flex;
-  gap: 10px;
-  margin-bottom: 4px;
+  gap: 0.625rem;
+  margin-bottom: 0.25rem;
 }
 
 .tone-word__ch {
-  font-size: 54px;
+  font-size: 3.375rem;
   line-height: 1.1;
   color: #3d5a44;
-  padding: 2px 8px;
-  border-radius: 12px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.75rem;
   border: 2px solid transparent;
 }
 
@@ -2133,19 +2133,19 @@ button.tcard__block:active {
 
 /* 两张牌只出文字：摆上图就成了「看哪张像刚才听的那个」 */
 .teacher__pick {
-  min-width: 120px;
-  padding: 18px 22px;
+  min-width: 7.5rem;
+  padding: 1.125rem 1.375rem;
   border: 2px solid rgba(120, 150, 122, 0.35);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: #fff;
-  font-size: 26px;
+  font-size: 1.625rem;
   color: #3d5a44;
-  box-shadow: 0 6px 0 #d9e4d6;
+  box-shadow: 0 0.375rem 0 #d9e4d6;
 }
 
 .teacher__pick:active {
   transform: translateY(3px);
-  box-shadow: 0 3px 0 #d9e4d6;
+  box-shadow: 0 0.1875rem 0 #d9e4d6;
 }
 
 .teacher__btn:active {
@@ -2160,14 +2160,14 @@ button.tcard__block:active {
 /* ---------- 闪现回忆 ---------- */
 /* 字先亮一下、再撤掉，然后才摆出六个候选：考的是「把形记住」 */
 .flashstage {
-  min-height: 300px;
+  min-height: 18.75rem;
   display: grid;
   place-items: center;
 }
 
 .flashchar {
   font-family: var(--font-kai);
-  font-size: clamp(120px, 24vw, 200px);
+  font-size: clamp(7.5rem, 24vw, 12.5rem);
   line-height: 1;
   color: #2c4630;
   opacity: 0;
@@ -2186,50 +2186,50 @@ button.tcard__block:active {
    放文件末尾：与 play.css 同权，靠后面的位置才盖得过去。 */
 @media (min-width: 1024px) {
   .play__body {
-    padding-bottom: 40px;
+    padding-bottom: 2.5rem;
   }
   /* 教卡在平板上是这一屏唯一要读的东西：字要比窄屏大一档 */
   .tcard__out {
-    min-width: 172px;
-    min-height: 124px;
-    font-size: 62px;
+    min-width: 10.75rem;
+    min-height: 7.75rem;
+    font-size: 3.875rem;
   }
   .tcard__word {
-    min-height: 64px;
+    min-height: 4rem;
     font-size: var(--t-5);
   }
   .tcard__note {
     font-size: var(--t-3);
   }
   .board {
-    width: min(1060px, 90vw);
+    width: min(66.25rem, 90vw);
     grid-template-columns: 170px 1fr 170px;
-    gap: 34px;
+    gap: 2.125rem;
   }
   .blk {
-    min-height: 64px;
+    min-height: 4rem;
     font-size: 1.75rem;
   }
   .slot {
-    width: 68px;
-    min-height: 68px;
+    width: 4.25rem;
+    min-height: 4.25rem;
     font-size: 1.875rem;
   }
   .out {
-    width: 96px;
-    min-height: 68px;
+    width: 6rem;
+    min-height: 4.25rem;
     font-size: 1.875rem;
   }
   .merge {
-    padding: 20px 26px;
+    padding: 1.25rem 1.625rem;
   }
   .numpad {
     grid-template-columns: repeat(6, minmax(84px, 112px));
-    gap: 16px;
-    margin-top: 32px;
+    gap: 1rem;
+    margin-top: 2rem;
   }
   .numcard {
-    min-height: 96px;
+    min-height: 6rem;
     font-size: 2.375rem;
   }
 }
@@ -2237,14 +2237,14 @@ button.tcard__block:active {
 /* 矮屏（平板横屏 1024×768）：整块场收一档，否则带图的教卡会把豆子顶到屏外 */
 @media (max-height: 800px) {
   .play__body {
-    padding-bottom: 24px;
+    padding-bottom: 1.5rem;
   }
   .tcard__say {
-    margin-top: 8px;
+    margin-top: 0.5rem;
   }
   .tcard__hear,
   .go-on {
-    margin-top: 16px;
+    margin-top: 1rem;
   }
 }
 
