@@ -36,8 +36,9 @@
   --mark: #f0a12c;
 
   /* 硬投影，零模糊：纸片靠它分前后，控件靠它说「按下去会沉」 */
-  --lift-s: 0 3px 0 rgba(43, 51, 42, 0.14);
-  --lift-m: 0 6px 0 rgba(43, 51, 42, 0.12);
+  /* 纸上的抬：实色硬边。半透明灰压在米底上会发脏 */
+  --lift-s: 0 4px 0 #e3d9c4;
+  --lift-m: 0 7px 0 #d9cdb6;
 
   --font-ui: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
