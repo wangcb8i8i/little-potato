@@ -56,8 +56,9 @@
 
 .lib__fact {
   margin: 0;
-  font-size: var(--font-sm);
-  color: var(--color-text-muted);
+  font-size: var(--t-3);
+  color: var(--ink-2);
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -105,40 +106,52 @@
   background: var(--color-border);
 }
 
+/* 四个页签是四张纸标签：立起来的那个就是你现在翻到的那一科。
+   下划线是网页的做法，纸是立起来的 */
 .lib__tabs {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   border-bottom: 1px solid var(--color-border);
 }
 
 .lib__tab {
-  min-height: 44px;
-  padding: 0 16px;
-  border: none;
+  min-height: var(--tap-parent);
+  margin-bottom: -1px;
+  padding: 8px 18px 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
   background: transparent;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  border-bottom: 3px solid transparent;
-  color: var(--color-text-muted);
-  font-size: var(--font-sm);
+  color: var(--ink-3);
+  font-size: var(--t-3);
+  letter-spacing: 0.02em;
+  transition:
+    background 0.14s,
+    color 0.14s;
 }
 
 .lib__tab:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink-1);
 }
 
 .lib__tab.is-on {
-  background: transparent;
-  border-bottom-color: var(--mark);
+  background: var(--paper);
+  border-color: var(--color-border);
   color: var(--ink-1);
   font-weight: 700;
 }
 
 .lib__tab-n {
-  margin-left: 6px;
-  font-size: var(--font-xs);
+  margin-left: 8px;
+  font-size: var(--t-1);
   font-weight: 400;
-  color: var(--color-text-muted);
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+}
+
+.lib__tab.is-on .lib__tab-n {
+  color: var(--ink-2);
 }
 
 /* 识字的组：两列，先读完左列再读右列，一屏看完整科；点开一组才是那几关 */
@@ -873,25 +886,27 @@ button.tcard__block:active {
 }
 
 /* 给家长的那一句：与孩子那几行用一根细线隔开——两种读者，两套语言 */
+/* 给家长的那一行：换读者，不换场景。一根横线压在中间会把这一屏切成两块，
+   分开两种读者的是一枚小标签和一行更小的字 */
 .finish__parent {
-  margin: 18px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid rgba(61, 50, 38, 0.12);
-  max-width: 620px;
-  font-size: var(--font-xs);
-  color: #6f6557;
-  line-height: 1.6;
+  margin: 22px 0 0;
+  max-width: 640px;
+  padding: 0 8px;
+  font-size: var(--t-2);
+  color: var(--ink-3);
+  line-height: 1.7;
+  text-align: left;
 }
 
 .finish__parent span {
   display: inline-block;
   margin-right: 8px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 184, 77, 0.18);
+  background: rgba(240, 161, 44, 0.18);
   color: #6f5426;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: var(--t-1);
+  letter-spacing: 0.08em;
 }
 
 .finish__go {
