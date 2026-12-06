@@ -46,6 +46,9 @@
   letter-spacing: 0.02em;
   color: var(--ink-1);
   text-align: left;
+  padding-bottom: 12px;
+  /* 纸头那根线跟着这一行走：它走到哪里，线就到哪里，不会穿在字身上 */
+  border-bottom: 1px solid rgba(61, 50, 38, 0.12);
 }
 
 /* 它占据了纸头，下面的内容要让开一行 */
@@ -53,29 +56,14 @@
   padding-top: 56px;
 }
 
-/* 纸头下面一根发丝：把「要做什么」和「在哪儿做」分开，纸才不是一块空一块满 */
-.play__body::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 62px;
-  width: calc(var(--stage-w) - 96px);
-  height: 1px;
-  background: rgba(61, 50, 38, 0.1);
-}
-
 @media (max-height: 800px) {
   .line {
     top: 10px;
     font-size: var(--t-3);
+    padding-bottom: 8px;
   }
   .play__body {
     padding-top: 44px;
-  }
-  .play__body::after {
-    top: 46px;
   }
 }
 

@@ -429,10 +429,11 @@ button.tcard__block:active {
   min-height: 96px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   background: #ffe6b8;
+  /* 边就是边：用真边框，不用内阴影画一个圈 */
+  border: 3px solid #f6c96b;
   font-size: 46px;
-  box-shadow: inset 0 0 0 3px #f6c96b;
 }
 
 .tcard__note {
@@ -2121,9 +2122,18 @@ button.tcard__block:active {
   .play__body {
     padding-bottom: 40px;
   }
-  .stage-hint {
-    font-size: 1.125rem;
-    margin-bottom: 24px;
+  /* 教卡在平板上是这一屏唯一要读的东西：字要比窄屏大一档 */
+  .tcard__out {
+    min-width: 172px;
+    min-height: 124px;
+    font-size: 62px;
+  }
+  .tcard__word {
+    min-height: 64px;
+    font-size: var(--t-5);
+  }
+  .tcard__note {
+    font-size: var(--t-3);
   }
   .board {
     width: min(1060px, 90vw);
