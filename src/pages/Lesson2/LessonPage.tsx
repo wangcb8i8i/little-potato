@@ -1369,7 +1369,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   // 走完与中途离开看到的是同一片草：花是这一趟真开过的，「回草地」是这趟唯一的出口
   if (done || leaving) {
     return (
-      <div className="play lesson2">
+      <div className="play lesson2 is-finish">
         <div className="play__sky">
           <div className="play__hill play__hill--a" />
           <div className="play__hill play__hill--b" />

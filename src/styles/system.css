@@ -28,6 +28,20 @@
   background: var(--grass-deep);
 }
 
+/* 收尾这一屏没有纸：孩子站回草地上，看的是这一趟的成果。
+   地平线得往下让，否则一条硬边横穿过标题与给家长的那句 */
+.play.is-finish .play__sky::after {
+  inset: 78% 0 0 0;
+}
+
+.play.is-finish .play__hill--a {
+  bottom: 4%;
+}
+
+.play.is-finish .play__hill--b {
+  bottom: 2%;
+}
+
 /* ---------- 那一行 ----------
    每屏只有一行字，它是「这一屏要做什么」的唯一通道——孩子不认字，靠的是它的声音。
    所以喇叭就在字里，不在板子下面：他听到的和读到的必须是同一句话。 */
