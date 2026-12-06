@@ -14,22 +14,6 @@ export type HomeStation = {
 
 const GREETING = '小土豆在这儿，我们开始吧';
 
-/** 三条路的形状：起点是路口的岔心，终点落在各自站牌脚下。横竖屏各一套坐标。 */
-const ROADS = {
-  land: [
-    'M50 94 C 35 89, 23 84, 13 76',
-    'M50 94 C 47 87, 42 81, 37 74',
-    'M50 94 C 53 87, 58 81, 63 74',
-    'M50 94 C 65 89, 77 84, 87 76',
-  ],
-  port: [
-    'M50 92 C 34 87, 22 80, 13 70',
-    'M50 92 C 47 84, 42 76, 37 66',
-    'M50 92 C 53 84, 58 76, 63 66',
-    'M50 92 C 66 87, 78 80, 87 70',
-  ],
-};
-
 /** 站牌图标：只用形状，不靠认字 */
 function IconPinyin() {
   return (
@@ -140,23 +124,6 @@ export function HomePage({ stations, onPick, onParents }: Props) {
         <div className="home__ground home__ground--near" />
       </div>
 
-      {(['land', 'port'] as const).map((shape) => (
-        <svg
-          key={shape}
-          className={`home__trail home__trail--${shape}`}
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden
-        >
-          {ROADS[shape].map((d, i) => (
-            <g key={stations[i]?.key ?? i} data-done={stations[i]?.doneToday ? 'true' : undefined}>
-              <path className="home__road" d={d} />
-              <path className="home__roadline" d={d} />
-            </g>
-          ))}
-        </svg>
-      ))}
-
       <div className="home__signs">
         {stations.map((s, i) => {
           const Icon = ICONS[s.key] ?? IconPinyin;
@@ -201,7 +168,7 @@ export function HomePage({ stations, onPick, onParents }: Props) {
             <i />
           </span>
         )}
-        <Bean size={128} idle mood={leaving ? 'happy' : 'calm'} />
+        <Bean size={150} idle mood={leaving ? 'happy' : 'calm'} />
       </button>
 
       <button type="button" className="home__parents" onClick={onParents}>

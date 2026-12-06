@@ -1,5 +1,6 @@
-/* 首页：一片平草地，三条土路从路口分出，通向三块站牌；小豆站在路口。
-   孩子读图标与「走过没」，关名只给家长（sign__sub）。 */
+/* 首页：一块空地，四样东西放在远近不同的位置上，小豆站在最前面。
+   孩子认形状（圆牌、方卡、石板、长条），关名只给家长（sign__sub）。
+   没有路：四条线连一个点，画出来的是一张连线图，不是一个地方。 */
 
 .home {
   position: relative;
@@ -7,8 +8,6 @@
   overflow: hidden;
   color: #2c4630;
   --board: #f2d0a2;
-  --board-mid: #e3b780;
-  --board-low: #d5a066;
   --board-edge: #b9854b;
   --ink: #5b3a1c;
 }
@@ -117,6 +116,14 @@
   opacity: 0.9;
 }
 
+/* 远山是山，不是雾：用草色深浅画。发灰的青色会把地平线变成一条柔边 */
+.home__far path {
+  fill: #c3dcab;
+}
+.home__far path:nth-child(2) {
+  fill: #cee2b8;
+}
+
 .home__birds {
   position: absolute;
   left: 14%;
@@ -193,65 +200,6 @@
   opacity: 0.8;
 }
 
-.home__ground--far {
-  height: 56%;
-  background: linear-gradient(#d7e8bf, #cfe3b6);
-}
-.home__ground--near {
-  height: 46%;
-  background: linear-gradient(#cbe1b2, #c2dba6);
-  border-radius: 50% 50% 0 0 / 18% 18% 0 0;
-}
-
-.home__sky::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(130% 90% at 50% 18%, transparent 55%, rgba(74, 96, 58, 0.14) 100%);
-}
-
-/* ---------- 土路 ---------- */
-
-.home__trail {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-.home__trail--port {
-  display: none;
-}
-
-.home__road {
-  fill: none;
-  stroke: #e9dabb;
-  stroke-width: 30px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.92;
-  transition: stroke 0.3s;
-}
-
-.home__roadline {
-  fill: none;
-  stroke: #c9b083;
-  stroke-width: 3.4px;
-  stroke-linecap: round;
-  stroke-dasharray: 2 13;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.9;
-  transition: stroke 0.3s;
-}
-
-.home__trail g[data-done='true'] .home__road {
-  stroke: #f7c281;
-}
-.home__trail g[data-done='true'] .home__roadline {
-  stroke: rgba(255, 248, 236, 0.55);
-  stroke-width: 2.6px;
-  stroke-dasharray: none;
-}
 
 /* ---------- 站牌 ---------- */
 
@@ -268,30 +216,51 @@
   flex-direction: column;
   align-items: center;
   /* 四块站牌并排：手机上一块只有 25% 的宽度，136px 会直接顶到一起 */
-  width: clamp(84px, 15vw, 186px);
+  width: clamp(96px, 15vw, 186px);
   pointer-events: auto;
-  transform: translateX(-50%);
+  /* 大小本身就是远近：中间两块远、两边两块近，一排硬排开才像菜单 */
+  transform: translateX(-50%) scale(var(--s, 1));
+  transform-origin: 50% 100%;
   animation: home-rise 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
 }
 .sign[data-side='a'] {
-  left: 13%;
-  bottom: 24%;
   animation-delay: 0.04s;
 }
 .sign[data-side='b'] {
-  left: 37%;
-  bottom: 27%;
   animation-delay: 0.1s;
 }
 .sign[data-side='c'] {
-  left: 63%;
-  bottom: 27%;
   animation-delay: 0.17s;
 }
 .sign[data-side='d'] {
-  left: 87%;
-  bottom: 24%;
   animation-delay: 0.24s;
+}
+
+/* 四样东西，四种剪影：孩子先认形状，再认字。
+   四块一模一样的方牌排成一排，就是一行按钮 */
+.sign[data-side='a'] .sign__board {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  justify-content: center;
+  padding: 12px 14px;
+}
+.sign[data-side='b'] .sign__board {
+  border-radius: var(--radius-sm);
+  aspect-ratio: 1.04;
+  justify-content: center;
+}
+.sign[data-side='c'] .sign__board {
+  /* 石板：底下多一道厚边 */
+  border-bottom: 14px solid var(--board-edge);
+  padding-bottom: 3px;
+}
+.sign[data-side='d'] .sign__board {
+  /* 旗形：左端削出一个燕尾 */
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 50%);
+  box-shadow: none;
+  filter: drop-shadow(0 5px 0 var(--board-edge));
+  padding-left: 22px;
 }
 
 @keyframes home-rise {
@@ -388,9 +357,14 @@
 }
 
 /* 今天走过这一站：牌子褪成草地色，来路上留下走过的暖色 */
+/* 今天走过这一站：牌子褪成草地色，斜着靠在那里——走过去的东西会放下，不会还站着 */
 .sign[data-done='true'] .sign__board {
   background: #e4f0d8;
   box-shadow: 0 5px 0 #a8c290;
+}
+
+.sign[data-done='true'] {
+  rotate: -4deg;
 }
 .sign[data-done='true'] .sign__post {
   background: linear-gradient(90deg, #b0c69b, #c9dbb4 42%, #a5bc90);
@@ -443,14 +417,15 @@
 
 .home__bean {
   position: absolute;
-  left: 44%;
-  bottom: 4%;
-  z-index: 3;
+  left: 45%;
+  bottom: 1.5%;
+  z-index: 4;
   display: block;
   transform: translateX(-50%);
   transition: transform 0.22s ease-out;
   cursor: pointer;
-  scale: 1.1;
+  /* 它是近处的那个：比四块站牌都大，站在路口前面 */
+  scale: 1.22;
 }
 .home__bean[data-face='a'] {
   transform: translateX(-50%) rotate(-6deg) translateX(-9px);
@@ -566,14 +541,38 @@
   position: absolute;
   right: 16px;
   bottom: 12px;
-  z-index: 3;
+  z-index: 7;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--tap-parent);
   padding: 10px 16px;
   border-radius: var(--radius-pill);
   font-size: 13px;
   color: #3f5a41;
+}
+
+/* 前景：镜头就在草里。两丛草压在画面最前面，才有「站在草地上」的距离 */
+.home::before,
+.home::after {
+  content: '';
+  position: absolute;
+  bottom: -7%;
+  height: 13%;
+  z-index: 5;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: #a2c383;
+  /* 一道朝上的硬边：纸剪的草叶边上会有一道光 */
+  box-shadow: 0 -5px 0 #b9d59d;
+  pointer-events: none;
+}
+.home::before {
+  left: -7%;
+  width: 30%;
+}
+.home::after {
+  left: 62%;
+  width: 26%;
+  height: 9%;
 }
 .home__parents:hover {
   background: rgba(255, 255, 255, 0.7);
@@ -582,12 +581,6 @@
 /* ---------- 竖屏：同一套构图，拉高天空 ---------- */
 
 @media (orientation: portrait) {
-  .home__trail--land {
-    display: none;
-  }
-  .home__trail--port {
-    display: block;
-  }
   .home__sun {
     right: 13%;
     top: 5%;
@@ -610,33 +603,8 @@
   .home__tree--c {
     bottom: 56.6%;
   }
-  .home__ground--far {
-    height: 58%;
-  }
-  .home__ground--near {
-    height: 48%;
-  }
-  .sign {
-    width: clamp(112px, 26vw, 148px);
-  }
-  .sign[data-side='a'] {
-    bottom: 27%;
-  }
-  .sign[data-side='b'] {
-    bottom: 30%;
-  }
-  .sign[data-side='c'] {
-    bottom: 30%;
-  }
-  .sign[data-side='d'] {
-    bottom: 27%;
-  }
   .sign__post {
     height: 44px;
-  }
-  .home__bean {
-    bottom: 4%;
-    scale: 1.2;
   }
 }
 
@@ -681,4 +649,54 @@
     width: 13px;
     height: 44px;
   }
+}
+
+/* ---------- 首页 v3：一块空地 ----------
+   四样东西摆在远近不同的位置上，围着岔路口的小豆。没有连线：
+   四条线连一个点，画出来的是一张连线图，不是一个地方。
+   远近靠三样东西挣：位置高低、尺寸、谁挡住谁。 */
+.home__ground--far {
+  display: none;
+}
+
+/* 一块地，一个平色，一条硬地平线 */
+.home__ground--near {
+  height: 64%;
+  background: var(--grass);
+  border-radius: 0;
+}
+
+/* 远山退到地平线以上，只露出山尖 */
+.home__far {
+  bottom: 64%;
+}
+
+/* 四样东西：近的一对在下、在外，远的一对在上、向内收 */
+.sign[data-side='a'] {
+  left: 33%;
+  bottom: 44%;
+  --s: 0.76;
+}
+.sign[data-side='b'] {
+  left: 18%;
+  bottom: 12%;
+  --s: 1.1;
+}
+.sign[data-side='c'] {
+  left: 82%;
+  bottom: 12%;
+  --s: 1.1;
+}
+.sign[data-side='d'] {
+  left: 67%;
+  bottom: 44%;
+  --s: 0.76;
+}
+
+/* 小豆站在路口最前面：全场最大的那个 */
+.home__bean {
+  left: 49%;
+  bottom: 6%;
+  scale: 1.5;
+  z-index: 6;
 }
