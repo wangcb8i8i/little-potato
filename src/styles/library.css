@@ -176,7 +176,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 14px 8px 13px;
+  padding: 10px 8px 9px;
   border: none;
   border-bottom: 1px solid var(--color-border);
   background: transparent;
@@ -372,14 +372,41 @@
   color: var(--ink-1);
 }
 
+/* 页脚是家长的事，不是孩子的：一行小字 + 三个安静的动作，贴着纸的下沿 */
 .lib__foot {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
+  gap: 6px;
   margin-top: auto;
-  padding-top: 10px;
+  padding: 10px 2px 4px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--t-1);
+  color: var(--ink-3);
+}
+
+
+
+.lib__foot .lib__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-parent);
+  padding: 0 8px;
+  font-size: var(--t-1);
+  line-height: 1;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.lib__foot .lib__link:hover {
+  background: transparent;
+  color: var(--ink-1);
+}
+
+.lib__foot .lib__link.is-warn {
+  color: #9a4034;
 }
 
 /* 两列能装下就摆两列：33 组在两列时正好一屏看完，收成一列要多滚一屏。
