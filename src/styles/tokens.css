@@ -18,6 +18,42 @@
   --radius-lg: 28px;
   --radius-pill: 999px;
 
+  /* 墨：一套三档。以前每块屏各写一种绿（#2c4630 / #4d6650 / #7b8c77 / #6b8570），
+     同一屏上四个「次要」互不相同，读起来只是脏 */
+  --ink-1: #2f3b2c;
+  --ink-2: #4c5a48;
+  --ink-3: #6f6152;
+
+  /* 场地是两块平色，地平线是硬的：天空不做渐变，一屏上唯一的光应该来自题面 */
+  --sky: #cfe6f7;
+  --grass: #cfe3bb;
+  --grass-deep: #c0d8a8;
+  --paper: #fffdf6;
+
+  /* 动作只有一个颜色：实心绿 = 往下走。橙只当「记号」（到期、一朵新花），不当按钮色 */
+  --go: #2f7a4f;
+  --go-c: #235c3b;
+  --mark: #f0a12c;
+
+  /* 硬投影，零模糊：纸片靠它分前后，控件靠它说「按下去会沉」 */
+  --lift-s: 0 3px 0 rgba(43, 51, 42, 0.14);
+  --lift-m: 0 6px 0 rgba(43, 51, 42, 0.12);
+
+  --font-ui: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-en: ui-rounded, 'SF Pro Rounded', 'Helvetica Neue', Arial, sans-serif;
+
+  /* 字号台阶：9 档，跨屏只用这九个数。以前 CSS 里有二十来种一次性的 px */
+  --t-1: 0.8125rem;
+  --t-2: 0.9375rem;
+  --t-3: 1.0625rem;
+  --t-4: 1.25rem;
+  --t-5: 1.625rem;
+  --t-6: 2.25rem;
+  --t-7: 3rem;
+  --t-8: 4rem;
+  --t-9: 5rem;
+
   --font-kai: 'WenKai Sub', 'Kaiti SC', 'STKaiti', 'KaiTi', serif;
 
   --font-xs: 0.875rem;
@@ -34,7 +70,9 @@
   --space-6: 32px;
   --space-7: 48px;
 
+  /* 两个尺寸：孩子点的 64，家长点的 44（平台下限）——目录页的控件不再向孩子那套看齐 */
   --tap-min: 64px;
+  --tap-parent: 44px;
   --shadow-soft: 0 12px 32px rgba(61, 50, 38, 0.12);
 
   --motion-fast: 160ms;

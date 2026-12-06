@@ -10,6 +10,7 @@ import '@/styles/play.css';
 import '@/styles/library.css';
 import '@/styles/pic.css';
 import '@/styles/home.css';
+import '@/styles/system.css';
 
 registerOffline();
 

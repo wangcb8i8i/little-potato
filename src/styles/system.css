@@ -1,0 +1,226 @@
+/* 系统层：一屏之上只有下面这几种零件。
+   屏只负责摆，不负责长什么样——同一种东西在十块屏上长得一样，是这个文件存在的理由。
+   放在最后加载：它盖的是各族 CSS 里同样的那几个决定。 */
+
+/* ---------- 场地 ----------
+   两块平色，硬地平线。天空不做渐变：一屏上唯一的光应该来自题面，不该来自天。 */
+.play__sky {
+  background: var(--sky);
+}
+
+.play__sky::after {
+  content: '';
+  position: absolute;
+  inset: 62% 0 0 0;
+  background: var(--grass);
+}
+
+/* 山挪到地平线上：它们是远处的丘，不是画在草地里的两块斑 */
+.play__hill {
+  background: var(--grass);
+  border-radius: 50%;
+}
+.play__hill--a {
+  bottom: 30%;
+}
+.play__hill--b {
+  bottom: 26%;
+  background: var(--grass-deep);
+}
+
+/* ---------- 那一行 ----------
+   每屏只有一行字，它是「这一屏要做什么」的唯一通道——孩子不认字，靠的是它的声音。
+   所以喇叭就在字里，不在板子下面：他听到的和读到的必须是同一句话。 */
+.line {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(1060px, 88vw);
+  font-size: var(--t-4);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--ink-1);
+  text-align: left;
+}
+
+/* 它占据了纸头，下面的内容要让开一行 */
+.play__body {
+  padding-top: 56px;
+}
+
+/* 纸头下面一根发丝：把「要做什么」和「在哪儿做」分开，纸才不是一块空一块满 */
+.play__body::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 62px;
+  width: calc(var(--stage-w) - 96px);
+  height: 1px;
+  background: rgba(61, 50, 38, 0.1);
+}
+
+@media (max-height: 800px) {
+  .line {
+    top: 10px;
+    font-size: var(--t-3);
+  }
+  .play__body {
+    padding-top: 44px;
+  }
+  .play__body::after {
+    top: 46px;
+  }
+}
+
+.line__text {
+  padding-right: 4px;
+}
+
+/* 喇叭：这一行的动词，不是一块按钮。没有底色、没有投影，只有它自己的形状 */
+.line .ear {
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+  transition: background var(--motion-fast);
+}
+.line .ear:hover {
+  background: rgba(43, 51, 42, 0.07);
+}
+.line .ear:active {
+  transform: translateY(1px);
+}
+
+/* ---------- 台面 ----------
+   一张纸铺在草地上。孩子要动的东西都在纸上：块、格、字、算式。
+   花长在纸脚以下的草里，豆子站在左下角的草上——纸是这一屏的事，草是他的场地。 */
+.play__body {
+  --stage-w: min(1160px, 94vw);
+  /* 给花带让出纸脚以下那块草：内容在纸上居中，花在草上，两件事各管各的 */
+  padding-bottom: 148px;
+}
+
+.play__body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -10px;
+  bottom: 136px;
+  width: var(--stage-w);
+  /* 一张纸，不是一张卡：角要硬一点，纸才有边 */
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  /* 一道硬投影当纸边：纸片靠它分前后，不靠渐变 */
+  box-shadow: 0 6px 0 rgba(43, 51, 42, 0.1);
+}
+
+/* 花带离开流式排版：它是草上的一排花，不是纸的下沿 */
+.play__body > .band {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+@media (max-height: 800px) {
+  .play__body {
+    padding-bottom: 104px;
+  }
+  .play__body::before {
+    bottom: 92px;
+  }
+}
+
+/* 教卡上两个按钮不是一个重量：往下的是实心，听是纸牌那一档 */
+.tcard__hear {
+  background: var(--paper);
+  color: var(--ink-1);
+  border: 2px solid rgba(43, 51, 42, 0.2);
+  border-radius: var(--radius-md);
+  font-size: var(--t-3);
+  font-weight: 600;
+  box-shadow: 0 4px 0 rgba(43, 51, 42, 0.14);
+  margin-top: 22px;
+}
+.tcard__hear:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(43, 51, 42, 0.14);
+}
+
+/* 教卡下面那两颗排在一行：听是辅助，不该占掉半屏高度 */
+.tcard__hear + .btn--go {
+  margin-top: 12px;
+}
+
+/* ---------- 按钮 ----------
+   全站只有两种：实心的（往下走）和安静的（另一个选项）。
+   一屏最多一个实心。橙不是按钮色，是「记号」色。 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 0 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  font-family: var(--font-ui);
+  font-size: var(--t-3);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    transform var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.btn--go {
+  background: var(--go);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--go-c);
+}
+.btn--go:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--go-c);
+}
+.btn--go:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--go-c);
+}
+
+.btn--quiet {
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  box-shadow: none;
+}
+.btn--quiet:hover {
+  color: var(--ink-1);
+}
+
+/* 家长那一侧：同样的两种按钮，尺寸按 44，不按 64 */
+.btn--parent {
+  min-height: var(--tap-parent);
+  padding: 0 20px;
+  font-size: var(--t-2);
+  border-radius: var(--radius-sm);
+}

@@ -102,6 +102,9 @@ function teachLine(card: TeachCard, isMath: boolean): string[] {
   /** 一次课最多回炉几题：多了这趟就变成错题集中营 */
 const RETRY_BUDGET = 3;
 
+/** 哪些题型的那句话可以再听一遍：题面是声音的都要，题面是形或算式的无物可重听 */
+const REPLAYABLE = new Set(['pick', 'blend', 'tone', 'tone-word', 'char-find', 'char-near', 'char-compose', 'en-pick', 'en-find', 'en-letter']);
+
 /**
  * 答对后多久出「往下」的箭头。
  *
@@ -1504,7 +1507,14 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       )}
 
       <div className="play__body">
-        <div className="stage-hint">{sayBeat || (saidIt && screen.kind === 'teach') ? SAY_HINT : write ? WRITE_HINT : hint}</div>
+        <div className="line">
+          {screen.kind === 'item' && REPLAYABLE.has(screen.item.kind) && (
+            <Ear onTap={() => speakQuestion(screen.item)} />
+          )}
+          <span className="line__text">
+            {sayBeat || (saidIt && screen.kind === 'teach') ? SAY_HINT : write ? WRITE_HINT : hint}
+          </span>
+        </div>
 
         {screen.kind === 'teach' && (
           <>
@@ -1530,7 +1540,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             />
             <button
               type="button"
-              className="go-on"
+              className="btn btn--go"
               onClick={() => {
                 const words = screen.card.words ?? [];
                 if (!words.length || saidIt) {
@@ -1551,9 +1561,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           <>
             {screen.item.stem && <p className="pick-stem">{screen.item.stem}</p>}
             <PickBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
@@ -1568,18 +1575,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               narrowedYm={narrow.ym}
               onPick={pickBlend}
             />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
         {screen.kind === 'item' && screen.item.kind === 'tone' && (
           <>
             <ToneBoard item={screen.item} at={tone.at} tone={tone.tone} verdict={verdict} onPick={pickTone} narrowed={narrow.tone} />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
@@ -1592,9 +1593,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               narrowed={narrow.tone}
               onPick={pickToneWord}
             />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
@@ -1636,9 +1634,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               narrowed={narrow.one}
               onPick={pickOption}
             />
-            <div className="ear-row">
-              <Ear onTap={() => speakQuestion(screen.item)} />
-            </div>
           </>
         )}
 
