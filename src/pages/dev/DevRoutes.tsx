@@ -9,15 +9,17 @@ const Flow = lazy(() => import('@/pages/Flow/Flow').then((m) => ({ default: m.Fl
 const Flow2 = lazy(() => import('@/pages/Flow2/Flow2').then((m) => ({ default: m.Flow2 })));
 const PaperFlow = lazy(() => import('@/pages/Paper/PaperFlow').then((m) => ({ default: m.PaperFlow })));
 const LifeDemo = lazy(() => import('@/pages/Paper/LifeDemo').then((m) => ({ default: m.LifeDemo })));
+const EnProto = lazy(() => import('@/pages/EnProto/EnProto').then((m) => ({ default: m.EnProto })));
 
 /**
- * 开发期的入口：`?room=A|B|C|D`、`?body`、`?garden`、`?flow`、`?flow2`、`?life`、`?paper`、`?pics`。
+ * 开发期的入口：`?room=A|B|C|D`、`?body`、`?garden`、`?flow`、`?flow2`、`?life`、`?paper`、`?pics`、`?en`。
  * 拿眼睛验设计的地方，不是给孩子用的门。
  */
 export default function DevRoutes() {
   const route = new URLSearchParams(window.location.search);
   let page = <LibraryApp />;
   if (route.has('pics')) page = <PicsPage />;
+  else if (route.has('en')) page = <EnProto />;
   else if (route.has('room')) page = <RoomProto />;
   else if (route.has('body')) page = <BodyProto />;
   else if (route.has('garden')) page = <GardenProto />;
