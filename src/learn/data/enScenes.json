@@ -568,6 +568,432 @@
     ]
   },
   {
+    "id": "en-wash",
+    "bank": "en",
+    "title": "洗洗手",
+    "goal": "叫他洗手、说洗好了、说手是湿的",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Wash your hands.",
+        "when": "叫他洗手",
+        "near": [
+          {
+            "text": "Watch your hands.",
+            "why": "一个音不一样"
+          },
+          {
+            "text": "Wash your hands now.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "洗洗手。"
+      },
+      {
+        "text": "They're clean.",
+        "when": "说洗好了",
+        "near": [
+          {
+            "text": "They're green.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "They're clean now.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "洗干净了。"
+      },
+      {
+        "text": "My hands are wet.",
+        "when": "说手是湿的",
+        "near": [
+          {
+            "text": "My hands are red.",
+            "why": "颜色那个词不一样"
+          },
+          {
+            "text": "My hands are not wet.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "我的手湿了。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "My hands are dirty.",
+        "answer": "Wash your hands.",
+        "zh": "我的手脏了。"
+      },
+      {
+        "ask": "Are your hands clean?",
+        "answer": "They're clean.",
+        "zh": "你的手洗好了吗？"
+      },
+      {
+        "ask": "Why are you shaking your hands?",
+        "answer": "My hands are wet.",
+        "zh": "你甩手干什么？"
+      }
+    ]
+  },
+  {
+    "id": "en-dress",
+    "bank": "en",
+    "title": "穿鞋",
+    "goal": "叫他穿鞋、嫌太紧、说自己会穿",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Put on your shoes.",
+        "when": "叫他穿鞋",
+        "near": [
+          {
+            "text": "Put on your coat.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "Put on your shoe.",
+            "why": "少了一个音"
+          }
+        ],
+        "zh": "穿上鞋。"
+      },
+      {
+        "text": "They're too tight.",
+        "when": "嫌太紧",
+        "near": [
+          {
+            "text": "They're too big.",
+            "why": "反过来的那个词"
+          },
+          {
+            "text": "They're too high.",
+            "why": "最后一个音不一样"
+          }
+        ],
+        "zh": "太紧了。"
+      },
+      {
+        "text": "I did it myself.",
+        "when": "说自己穿的",
+        "near": [
+          {
+            "text": "I did it again.",
+            "why": "后面不一样"
+          },
+          {
+            "text": "I did it.",
+            "why": "少了两个词"
+          }
+        ],
+        "zh": "我自己穿的。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "My shoes are off.",
+        "answer": "Put on your shoes.",
+        "zh": "我的鞋脱了。"
+      },
+      {
+        "ask": "How do they feel?",
+        "answer": "They're too tight.",
+        "zh": "穿着怎么样？"
+      },
+      {
+        "ask": "Can you put your shoes on?",
+        "answer": "I did it myself.",
+        "zh": "你会自己穿鞋吗？"
+      }
+    ]
+  },
+  {
+    "id": "en-open",
+    "bank": "en",
+    "title": "打不开",
+    "goal": "求帮忙、递东西、道谢",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "I can't open it.",
+        "when": "求帮忙",
+        "near": [
+          {
+            "text": "I can't open this.",
+            "why": "后面多一个词"
+          },
+          {
+            "text": "I can't open them.",
+            "why": "最后多一个音"
+          }
+        ],
+        "zh": "我打不开。"
+      },
+      {
+        "text": "Here it is.",
+        "when": "把东西递过去",
+        "near": [
+          {
+            "text": "Here it comes.",
+            "why": "后面不一样"
+          },
+          {
+            "text": "Here they are.",
+            "why": "最后多一个音"
+          }
+        ],
+        "zh": "在这儿呢。"
+      },
+      {
+        "text": "Thank you, Dad.",
+        "when": "道谢",
+        "near": [
+          {
+            "text": "Thank you, Tom.",
+            "why": "名字不一样"
+          },
+          {
+            "text": "Thanks, Dad.",
+            "why": "少了一个音"
+          }
+        ],
+        "zh": "谢谢爸爸。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Do you need help?",
+        "answer": "I can't open it.",
+        "zh": "要帮忙吗？"
+      },
+      {
+        "ask": "Can I have the box?",
+        "answer": "Here it is.",
+        "zh": "把盒子给我好吗？"
+      },
+      {
+        "ask": "Here's your juice.",
+        "answer": "Thank you, Dad.",
+        "zh": "你的果汁。"
+      }
+    ]
+  },
+  {
+    "id": "en-scared",
+    "bank": "en",
+    "title": "怕",
+    "goal": "说怕、说只是一只猫、叫牵手",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "I'm scared.",
+        "when": "说怕",
+        "near": [
+          {
+            "text": "I'm tired.",
+            "why": "中间那个词不一样"
+          },
+          {
+            "text": "I'm scared now.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "我怕。"
+      },
+      {
+        "text": "It's only a cat.",
+        "when": "安慰他",
+        "near": [
+          {
+            "text": "It's only a cap.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "It's a cat.",
+            "why": "少了一个词"
+          }
+        ],
+        "zh": "只是一只猫。"
+      },
+      {
+        "text": "Hold my hand.",
+        "when": "叫他牵手",
+        "near": [
+          {
+            "text": "Hold my hands.",
+            "why": "多了一个音"
+          },
+          {
+            "text": "Hold the door.",
+            "why": "后面不一样"
+          }
+        ],
+        "zh": "拉着我的手。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "What's wrong?",
+        "answer": "I'm scared.",
+        "zh": "怎么了？"
+      },
+      {
+        "ask": "Look, a little cat!",
+        "answer": "It's only a cat.",
+        "zh": "看，一只小猫。"
+      },
+      {
+        "ask": "Come with me.",
+        "answer": "Hold my hand.",
+        "zh": "跟我来。"
+      }
+    ]
+  },
+  {
+    "id": "en-turn",
+    "bank": "en",
+    "title": "轮到我",
+    "goal": "说这一下是我的、叫等一等、换你",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "It's my turn.",
+        "when": "说轮到自己",
+        "near": [
+          {
+            "text": "It's your turn.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "It's my time.",
+            "why": "最后那个词不一样"
+          }
+        ],
+        "zh": "轮到我了。"
+      },
+      {
+        "text": "Wait a minute.",
+        "when": "叫人等一等",
+        "near": [
+          {
+            "text": "Wait a moment.",
+            "why": "最后那个词不一样"
+          },
+          {
+            "text": "Wait a bit.",
+            "why": "后面不一样"
+          }
+        ],
+        "zh": "等一下。"
+      },
+      {
+        "text": "Now it's your turn.",
+        "when": "让给别人",
+        "near": [
+          {
+            "text": "Now it's my turn.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "Now it's your time.",
+            "why": "最后那个词不一样"
+          }
+        ],
+        "zh": "换你了。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Can I have a go?",
+        "answer": "Wait a minute.",
+        "zh": "我能玩一下吗？"
+      },
+      {
+        "ask": "Whose turn is it?",
+        "answer": "It's my turn.",
+        "zh": "轮到谁了？"
+      },
+      {
+        "ask": "I finished.",
+        "answer": "Now it's your turn.",
+        "zh": "我玩完了。"
+      }
+    ]
+  },
+  {
+    "id": "en-tidy",
+    "bank": "en",
+    "title": "收起来",
+    "goal": "叫放回去、说收好了、问放哪儿",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Put it back.",
+        "when": "叫他放回去",
+        "near": [
+          {
+            "text": "Put it down.",
+            "why": "后面不一样"
+          },
+          {
+            "text": "Put it in.",
+            "why": "少了一个音"
+          }
+        ],
+        "zh": "放回去。"
+      },
+      {
+        "text": "All done.",
+        "when": "说收好了",
+        "near": [
+          {
+            "text": "All gone.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "All right.",
+            "why": "最后那个词不一样"
+          }
+        ],
+        "zh": "收拾好了。"
+      },
+      {
+        "text": "Where does it go?",
+        "when": "问放哪儿",
+        "near": [
+          {
+            "text": "Where does it live?",
+            "why": "最后那个词不一样"
+          },
+          {
+            "text": "Where did it go?",
+            "why": "中间那个词不一样"
+          }
+        ],
+        "zh": "这个放哪儿？"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "I dropped the book.",
+        "answer": "Put it back.",
+        "zh": "我的书掉了。"
+      },
+      {
+        "ask": "Are you finished?",
+        "answer": "All done.",
+        "zh": "收好了吗？"
+      },
+      {
+        "ask": "Here is a new toy.",
+        "answer": "Where does it go?",
+        "zh": "这是一个新玩具。"
+      }
+    ]
+  },
+  {
     "id": "en-night",
     "bank": "en",
     "title": "睡前",
