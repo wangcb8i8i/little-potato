@@ -1,6 +1,7 @@
 [
   {
     "id": "e",
+    "kind": "poem",
     "lines": [
       { "zh": "鹅鹅鹅", "py": ["é", "é", "é"] },
       { "zh": "曲项向天歌", "py": ["qū", "xiàng", "xiàng", "tiān", "gē"] },
@@ -10,6 +11,7 @@
   },
   {
     "id": "jingyesi",
+    "kind": "poem",
     "lines": [
       { "zh": "床前明月光", "py": ["chuáng", "qián", "míng", "yuè", "guāng"] },
       { "zh": "疑是地上霜", "py": ["yí", "shì", "dì", "shàng", "shuāng"] },
@@ -19,11 +21,219 @@
   },
   {
     "id": "minnong",
+    "kind": "poem",
     "lines": [
       { "zh": "锄禾日当午", "py": ["chú", "hé", "rì", "dāng", "wǔ"] },
       { "zh": "汗滴禾下土", "py": ["hàn", "dī", "hé", "xià", "tǔ"] },
       { "zh": "谁知盘中餐", "py": ["shuí", "zhī", "pán", "zhōng", "cān"] },
       { "zh": "粒粒皆辛苦", "py": ["lì", "lì", "jiē", "xīn", "kǔ"] }
+    ]
+  },
+  {
+    "id": "xiaoxingxing",
+    "kind": "rhyme",
+    "lines": [
+      { "zh": "一闪一闪亮晶晶", "py": ["yì", "shǎn", "yì", "shǎn", "liàng", "jīng", "jīng"] },
+      { "zh": "满天都是小星星", "py": ["mǎn", "tiān", "dōu", "shì", "xiǎo", "xīng", "xīng"] },
+      { "zh": "挂在天上放光明", "py": ["guà", "zài", "tiān", "shàng", "fàng", "guāng", "míng"] },
+      { "zh": "好像许多小眼睛", "py": ["hǎo", "xiàng", "xǔ", "duō", "xiǎo", "yǎn", "jing"] }
+    ]
+  },
+  {
+    "id": "laoshu",
+    "kind": "rhyme",
+    "lines": [
+      { "zh": "小老鼠上灯台", "py": ["xiǎo", "lǎo", "shǔ", "shàng", "dēng", "tái"] },
+      { "zh": "偷油吃下不来", "py": ["tōu", "yóu", "chī", "xià", "bù", "lái"] },
+      { "zh": "喵喵喵猫来了", "py": ["miāo", "miāo", "miāo", "māo", "lái", "le"] },
+      { "zh": "叽里咕噜滚下来", "py": ["jī", "li", "gū", "lū", "gǔn", "xià", "lái"] }
+    ]
+  },
+  {
+    "id": "waipoqiao",
+    "kind": "rhyme",
+    "lines": [
+      { "zh": "摇啊摇摇啊摇", "py": ["yáo", "a", "yáo", "yáo", "a", "yáo"] },
+      { "zh": "摇到外婆桥", "py": ["yáo", "dào", "wài", "pó", "qiáo"] },
+      { "zh": "外婆叫我好宝宝", "py": ["wài", "pó", "jiào", "wǒ", "hǎo", "bǎo", "bǎo"] },
+      { "zh": "糖一包果一包", "py": ["táng", "yì", "bāo", "guǒ", "yì", "bāo"] }
+    ]
+  },
+  {
+    "id": "fangzi",
+    "kind": "riddle",
+    "lines": [
+      { "zh": "麻屋子", "py": ["má", "wū", "zi"] },
+      { "zh": "红帐子", "py": ["hóng", "zhàng", "zi"] },
+      { "zh": "里面住个白胖子", "py": ["lǐ", "miàn", "zhù", "ge", "bái", "pàng", "zi"] }
+    ]
+  },
+  {
+    "id": "yuxian",
+    "kind": "riddle",
+    "lines": [
+      { "zh": "千条线", "py": ["qiān", "tiáo", "xiàn"] },
+      { "zh": "万条线", "py": ["wàn", "tiáo", "xiàn"] },
+      { "zh": "掉到水里", "py": ["diào", "dào", "shuǐ", "lǐ"] },
+      { "zh": "看不见", "py": ["kàn", "bu", "jiàn"] }
+    ]
+  },
+  {
+    "id": "shenglv",
+    "kind": "couplet",
+    "lines": [
+      { "zh": "云对雨", "py": ["yún", "duì", "yǔ"] },
+      { "zh": "雪对风", "py": ["xuě", "duì", "fēng"] },
+      { "zh": "晚照对晴空", "py": ["wǎn", "zhào", "duì", "qíng", "kōng"] },
+      { "zh": "来鸿对去雁", "py": ["lái", "hóng", "duì", "qù", "yàn"] }
+    ]
+  },
+  {
+    "id": "liwen",
+    "kind": "couplet",
+    "lines": [
+      { "zh": "天对地", "py": ["tiān", "duì", "dì"] },
+      { "zh": "雨对风", "py": ["yǔ", "duì", "fēng"] },
+      { "zh": "大陆对长空", "py": ["dà", "lù", "duì", "cháng", "kōng"] },
+      { "zh": "山花对海树", "py": ["shān", "huā", "duì", "hǎi", "shù"] }
+    ]
+  },
+  {
+    "id": "wuya",
+    "kind": "story",
+    "lines": [
+      { "zh": "乌鸦口渴想喝水", "py": ["wū", "yā", "kǒu", "kě", "xiǎng", "hē", "shuǐ"] },
+      { "zh": "瓶子水少喝不到", "py": ["píng", "zi", "shuǐ", "shǎo", "hē", "bu", "dào"] },
+      { "zh": "它把石子丢进去", "py": ["tā", "bǎ", "shí", "zǐ", "diū", "jìn", "qù"] },
+      { "zh": "水升高了喝到了", "py": ["shuǐ", "shēng", "gāo", "le", "hē", "dào", "le"] }
+    ]
+  },
+  {
+    "id": "kedou",
+    "kind": "story",
+    "lines": [
+      { "zh": "小蝌蚪长着尾巴", "py": ["xiǎo", "kē", "dǒu", "zhǎng", "zhe", "wěi", "ba"] },
+      { "zh": "游来游去找妈妈", "py": ["yóu", "lái", "yóu", "qù", "zhǎo", "mā", "ma"] },
+      { "zh": "妈妈妈妈你在哪", "py": ["mā", "ma", "mā", "ma", "nǐ", "zài", "nǎ"] },
+      { "zh": "青蛙妈妈跳过来", "py": ["qīng", "wā", "mā", "ma", "tiào", "guò", "lái"] }
+    ]
+  },
+  {
+    "id": "xiaoma",
+    "kind": "story",
+    "lines": [
+      { "zh": "小马驮着麦子去磨坊", "py": ["xiǎo", "mǎ", "tuó", "zhe", "mài", "zi", "qù", "mò", "fáng"] },
+      { "zh": "前面有一条小河", "py": ["qián", "miàn", "yǒu", "yì", "tiáo", "xiǎo", "hé"] },
+      { "zh": "他不知道水多深", "py": ["tā", "bù", "zhī", "dào", "shuǐ", "duō", "shēn"] },
+      { "zh": "老牛说水很浅", "py": ["lǎo", "niú", "shuō", "shuǐ", "hěn", "qiǎn"] },
+      { "zh": "松鼠说水很深", "py": ["sōng", "shǔ", "shuō", "shuǐ", "hěn", "shēn"] },
+      { "zh": "小马回家问妈妈", "py": ["xiǎo", "mǎ", "huí", "jiā", "wèn", "mā", "ma"] },
+      { "zh": "妈妈说你去试一下", "py": ["mā", "ma", "shuō", "nǐ", "qù", "shì", "yí", "xià"] },
+      { "zh": "小马小心地下了河", "py": ["xiǎo", "mǎ", "xiǎo", "xīn", "de", "xià", "le", "hé"] },
+      { "zh": "水刚到他膝盖", "py": ["shuǐ", "gāng", "dào", "tā", "xī", "gài"] },
+      { "zh": "原来不深也不浅", "py": ["yuán", "lái", "bù", "shēn", "yě", "bù", "qiǎn"] },
+      { "zh": "他驮着麦子过了河", "py": ["tā", "tuó", "zhe", "mài", "zi", "guò", "le", "hé"] },
+      { "zh": "磨坊就在前面", "py": ["mò", "fáng", "jiù", "zài", "qián", "miàn"] }
+    ]
+  },
+  {
+    "id": "mamahao",
+    "kind": "rhyme",
+    "lines": [
+      { "zh": "世上只有妈妈好", "py": ["shì", "shàng", "zhǐ", "yǒu", "mā", "ma", "hǎo"] },
+      { "zh": "有妈的孩子像块宝", "py": ["yǒu", "mā", "de", "hái", "zi", "xiàng", "kuài", "bǎo"] },
+      { "zh": "投进妈妈的怀抱", "py": ["tóu", "jìn", "mā", "ma", "de", "huái", "bào"] },
+      { "zh": "幸福享不了", "py": ["xìng", "fú", "xiǎng", "bu", "liǎo"] }
+    ]
+  },
+  {
+    "id": "xiaoyu",
+    "kind": "rhyme",
+    "lines": [
+      { "zh": "小雨小雨沙沙沙", "py": ["xiǎo", "yǔ", "xiǎo", "yǔ", "shā", "shā", "shā"] },
+      { "zh": "种子种子在说话", "py": ["zhǒng", "zi", "zhǒng", "zi", "zài", "shuō", "huà"] },
+      { "zh": "哎哟哟我要发芽", "py": ["āi", "yō", "yō", "wǒ", "yào", "fā", "yá"] },
+      { "zh": "哎哟哟我要长大", "py": ["āi", "yō", "yō", "wǒ", "yào", "zhǎng", "dà"] }
+    ]
+  },
+  {
+    "id": "yueliang",
+    "kind": "riddle",
+    "lines": [
+      { "zh": "有时落在山腰", "py": ["yǒu", "shí", "luò", "zài", "shān", "yāo"] },
+      { "zh": "有时挂在树梢", "py": ["yǒu", "shí", "guà", "zài", "shù", "shāo"] },
+      { "zh": "有时像个圆盘", "py": ["yǒu", "shí", "xiàng", "ge", "yuán", "pán"] },
+      { "zh": "有时像把镰刀", "py": ["yǒu", "shí", "xiàng", "bǎ", "lián", "dāo"] }
+    ]
+  },
+  {
+    "id": "xuepian",
+    "kind": "riddle",
+    "lines": [
+      { "zh": "一片一片又一片", "py": ["yí", "piàn", "yí", "piàn", "yòu", "yí", "piàn"] },
+      { "zh": "两片三片四五片", "py": ["liǎng", "piàn", "sān", "piàn", "sì", "wǔ", "piàn"] },
+      { "zh": "六片七片八九片", "py": ["liù", "piàn", "qī", "piàn", "bā", "jiǔ", "piàn"] },
+      { "zh": "飞入水中都不见", "py": ["fēi", "rù", "shuǐ", "zhōng", "dōu", "bú", "jiàn"] }
+    ]
+  },
+  {
+    "id": "liwen2",
+    "kind": "couplet",
+    "lines": [
+      { "zh": "河对汉", "py": ["hé", "duì", "hàn"] },
+      { "zh": "绿对红", "py": ["lǜ", "duì", "hóng"] },
+      { "zh": "雨伯对雷公", "py": ["yǔ", "bó", "duì", "léi", "gōng"] },
+      { "zh": "烟楼对雪洞", "py": ["yān", "lóu", "duì", "xuě", "dòng"] }
+    ]
+  },
+  {
+    "id": "shenglv2",
+    "kind": "couplet",
+    "lines": [
+      { "zh": "春对夏", "py": ["chūn", "duì", "xià"] },
+      { "zh": "秋对冬", "py": ["qiū", "duì", "dōng"] },
+      { "zh": "暮鼓对晨钟", "py": ["mù", "gǔ", "duì", "chén", "zhōng"] },
+      { "zh": "观山对玩水", "py": ["guān", "shān", "duì", "wán", "shuǐ"] }
+    ]
+  },
+  {
+    "id": "kongrong",
+    "kind": "story",
+    "lines": [
+      { "zh": "孔融四岁分了梨", "py": ["kǒng", "róng", "sì", "suì", "fēn", "le", "lí"] },
+      { "zh": "自己拿了一个小的", "py": ["zì", "jǐ", "ná", "le", "yí", "gè", "xiǎo", "de"] },
+      { "zh": "大的留给哥哥们", "py": ["dà", "de", "liú", "gěi", "gē", "ge", "men"] },
+      { "zh": "爸爸夸他真懂事", "py": ["bà", "ba", "kuā", "tā", "zhēn", "dǒng", "shì"] }
+    ]
+  },
+  {
+    "id": "xiaomao",
+    "kind": "story",
+    "lines": [
+      { "zh": "小猫跟着妈妈去河边", "py": ["xiǎo", "māo", "gēn", "zhe", "mā", "ma", "qù", "hé", "biān"] },
+      { "zh": "蜻蜓飞来他去追", "py": ["qīng", "tíng", "fēi", "lái", "tā", "qù", "zhuī"] },
+      { "zh": "蝴蝶飞来他又追", "py": ["hú", "dié", "fēi", "lái", "tā", "yòu", "zhuī"] },
+      { "zh": "一条鱼也没钓到", "py": ["yì", "tiáo", "yú", "yě", "méi", "diào", "dào"] }
+    ]
+  },
+  {
+    "id": "guitu",
+    "kind": "story",
+    "lines": [
+      { "zh": "兔子跑得很快", "py": ["tù", "zi", "pǎo", "de", "hěn", "kuài"] },
+      { "zh": "他看不起乌龟", "py": ["tā", "kàn", "bu", "qǐ", "wū", "guī"] },
+      { "zh": "乌龟说那就比吧", "py": ["wū", "guī", "shuō", "nà", "jiù", "bǐ", "ba"] },
+      { "zh": "兔子跑得飞快", "py": ["tù", "zi", "pǎo", "de", "fēi", "kuài"] },
+      { "zh": "一下就跑了很远", "py": ["yí", "xià", "jiù", "pǎo", "le", "hěn", "yuǎn"] },
+      { "zh": "他回头看不见乌龟", "py": ["tā", "huí", "tóu", "kàn", "bu", "jiàn", "wū", "guī"] },
+      { "zh": "兔子想我睡一觉", "py": ["tù", "zi", "xiǎng", "wǒ", "shuì", "yí", "jiào"] },
+      { "zh": "他躺在树下睡着了", "py": ["tā", "tǎng", "zài", "shù", "xià", "shuì", "zháo", "le"] },
+      { "zh": "乌龟一直向前爬", "py": ["wū", "guī", "yì", "zhí", "xiàng", "qián", "pá"] },
+      { "zh": "他爬过兔子身边", "py": ["tā", "pá", "guò", "tù", "zi", "shēn", "biān"] },
+      { "zh": "兔子醒了往后看", "py": ["tù", "zi", "xǐng", "le", "wǎng", "hòu", "kàn"] },
+      { "zh": "乌龟已经到终点", "py": ["wū", "guī", "yǐ", "jīng", "dào", "zhōng", "diǎn"] },
+      { "zh": "兔子跑得再快也没用", "py": ["tù", "zi", "pǎo", "de", "zài", "kuài", "yě", "méi", "yòng"] },
+      { "zh": "乌龟赢了比赛", "py": ["wū", "guī", "yíng", "le", "bǐ", "sài"] }
     ]
   }
 ]

@@ -32,7 +32,7 @@ const PHRASES = [
   '先听一句话，定用加还是用减', '把十位和个位分别填上',
   '今天做过啦，明天再来',
   // 读那一屏：没有一句写在屏幕上，豆子被点时才说
-  '点一句，它念给你听',
+  '点一句，它念给你听；点小喇叭，整篇念一遍',
   '我们已经连着来了好几天，今天再来一次吧',
   // 读一页：他说一遍 → 小土豆照着他的读一遍 → 他判断像不像。
   // 小土豆念的是什么，由 pages.json 同页的另一个词给出，不在这份清单里
@@ -91,6 +91,12 @@ const EN_RATE = '-40%';
 
 /** 中文默认 −20%；诗再慢一档，一秒钟 2 个半音节上下（见 .cognition/world/voice.md） */
 const POEM_RATE = '-45%';
+
+/**
+ * 白话故事比诗快一档：诗的节奏靠句读撑着，同样的语速念十来个字的白话句子会拖成念经。
+ * 韵文（诗 / 儿歌 / 谜语 / 对韵）全部走 POEM_RATE。
+ */
+const STORY_RATE = '-35%';
 
 /**
  * @param {URL} root 仓库根目录（带结尾斜杠的 URL）
@@ -159,10 +165,11 @@ export function collectLines(root) {
     for (const word of page) add(word.w);
   }
 
-  // 读的诗：一句一条，孩子点哪句念哪句。念诗比念指令慢一档：句读要听得出来，
-  // 否则七言的节奏与五言一样，诗就只剩一串字
+  // 读的东西：一句一条，孩子点哪句念哪句。念韵文比念指令慢一档：句读要听得出来，
+  // 否则七言的节奏与五言一样，诗就只剩一串字。故事是另一个人说话的速度。
   for (const reading of read('src/learn/data/readings.json')) {
-    for (const line of reading.lines) addSlower(line.zh, POEM_RATE);
+    const rate = reading.kind === 'story' ? STORY_RATE : POEM_RATE;
+    for (const line of reading.lines) addSlower(line.zh, rate);
   }
 
   // 教词卡：每关三个字，每个字两个词。词与它后面的那句话都要念——

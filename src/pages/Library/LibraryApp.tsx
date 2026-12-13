@@ -151,7 +151,7 @@ export function LibraryApp() {
       <ReadPage
         reading={reading}
         onExit={() => setView('entry')}
-        onAnother={() => setReading((now) => anotherReading(now.id))}
+        onAnother={() => setReading(anotherReading(reading.id))}
       />
     );
   }

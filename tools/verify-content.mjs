@@ -525,7 +525,16 @@ check('诗里的字也在字体子集里', () => {
 
 // ---------- 读的诗 ----------
 
-section('古诗 readings.json');
+section('读的东西 readings.json');
+
+const KINDS = new Set(['poem', 'rhyme', 'riddle', 'couplet', 'story']);
+
+check('每篇都标了体裁，且是认得的', () => {
+  for (const one of readings) {
+    assert(KINDS.has(one.kind), `${one.id} 的 kind「${one.kind}」不认识`);
+  }
+  return `${new Set(readings.map((one) => one.kind)).size} 类 / ${readings.length} 篇`;
+});
 
 check('每句的拼音音节数与字数相等', () => {
   for (const one of readings) {
@@ -533,19 +542,33 @@ check('每句的拼音音节数与字数相等', () => {
       assert(line.py.length === line.zh.length, `${one.id}「${line.zh}」${line.zh.length} 字给了 ${line.py.length} 个拼音`);
     }
   }
-  return `${readings.length} 首`;
+  return `${readings.length} 篇`;
 });
 
-check('每个拼音都有声调，且与音节表对得上', () => {
+/**
+ * 轻声：白话里必然出现（了 le、子 zi、妈妈 mā ma），而它天生不带调号。
+ * 按「字 + 拼音」成对放行，所以「十 shi」这种漏调号的错拼仍会被抓出来。
+ */
+const NEUTRAL = new Set([
+  '的de', '了le', '着zhe', '地de', '得de', '们men', '子zi', '头tou', '么me', '呢ne',
+  '吗ma', '吧ba', '啊a', '呀ya', '过guo', '个ge', '不bu', '巴ba', '妈ma', '睛jing', '里li',
+  '爸ba', '哥ge',
+]);
+
+check('每个拼音都要么带一个调号，要么在轻声表里；带调的要与音节表对得上', () => {
   // 课程音节表只管教的 279 个，诗里的字会超出它（鹅 é、盘 pán 都不在里面），
   // 所以表里有的必须与表一致，表里没有的只验形状
   const byBase = new Map(syllables.map((s) => [s.base, new Set(s.display)]));
   const TONES = /[\u0300\u0301\u0304\u030c]/g;
   for (const one of readings) {
     for (const line of one.lines) {
-      for (const py of line.py) {
+      for (const [k, py] of line.py.entries()) {
         const parts = py.normalize('NFD');
         const tones = parts.match(TONES) ?? [];
+        if (!tones.length) {
+          assert(NEUTRAL.has(line.zh[k] + py), `${one.id}「${line.zh}」的「${line.zh[k]}」念 ${py}：没调号，也不在轻声表里`);
+          continue;
+        }
         assert(tones.length === 1, `${one.id}「${line.zh}」里的 ${py} 声调数量不对`);
         // 去掉调号、保留 ü 上那两点，才能与音节表的 base 对上（lǜ → lü）
         const base = parts.replace(TONES, '').normalize('NFC');

@@ -1,5 +1,5 @@
-/* 读一页：纸上一首诗，点哪句念哪句。
-   没有题面、没有按钮组——这一屏唯一的动作就是碰一下字。 */
+/* 读一页：纸上一篇文章，碰哪句念哪句，或者让小喇叭整篇念一遍。
+   没有题面、没有按钮组：纸角那两片小片子不是一套工具栏，它们分坐两个角。 */
 
 .read__paper {
   position: relative;
@@ -15,6 +15,12 @@
   border-radius: var(--radius-md);
   box-shadow: 0 0.375rem 0 rgba(43, 51, 42, 0.1);
   transition: opacity 0.2s, translate 0.2s;
+  /* 高度仍由内容定，但天花板是场地给的那条道：长篇从这里开始滚，
+     而不是把纸顶出屏幕、把草地挤没 */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
 }
 
 /* 换一首：整张纸先淡下去，再换成另一首浮上来 */
@@ -28,6 +34,34 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(0.5rem, 1.6vh, 1rem);
+  /* 装不下就在纸里滚：纸不再跟着长高 */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 不满一屏时居中；溢出时 safe 才不会把第一句顶到滚不到的上面去 */
+  justify-content: safe center;
+  scrollbar-width: thin;
+  --fade-top: 0rem;
+  --fade-bottom: 0rem;
+}
+
+/* 有滚动的那一侧淡出一指宽：纸沿一刀切下去，孩子看到的是一行字被刮掉了半截 */
+.read__lines[data-fade-top='true'],
+.read__lines[data-fade-bottom='true'] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+.read__lines[data-fade-top='true'] {
+  --fade-top: 1.25rem;
+}
+.read__lines[data-fade-bottom='true'] {
+  --fade-bottom: 1.25rem;
 }
 
 /* 一句一块纸。没念的时候它是纸面本身，念了才从纸上抬起一层 */
@@ -35,7 +69,10 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  /* 白话句子比五言七言长：一格一格往里排，排不下就折行，不横向溢出纸沿 */
+  flex-wrap: wrap;
   gap: clamp(0.125rem, 0.6vw, 0.5rem);
+  row-gap: clamp(0.25rem, 1vh, 0.5rem);
   padding: clamp(0.25rem, 1vh, 0.5rem) clamp(0.5rem, 2vw, 0.875rem);
   border-radius: var(--radius-sm);
   background: transparent;
@@ -102,6 +139,29 @@
 .read__another:active {
   translate: 0 2px;
   box-shadow: none;
+}
+
+/* 整篇念一遍：与换一首同一副小片子，但坐另一头。
+   念的时候它变成方块：再点一下是停，不是从头重放 */
+.read__speaker {
+  position: absolute;
+  left: clamp(0.5rem, 2vw, 1rem);
+  bottom: clamp(0.5rem, 2vh, 0.875rem);
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink-3);
+  box-shadow: 0 3px 0 rgba(43, 51, 42, 0.12);
+}
+.read__speaker:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+.read__speaker[data-playing='true'] {
+  color: var(--ink-1);
 }
 
 /* 豆子坐在纸外的草地上：它不催，只在被点时说话 */
