@@ -2174,6 +2174,22 @@ check('英语句子都有音频，且不是中文嗓子念的', () => {
   return `${enLevels.length} 关全部有声音`;
 });
 
+check('英语不验发音：全程没有麦克风、没有录音', () => {
+  const say = readFileSync('src/pages/Lesson2/EnSay.tsx', 'utf8');
+  const page = readFileSync('src/pages/Lesson2/LessonPage.tsx', 'utf8');
+  for (const [file, body] of [
+    ['EnSay', say],
+    ['LessonPage', page],
+  ]) {
+    for (const banned of ['getUserMedia', 'MediaRecorder', 'AudioContext', 'SpeechRecognition']) {
+      assert(!body.includes(banned), `${file} 里出现了 ${banned}：这一科不验发音`);
+    }
+  }
+  // 没有程序在听，屏上就不许装作在听：麦克风的图标与「我在听」的字样一并禁掉
+  assert(!say.includes('mic') && !say.includes('Mic'), '说那一屏还留着麦克风');
+  return '说那一屏：只有示范音与两句字';
+});
+
 check('英中同屏：题面与跟读句都带中文，三条回声一个汉字都没有', () => {
   const say = readFileSync('src/pages/Lesson2/EnSay.tsx', 'utf8');
   assert(say.includes('ensay__linetext') && say.includes('{text}'), '说那一屏没把要跟的那句摆成字');

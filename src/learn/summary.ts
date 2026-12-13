@@ -60,26 +60,21 @@ export type ParentLineInput = {
   topHint: string | null;
   /** 明天还会见到的块数 */
   due: number;
-  /** 这一趟开口几次（英语的「说」不判对错，只数次数） */
-  said?: number;
   /** 走完了，还是中途走的 */
   done: boolean;
 };
 
 /** 一句话，给家长。不用「掌握／巩固／能力」这类词——家长读的也是人话 */
 export function parentLine(input: ParentLineInput): string {
-  const { planned, judged, taught, wrong, topHint, due, done, said = 0 } = input;
-  // 「开口」是英语唯一一个机器判不了的量，但它恰恰是这一科教的东西——只数次数，不算对错
-  const spoke = said > 0 ? `开口 ${said} 次` : '';
-  const and = (head: string) => (spoke ? head.replace(/。$/, `，${spoke}。`) : head);
+  const { planned, judged, taught, wrong, topHint, due, done } = input;
   const seen = taught > 0 ? `看了 ${taught} 张卡，` : '';
   if (!done) {
-    return and(`今天${seen}做了 ${judged} 道题就走了（这一趟一共 ${planned} 道），下次接着来。`);
+    return `今天${seen}做了 ${judged} 道题就走了（这一趟一共 ${planned} 道），下次接着来。`;
   }
-  if (judged === 0) return taught > 0 ? and('这一趟只看了示范，还没做题。') : and('这一趟还没做题就走了。');
-  if (wrong === 0) return and(`${judged} 题一次没卡${due > 0 ? `；明天会再问 ${due} 块。` : '。'}`);
+  if (judged === 0) return taught > 0 ? '这一趟只看了示范，还没做题。' : '这一趟还没做题就走了。';
+  if (wrong === 0) return `${judged} 题一次没卡${due > 0 ? `；明天会再问 ${due} 块。` : '。'}`;
 
   const word = topHint ? PARENT_WORD[topHint] : '';
   const where = word ? `，${wrong > 1 ? '都' : ''}卡在${word}上` : '';
-  return and(`${judged} 题里错了 ${wrong} 次${where}${due > 0 ? `；明天会再问 ${due} 块。` : '。'}`);
+  return `${judged} 题里错了 ${wrong} 次${where}${due > 0 ? `；明天会再问 ${due} 块。` : '。'}`;
 }

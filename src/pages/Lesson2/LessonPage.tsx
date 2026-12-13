@@ -343,7 +343,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 屏幕被"撞"一下：答对时整屏极轻地压一拍，重量感就从这来 */
   const [hit, setHit] = useState(0);
   /** 这一趟开口几次：英语只有这个量机器数得清，而它恰好就是这一科教的东西 */
-  const saidCount = useRef(0);
   /** 这一趟读下来的一页：收尾屏与那句话只说这几个 */
   const pageNow = useRef<{ unit: string; text: string; speak: string }[]>([]);
   /** 这一屏错了几回：第一回让他自己改，第二回才教 */
@@ -535,9 +534,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     // 语音没念完他还没开始想：分级的计时起点是这一刻，不是屏幕出现那一下
     armQuiet();
 
-    // 教屏的箭头等声音念完才出来：念之前摆一个按钮，孩子会先点它、再听。
+    // 教屏与「说」屏的箭头都等声音念完才出来：念之前摆一个按钮，孩子会先点它、再听。
     // 但朗读最长能到十秒，屏上一直没有可点的东西，他会以为卡住了——四秒封顶
-    if (screen.kind === 'teach') {
+    if (screen.kind === 'teach' || (screen.kind === 'item' && screen.item.kind === 'en-say')) {
       const token = quietToken.current;
       void whenQuiet().then(() => {
         if (quietToken.current === token) setHeardAll(true);
@@ -1437,11 +1436,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               {onlyLater.length === 0 ? ' ——明天还见' : null}
             </p>
           )}
-          {!leaving && isEn && saidCount.current > 0 && (
-            <p className="finish__next">
-              今天你开口说了 <b>{saidCount.current}</b> 次
-            </p>
-          )}
           {(isEn || todayWords.length === 0 || onlyLater.length > 0) && (
             <p className="finish__next">
               {/* 英语的到期单位是一个场合，不是一块字：说「这几块」就把它说成了别的东西 */}
@@ -1459,7 +1453,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               wrong: wrongCount.current,
               topHint: [...hintTally.current.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
               due: soonUnits.length,
-              said: saidCount.current,
               done,
             })}
           </p>
@@ -1486,6 +1479,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       : screen.kind === 'item' && screen.item.kind === 'en-turn'
         ? screen.item.ask
         : '';
+  /** 「说」那一屏：一轮对话摆两次，谁点谁重放 */
+  const sayItem = screen.kind === 'item' && screen.item.kind === 'en-say' ? screen.item : null;
   /** 题面的中文：只上屏，不出声——这两屏的耳朵只留给英文 */
   const hearAskZh =
     screen.kind === 'item' && screen.item.kind === 'en-ear'
@@ -1645,31 +1640,19 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           />
         )}
 
-        {screen.kind === 'item' && screen.item.kind === 'en-say' && (
+        {sayItem && (
           <EnSay
-            text={screen.item.kind === 'en-say' ? screen.item.speak : ''}
-            zh={screen.item.kind === 'en-say' ? screen.item.zh : ''}
-            ask={screen.item.kind === 'en-say' ? screen.item.ask : undefined}
-            askZh={screen.item.kind === 'en-say' ? screen.item.askZh : undefined}
-            muted={muted}
+            text={sayItem.speak}
+            zh={sayItem.zh}
+            ask={sayItem.ask}
+            askZh={sayItem.askZh}
             onAsk={() =>
               playSequence(
-                screen.item.kind === 'en-say'
-                  ? [screen.item.ask, screen.item.askZh].filter((line): line is string => Boolean(line))
-                  : [],
+                [sayItem.ask, sayItem.askZh].filter((line): line is string => Boolean(line)),
                 { muted },
               )
             }
-            onModel={() =>
-              playSequence(screen.item.kind === 'en-say' ? [screen.item.speak, screen.item.zh] : [], {
-                muted,
-              })
-            }
-            onNext={() => {
-              saidCount.current += 1;
-              advance();
-            }}
-            onSay={say}
+            onModel={() => playSequence([sayItem.speak, sayItem.zh], { muted })}
           />
         )}
 
@@ -1849,7 +1832,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         {/* 什么时候往下，由孩子的手指头决定：答对之后与重演之后是同一个箭头 */}
         {((phase === 'right' && nextReady) ||
           (phase === 'replay' && replayDone) ||
-          (screen.kind === 'teach' && heardAll)) && (
+          (screen.kind === 'teach' && heardAll) ||
+          (screen.kind === 'item' && screen.item.kind === 'en-say' && heardAll)) && (
           <button type="button" className="replay-go" onClick={advance} aria-label="往下">
             <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden>
               <path
