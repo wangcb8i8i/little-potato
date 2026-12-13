@@ -63,7 +63,7 @@ export const MATH_LEVELS: MathLevel[] = [
     title: '100 以内的数',
     goal: '两位数里，左边一位是十，右边一位是个',
     category: 'place',
-    practice: 12,
+    practice: 8,
     kinds: ['place'],
   },
   {
@@ -257,6 +257,28 @@ function makePlace(p: Place, rand: () => number, id: string): Item {
   };
 }
 
+/**
+ * 反向：给定几捆十根与几根，选出这个数。
+ *
+ * 正着问只需要「看着数字分位」，倒着问才考「位值是什么」。
+ * 干扰项里一定摆上数字倒置（34 → 43）与相邻十——这两种错才是位值没懂的样子。
+ */
+function makePlaceRev(p: Place, rand: () => number, id: string): Item {
+  const flipped = p.ones * 10 + p.tens;
+  const pool = [p.value, flipped, p.value + 10, p.value - 10, p.value + 1, p.value - 1]
+    .filter((n) => n > 0 && n < 100)
+    .filter((n, i, list) => list.indexOf(n) === i);
+  return {
+    kind: 'math-place-rev',
+    id,
+    unit: unitKey('math', p.id),
+    value: p.value,
+    tens: p.tens,
+    ones: p.ones,
+    options: shuffled(pool, rand).slice(0, 6),
+  };
+}
+
 const TEACH = teachJson as Record<string, TeachCard[]>;
 
 /**
@@ -375,7 +397,8 @@ export function planMathLesson(level: MathLevel, book: Book, today: string, seed
     let item: Item | null = null;
     if (level.category === 'place') {
       const p = POOL.place.find((x) => x.id === unit);
-      if (p) item = makePlace(p, rand, id);
+      // 每三道里有一道倒着问：同一批数，一面拆一面拼
+      if (p) item = i % 3 === 2 ? makePlaceRev(p, rand, id) : makePlace(p, rand, id);
     } else {
       const p = problemsOf(level).find((x) => x.id === unit);
       if (p) {

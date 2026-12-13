@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { displaySyllable } from '@/learn/pinyin';
 import type { Item } from '@/learn/lesson';
 import { SpeakerGlyph } from '@/components/Glyph';
@@ -117,7 +118,6 @@ export function BlendBoard({
         ))}
       </div>
       <div className="railbox">
-        <div className="rail" />
         <div className="merge">
           <div className={sm ? 'slot is-on' : 'slot'}>{sm ?? '?'}</div>
           <span className="merge__arrow">+</span>
@@ -371,7 +371,6 @@ export function TenFrame({
 
 export function TeachBoard({
   card,
-  onHear,
   onHearPart,
   onHearWord,
   onHearExample,
@@ -391,7 +390,6 @@ export function TeachBoard({
     frame?: FrameState;
     picture?: { letter?: string };
   };
-  onHear: () => void;
   onHearPart?: (part: string, index: number) => void;
   onHearWord?: (word: { text: string; py?: string; speak: string; said: string }) => void;
   onHearExample?: () => void;
@@ -453,7 +451,6 @@ export function TeachBoard({
           <SpeakerGlyph size={16} />
         </button>
       )}
-      {card.note && <p className="tcard__note">{card.note}</p>}
       {card.words && (
         <div className="tcard__words">
           {card.words.map((word) => (
@@ -471,9 +468,6 @@ export function TeachBoard({
           ))}
         </div>
       )}
-      <button type="button" className="tcard__hear" onClick={onHear}>
-        <SpeakerGlyph size={22} /> 听一遍
-      </button>
     </>
   );
 }
@@ -658,11 +652,15 @@ export function BuildBoard({
           );
         })}
       </div>
-      {ghost && (
-        <span className="build__ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
-          {ghost.ch}
-        </span>
-      )}
+      {/* 跟着手指走的那张牌挂在 body 上：题面区整体缩过一档时，任何祖先的 transform
+          都会把 fixed 变成「相对祖先」，牌就会离开手指 */}
+      {ghost &&
+        createPortal(
+          <span className="build__ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
+            {ghost.ch}
+          </span>,
+          document.body,
+        )}
     </>
   );
 }
@@ -811,7 +809,6 @@ export function StepsBoard({
       <span className="eq__work">
         = {item.a} {sign} {blank(0)} {sign} {blank(1)}
       </span>
-      <small>{item.op === '+' ? (item.a < 20 ? '先凑到 10' : '先凑到整十') : item.a < 20 ? '先减到 10' : '先减到整十'}</small>
       {frame && <TenFrame {...frame} />}
     </div>
   );
@@ -952,6 +949,33 @@ function StickIcon() {
     <svg className="place__icon" viewBox="0 0 44 44" aria-hidden>
       <rect x={19.7} y={7} width={4.6} height={30} rx={2.3} fill="#d3a860" />
     </svg>
+  );
+}
+
+/**
+ * 反向位值：几捆十根 + 几根 → 选这个数。
+ * 数量用图标摆出来、不写数字：写成「5 ┆ 1」就算不懂位值也能从左到右读出 51，这道题就白出了。
+ */
+export function PlaceRevBoard({ tens, ones, verdict }: { tens: number; ones: number; verdict: Verdict }) {
+  return (
+    <div className="place place--rev" aria-label={`${tens} 个十，${ones} 个一`}>
+      <div className="place__parts">
+        <div className="place__group">
+          {Array.from({ length: tens }, (_, i) => (
+            <BundleIcon key={`b${i}`} />
+          ))}
+        </div>
+        <span className="place__divider" aria-hidden />
+        <div className="place__group">
+          {Array.from({ length: ones }, (_, i) => (
+            <StickIcon key={`s${i}`} />
+          ))}
+        </div>
+      </div>
+      <div className={verdict === 'right' ? 'place__slot is-filled' : verdict === 'wrong' ? 'place__slot is-wrong' : 'place__slot'}>
+        ?
+      </div>
+    </div>
   );
 }
 

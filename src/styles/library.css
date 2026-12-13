@@ -89,7 +89,7 @@
 }
 
 .lib__due-item:hover {
-  border-color: var(--color-primary);
+  border-color: var(--mark);
 }
 
 /* 今天做过了：字退一档，不加勾——这一栏不是成绩单，是今天的安排 */
@@ -370,38 +370,32 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 进关是家长替孩子选的一步：描边一站，悬停才实心。
-   一列下来形成一条可扫的右手边，不是六个抢眼的绿块 */
+/* 进关是家长替孩子选的一步：一行安静的字，对齐成一条可扫的右手边。
+   描边按钮排一列会变成八个一样重的框，把关名压下去 */
 .lib__go {
   flex: none;
   align-self: center;
-  min-width: 6.5rem;
   min-height: var(--tap-parent);
-  padding: 0 1.125rem;
-  border: 2px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  padding: 0 0.25rem;
+  border: 0;
   background: transparent;
-  color: var(--ink-1);
+  color: var(--ink-2);
   font-size: var(--t-3);
   font-weight: 700;
-  transition:
-    background 0.14s,
-    border-color 0.14s,
-    color 0.14s;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  transition: color 0.14s;
 }
-
 /* 这一行最响的应该是关名；进关是家长替孩子选的一步，悬停/键盘聚焦时才站出来 */
 .lib__go:hover:not(:disabled),
 .lib__go:focus-visible:not(:disabled) {
-  border-color: var(--go);
-  background: var(--go);
-  color: #fff;
+  color: var(--go);
 }
 
 .lib__go:disabled {
-  border-color: transparent;
-  background: transparent;
   color: var(--color-text-muted);
+  text-decoration: none;
 }
 
 /* 关名就是展开那一关单元（以前这里还有一个「抽查」按钮：一行两个动作，两个字都读不懂） */
@@ -529,14 +523,6 @@ button.tcard__block:active {
   font-size: 2.875rem;
 }
 
-.tcard__note {
-  margin: 1.375rem 0 0;
-  max-width: 38.75rem;
-  text-align: center;
-  font-size: var(--font-sm);
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
 
 /* 注音题的那个词：题面是声音，但注的是这个词，它得在屏上 */
 .pick-stem {
@@ -549,22 +535,24 @@ button.tcard__block:active {
 
 /* 识字卡上的读音：字在卡上，音必须在同一张卡上 */
 /* 两条路：同一道题的两栏拆法，左边平十、右边破十 */
+/* 两条路是互为替代的两条，不是四个步骤：并排才读成「走哪条都行」，摞着读成一条长队 */
 .ways {
-  margin-top: 1.25rem;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 1rem;
+  gap: var(--gap);
+  max-width: min(26rem, 100%);
 }
 
 .ways__one {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
-  gap: 0.375rem;
-  min-width: 10.5rem;
-  padding: 1rem 1.375rem;
-  border-radius: 1.375rem;
+  gap: calc(var(--gap) * 0.5);
+  min-width: 0;
+  padding: calc(var(--gap) * 0.9) calc(var(--gap) * 0.8);
+  border-radius: var(--radius-md);
   background: #fff;
   box-shadow: var(--lift-s);
   font-family: var(--font-kai);
@@ -578,18 +566,19 @@ button.tcard__block:active {
 
 .ways__name {
   font-family: system-ui, sans-serif;
-  font-size: var(--font-xs);
+  font-size: clamp(0.8rem, calc(var(--cell) * 0.4), 1.1rem);
   letter-spacing: 0.12em;
   color: var(--color-text-muted);
 }
 
 .ways__step {
-  font-size: var(--font-md);
-  letter-spacing: 0.08em;
+  font-size: clamp(0.95rem, calc(var(--cell) * 0.62), 1.75rem);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .tcard__py {
-  margin: 1rem 0 0;
+  margin: 0;
   font-size: var(--font-lg);
   letter-spacing: 0.14em;
   color: #5c7a5f;
@@ -597,7 +586,6 @@ button.tcard__block:active {
 
 /* 英语卡的那句英文：与短语同一行距，但位置在下面，语气平一点——它是陪衬，不是题面 */
 .tcard__say {
-  margin-top: 0.875rem;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -619,7 +607,6 @@ button.tcard__block:active {
 
 /* 一个词：比起一句解释更像一个能拿起来看的实物，所以它是一个可点的牌 */
 .tcard__words {
-  margin-top: 1.125rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -631,13 +618,14 @@ button.tcard__block:active {
   align-items: center;
   gap: 0.625rem;
   min-height: var(--tap-min);
-  padding: 0 1.375rem;
-  border-radius: var(--radius-pill);
-  background: #fff;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--card);
   font-family: var(--font-kai);
   color: var(--color-text);
   font-size: var(--font-md);
-  box-shadow: var(--lift-s);
+  box-shadow: var(--lift-m);
 }
 
 .tcard__word:active {
@@ -664,26 +652,24 @@ button.tcard__block:active {
   color: #5c7a5f;
 }
 
-.tcard__hear,
 .go-on {
-  margin-top: 1.625rem;
   min-height: var(--tap-min);
   padding: 0 1.875rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: #3d3226;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink-1);
   font-size: var(--font-sm);
   font-weight: 700;
-  box-shadow: 0 0.3125rem 0 #d99a2c;
+  box-shadow: var(--lift-m);
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
 }
 
 .go-on {
-  margin-top: 1.875rem;
   background: var(--go);
-  box-shadow: 0 0.3125rem 0 var(--go-c);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--go-c);
 }
 
 /* ---------- 标调 ---------- */
@@ -725,8 +711,7 @@ button.tcard__block:active {
 
 .tone-marks {
   display: flex;
-  gap: 1rem;
-  margin-top: 1.375rem;
+  gap: var(--gap);
 }
 
 .mark {
@@ -785,8 +770,7 @@ button.tcard__block:active {
 .ear-row {
   display: flex;
   align-items: center;
-  gap: 1.125rem;
-  margin-top: 0.5rem;
+  gap: var(--gap);
 }
 
 .play.is-oops .play__hill--a {
@@ -844,30 +828,16 @@ button.tcard__block:active {
   .play.is-write .stage-hint {
     margin-bottom: 0.625rem;
   }
-  .play.is-write .blk {
-    min-height: 3.25rem;
-  }
-  .play.is-write .siding {
-    gap: 0.5rem;
-  }
-  .play.is-write .railbox {
-    height: 9.375rem;
-  }
-  .play.is-write .charcard {
-    height: 6rem;
-  }
   .play.is-write .write__box {
-    width: clamp(10rem, 22vh, 17.5rem);
-    height: clamp(10rem, 22vh, 17.5rem);
-  }
-  .play.is-write .band {
-    height: 4.5rem;
+    width: min(clamp(10rem, 22vh, 17.5rem), calc(var(--avail) * 0.75));
+    height: min(clamp(10rem, 22vh, 17.5rem), calc(var(--avail) * 0.75));
   }
 }
 
+/* 一格大的方块按剩余高度封顶：它是「一块可以写的地方」，不是零件，不该按零件的尺子走 */
 .write__box {
-  width: clamp(12.5rem, 30vh, 18.75rem);
-  height: clamp(12.5rem, 30vh, 18.75rem);
+  width: min(clamp(12.5rem, 30vh, 18.75rem), calc(var(--avail) * 0.75));
+  height: min(clamp(12.5rem, 30vh, 18.75rem), calc(var(--avail) * 0.75));
   border-radius: var(--radius-md);
   background: #fff;
   border: 2px solid #e9dfca;
@@ -1027,7 +997,6 @@ button.tcard__block:active {
 .finish__go,
 .finish__again,
 .go-on,
-.tcard__hear,
 .letter,
 .mark {
   border: none;
@@ -1045,17 +1014,11 @@ button.tcard__block:active {
   color: #6d8070;
 }
 
-/* 花长在草地上：把花带压到底，不做进度条 */
-.play__body > .band {
-  margin-top: auto;
-}
+/* 花长在草地上：花带的位置与大小由 play.css 的 --ground 给，这里不再盖 */
 
-/* 声母/韵母的小字压在云上会糊，给它垫一层底（只在新链路里生效） */
+/* 声母/韵母这两个词是给家长看的，字退一档，不垫底也不描边 */
 .lesson2 .siding > span {
-  align-self: flex-start;
-  padding: 0.125rem 0.625rem;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.72);
+  align-self: center;
   font-size: var(--font-xs);
   color: var(--color-text-muted);
 }
@@ -1145,19 +1108,26 @@ button.tcard__block:active {
  * 这里三倍振幅、更快的起手，同时让嘴和眼睛跟着动：一个器官动不算反应，整张脸一起动才算。
  */
 /* 它站在草地上（左下角），不在顶栏里：够大才有戏 */
-.play__body > .play__bean {
+.play__ground > .play__bean {
   position: absolute;
   left: 1.125rem;
   bottom: 0.375rem;
   z-index: 4;
   pointer-events: none;
+  /* 它的高度也从那块草地来：豆子退让不再是给内容腾地方的唯一手段 */
+  --bean: clamp(4.25rem, calc(var(--ground) * 1.05), 10rem);
+}
+
+.play__ground > .play__bean svg {
+  width: var(--bean);
+  height: calc(var(--bean) * 1.0833);
 }
 
 /* 词表抬到花带上方：花在长的时候，这张表不能和它挤同一行 */
-.play__body > .learned {
+.play__ground > .learned {
   position: absolute;
   right: 1.625rem;
-  bottom: 7.625rem;
+  bottom: calc(100% + 0.5rem);
   z-index: 3;
   justify-content: flex-end;
   max-width: 20rem;
@@ -1165,7 +1135,7 @@ button.tcard__block:active {
   pointer-events: none;
 }
 
-.play__body > .play__bean .praise {
+.play__ground > .play__bean .praise {
   position: absolute;
   left: 50%;
   bottom: 100%;
@@ -1573,14 +1543,13 @@ button.tcard__block:active {
 /* 两个格子：空着是虚线，填上就变成一张小牌；顺序从左往右，和词序一致 */
 .build {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 0.375rem;
+  gap: var(--gap);
 }
 
 .build__slot {
-  width: 6.5rem;
-  height: 7rem;
-  border: 3px dashed #cbdcC6;
+  width: clamp(4.5rem, 22vw, 6.5rem);
+  height: clamp(4rem, calc(var(--cell) * 1.7), 7rem);
+  border: 3px dashed var(--color-border-strong);
   border-radius: 1.125rem;
   background: rgba(255, 255, 255, 0.55);
   font-family: var(--font-kai);
@@ -1606,7 +1575,7 @@ button.tcard__block:active {
 
 /* 拖过来的字在哪个槽上：松手就会落在这里，所以这一下要比被拿起的那张牌更响 */
 .build__slot.is-over {
-  border: 3px solid var(--color-primary-strong);
+  border: 3px solid var(--mark);
   background: #ffe9bd;
   box-shadow: 0 0 0 0.3125rem rgba(245, 158, 11, 0.22);
 }
@@ -1631,13 +1600,13 @@ button.tcard__block:active {
 
 .charfield {
   display: grid;
-  grid-template-columns: repeat(3, minmax(96px, 128px));
-  gap: 1.125rem;
-  margin-top: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  width: min(26rem, 86vw);
 }
 
 .charcard {
-  height: 6.75rem;
+  height: clamp(3.75rem, calc(var(--cell) * 1.55), 6.75rem);
   border-radius: 1.125rem;
   background: #fff;
   font-family: var(--font-kai);
@@ -1649,8 +1618,8 @@ button.tcard__block:active {
 }
 
 .charcard.is-small {
-  height: 5.75rem;
-  font-size: 2.75rem;
+  height: clamp(3.25rem, calc(var(--cell) * 1.3), 5.75rem);
+  font-size: clamp(2.25rem, calc(var(--cell) * 0.62), 2.75rem);
 }
 
 .charcard:hover:not(:disabled) {
@@ -1678,8 +1647,7 @@ button.tcard__block:active {
 .compose {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  margin-bottom: 1.375rem;
+  gap: var(--gap);
 }
 
 .compose .tcard__block,
@@ -1699,8 +1667,7 @@ button.tcard__block:active {
 .family-head {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  margin-bottom: 0.875rem;
+  gap: var(--gap);
 }
 
 .family-radical {
@@ -1729,21 +1696,13 @@ button.tcard__block:active {
 
 .eq {
   font-family: var(--font-kai);
-  font-size: clamp(2.375rem, 5vw, 3.5rem);
+  font-size: clamp(1.75rem, calc(var(--cell) * 0.8), 3.5rem);
   color: #2c4630;
   display: flex;
   align-items: center;
   gap: 0.875rem;
   flex-wrap: wrap;
   justify-content: center;
-}
-
-.eq small {
-  width: 100%;
-  text-align: center;
-  font-size: var(--t-3);
-  color: var(--ink-2);
-  letter-spacing: 0.02em;
 }
 
 /* 补过程：左边是题目给的，右边是孩子要填的走法 */
@@ -1760,8 +1719,8 @@ button.tcard__block:active {
 .blank {
   display: inline-grid;
   place-items: center;
-  min-width: 4.75rem;
-  min-height: 4.75rem;
+  min-width: clamp(2.75rem, calc(var(--cell) * 1.1), 4.75rem);
+  min-height: clamp(2.75rem, calc(var(--cell) * 1.1), 4.75rem);
   border-radius: 1rem;
   background: #fff;
   color: #6f6152;
@@ -1780,41 +1739,35 @@ button.tcard__block:active {
   animation: play-wob 0.35s;
 }
 
-/* 手机上让整道算式落在同一行：空格和字距一起收，收不住才断行 */
+/* 手机上字距一起收，让整道算式尽量落在同一行；收不住就断行，断行的高度由题面区兜着 */
 @media (max-width: 560px) {
   .eq {
-    font-size: 2rem;
-    gap: 0.625rem;
-  }
-  .eq--steps {
-    gap: 0.75rem;
+    gap: calc(var(--gap) * 0.8);
   }
   .eq__work {
-    gap: 0.5rem;
+    gap: calc(var(--gap) * 0.8);
   }
   .blank {
-    min-width: 3.5rem;
-    min-height: 3.5rem;
     border-radius: 0.875rem;
   }
 }
 
 .numpad {
   display: grid;
-  grid-template-columns: repeat(6, minmax(72px, 96px));
-  gap: 0.875rem;
-  margin-top: 1.625rem;
+  grid-template-columns: repeat(6, minmax(0, calc(var(--cell) * 1.6)));
+  gap: var(--gap);
 }
 
-/* 手机上六张卡排不下：三列两行，也不挤出场地外 */
+/* 手机上六张卡排不下：三列两行 */
 @media (max-width: 560px) {
   .numpad {
-    grid-template-columns: repeat(3, minmax(72px, 96px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(100%, calc(var(--cell) * 6.4));
   }
 }
 
 .numcard {
-  min-height: 5.25rem;
+  min-height: clamp(var(--tap-min), calc(var(--cell) * 1.4), 5.25rem);
   border-radius: 1rem;
   border: none;
   background: #fff;
@@ -1831,7 +1784,7 @@ button.tcard__block:active {
 
 .story {
   max-width: 38.75rem;
-  margin: 0 0 1.375rem;
+  margin: 0;
   font-size: var(--font-md);
   line-height: 1.7;
   color: #2c4630;
@@ -1844,8 +1797,8 @@ button.tcard__block:active {
 }
 
 .opcard {
-  width: 7.25rem;
-  min-height: 6rem;
+  width: clamp(4.5rem, calc(var(--cell) * 1.7), 7.25rem);
+  min-height: clamp(var(--tap-min), calc(var(--cell) * 1.4), 6rem);
   border-radius: 1.25rem;
   border: none;
   background: #fff;
@@ -1864,13 +1817,13 @@ button.tcard__block:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.375rem;
+  gap: calc(var(--gap) * 0.4);
 }
 
 /* 被拆的那个数自己上屏：这一题考的是数位，不是听力 */
 .place__value {
   font-family: var(--font-kai);
-  font-size: 3.5rem;
+  font-size: clamp(2.25rem, calc(var(--cell) * 1.5), 3.5rem);
   font-weight: 700;
   line-height: 1;
   color: #2c4630;
@@ -1883,8 +1836,8 @@ button.tcard__block:active {
 }
 
 .place__icon {
-  width: 3rem;
-  height: 3rem;
+  width: clamp(1.75rem, calc(var(--cell) * 0.9), 3rem);
+  height: clamp(1.75rem, calc(var(--cell) * 0.9), 3rem);
   flex: none;
 }
 
@@ -1894,9 +1847,40 @@ button.tcard__block:active {
   gap: 1.75rem;
 }
 
+/* 反向位值：数量用一堆图标摆出来，它是要被拼成两位数的那一半 */
+.place__parts {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.place__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  max-width: 22rem;
+}
+
+/* 两堆之间只分界、不相加：写个「+」孩子会把它当加法（9 捆 + 8 根 → 17） */
+.place__divider {
+  width: 2px;
+  align-self: stretch;
+  min-height: 3.5rem;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+
+/* 反向那一屏靠图标说明位：图标要大到数得清，不然他就去数图不看位 */
+.place--rev .place__icon {
+  width: 2.25rem;
+  height: 3rem;
+}
+
 .place__slot {
-  width: 6rem;
-  min-height: 6rem;
+  width: clamp(3.5rem, calc(var(--cell) * 1.6), 6rem);
+  min-height: clamp(3.5rem, calc(var(--cell) * 1.6), 6rem);
   border-radius: 1rem;
   background: #fff;
   display: grid;
@@ -1983,8 +1967,14 @@ button.tcard__block:active {
 
 /* ---------- 教小豆 ---------- */
 
+/* 读一页那一屏没有纸：它不按三线骨架排，仍旧是「一行字 + 一张牌 + 豆子」往下摞 */
 .teacher .play__body {
-  gap: 1.625rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vh, 1.625rem);
+  padding: calc(var(--head) + 0.5rem) 1.5rem 1rem;
+  overflow: hidden;
 }
 
 .teacher__card {
@@ -2218,14 +2208,17 @@ button.tcard__block:active {
 /* ---------- 闪现回忆 ---------- */
 /* 字先亮一下、再撤掉，然后才摆出六个候选：考的是「把形记住」 */
 .flashstage {
-  min-height: 18.75rem;
+  /* 「亮字」与「摆候选」之间不许跳；它也从 --cell 来，不然矮屏上光这一步就装不下 */
+  /* 它的大小是自己翻出来的，不等里面报尺寸：所以一开始就得小于那一格，不能靠缩放兜 */
+  min-height: min(18.75rem, calc(var(--cell) * 4.5), calc(var(--avail) * 0.55));
   display: grid;
   place-items: center;
 }
 
 .flashchar {
   font-family: var(--font-kai);
-  font-size: clamp(7.5rem, 24vw, 12.5rem);
+  /* 字要大，但不得比这一屏的高度预算还大：横过来时它不能一个人把纸撑满 */
+  font-size: min(clamp(7.5rem, 24vw, 12.5rem), calc(var(--cell) * 3.4));
   line-height: 1;
   color: #2c4630;
   opacity: 0;
@@ -2243,9 +2236,6 @@ button.tcard__block:active {
    下面空着 400px 草地——看上去是手机版被放大，不是桌面版。
    放文件末尾：与 play.css 同权，靠后面的位置才盖得过去。 */
 @media (min-width: 1024px) {
-  .play__body {
-    padding-bottom: 2.5rem;
-  }
   /* 教卡在平板上是这一屏唯一要读的东西：字要比窄屏大一档 */
   .tcard__out {
     min-width: 10.75rem;
@@ -2255,9 +2245,6 @@ button.tcard__block:active {
   .tcard__word {
     min-height: 4rem;
     font-size: var(--t-5);
-  }
-  .tcard__note {
-    font-size: var(--t-3);
   }
   .board {
     width: min(66.25rem, 90vw);
@@ -2284,7 +2271,6 @@ button.tcard__block:active {
   .numpad {
     grid-template-columns: repeat(6, minmax(84px, 112px));
     gap: 1rem;
-    margin-top: 2rem;
   }
   .numcard {
     min-height: 6rem;
@@ -2294,15 +2280,8 @@ button.tcard__block:active {
 
 /* 矮屏（平板横屏 1024×768）：整块场收一档，否则带图的教卡会把豆子顶到屏外 */
 @media (max-height: 800px) {
-  .play__body {
-    padding-bottom: 1.5rem;
-  }
   .tcard__say {
     margin-top: 0.5rem;
-  }
-  .tcard__hear,
-  .go-on {
-    margin-top: 1rem;
   }
 }
 

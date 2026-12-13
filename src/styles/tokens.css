@@ -1,9 +1,6 @@
 :root {
   --color-bg: #fff8ec;
   --color-surface: #ffffff;
-  --color-primary: #ffb84d;
-  --color-primary-strong: #f59e0b;
-  --color-accent: #6dd3b0;
   --color-text: #3d3226;
   /* 次要文字要压到 4.5:1 以上：#8a7b68 在家底与纸上都只有 3.9–4.1，目录里每一行说明都靠它 */
   --color-text-muted: #6f6152;
@@ -29,6 +26,8 @@
   --grass: #cfe3bb;
   --grass-deep: #c0d8a8;
   --paper: #fffdf6;
+  /* 纸上的纸片：比那张纸白一档，否则只靠硬影分辨，卡就不再是卡 */
+  --card: #ffffff;
 
   /* 实心绿只有一个意思：这一下对了。动作按钮是墨色——
      按钮也用绿，孩子就分不清「绿 = 可以点」和「绿 = 我做对了」，判定的绿白送 */
@@ -63,24 +62,16 @@
 
   --font-kai: 'WenKai Sub', 'Kaiti SC', 'STKaiti', 'KaiTi', serif;
 
-  --font-xs: 0.875rem;
-  --font-sm: 1rem;
-  --font-md: 1.25rem;
-  --font-lg: 1.75rem;
-  --font-xl: 2.25rem;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
+  /* 旧名不再自带数字，只指向字阶：新代码只写 --t-* */
+  --font-xs: var(--t-2);
+  --font-sm: var(--t-3);
+  --font-md: var(--t-4);
+  --font-lg: var(--t-5);
+  --font-xl: var(--t-6);
 
   /* 两个尺寸：孩子点的 64，家长点的 44（平台下限）——目录页的控件不再向孩子那套看齐 */
   --tap-min: 64px;
   --tap-parent: 44px;
-  --shadow-soft: 0 12px 32px rgba(61, 50, 38, 0.12);
 
   --motion-fast: 160ms;
   --motion-base: 240ms;
@@ -108,11 +99,15 @@
 }
 
 [data-font-size='large'] {
-  --font-xs: 1rem;
-  --font-sm: 1.125rem;
-  --font-md: 1.4rem;
-  --font-lg: 2rem;
-  --font-xl: 2.5rem;
+  --t-1: 0.9rem;
+  --t-2: 1.05rem;
+  --t-3: 1.2rem;
+  --t-4: 1.4rem;
+  --t-5: 1.8rem;
+  --t-6: 2.5rem;
+  --t-7: 3.3rem;
+  --t-8: 4.4rem;
+  --t-9: 5.5rem;
 }
 
 [data-reduced-motion='true'] *,

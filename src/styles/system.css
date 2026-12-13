@@ -47,13 +47,13 @@
    所以喇叭就在字里，不在板子下面：他听到的和读到的必须是同一句话。 */
 .line {
   position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0.6875rem;
+  /* 两头都贴纸的那条竖线：这一行的边就是题面与角标的边 */
+  left: var(--paper-pad);
+  right: var(--paper-pad);
   display: flex;
   align-items: center;
   gap: 6px;
-  width: min(1060px, 88vw);
   font-size: var(--t-4);
   font-weight: 500;
   line-height: 1.4;
@@ -65,19 +65,19 @@
   border-bottom: 1px solid rgba(61, 50, 38, 0.12);
 }
 
-/* 它占据了纸头，下面的内容要让开一行 */
-.play__body {
-  padding-top: 56px;
-}
-
 @media (max-height: 800px) {
   .line {
-    top: 10px;
+    top: 0.5rem;
     font-size: var(--t-3);
     padding-bottom: 8px;
   }
-  .play__body {
-    padding-top: 44px;
+}
+
+/* 窄屏先退一档字号：一句话折成两行就变成了段落，孤字还会挂在第二行 */
+@media (max-width: 520px) {
+  .line {
+    font-size: var(--t-3);
+    letter-spacing: 0.01em;
   }
 }
 
@@ -88,8 +88,9 @@
 /* 喇叭：这一行的动词，不是一块按钮。没有底色、没有投影，只有它自己的形状 */
 .line .ear {
   flex: none;
-  width: var(--tap-min);
-  height: var(--tap-min);
+  /* 它是一句话里的动词，不是一块按钮：44 就够，不该拿 64 去撑起一整行的高度 */
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -112,42 +113,6 @@
    花长在纸脚以下的草里，豆子站在左下角的草上——纸是这一屏的事，草是他的场地。 */
 .play__body {
   --stage-w: min(1160px, 94vw);
-  /* 给花带让出纸脚以下那块草：内容在纸上居中，花在草上，两件事各管各的 */
-  padding-bottom: 148px;
-}
-
-.play__body::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  transform: translateX(-50%);
-  top: -10px;
-  bottom: 136px;
-  width: var(--stage-w);
-  /* 一张纸，不是一张卡：角要硬一点，纸才有边 */
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  /* 一道硬投影当纸边：纸片靠它分前后，不靠渐变 */
-  box-shadow: 0 6px 0 rgba(43, 51, 42, 0.1);
-}
-
-/* 花带离开流式排版：它是草上的一排花，不是纸的下沿 */
-.play__body > .band {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  margin: 0;
-  transform: translateX(-50%);
-}
-
-@media (max-height: 800px) {
-  .play__body {
-    padding-bottom: 104px;
-  }
-  .play__body::before {
-    bottom: 92px;
-  }
 }
 
 /* 桌面：纸收窄、内容放大。1440 上把 1160 宽的纸原样摆着，
@@ -155,9 +120,6 @@
 @media (min-width: 1200px) {
   .play__body {
     --stage-w: min(920px, 78vw);
-  }
-  .line {
-    max-width: min(820px, 70vw);
   }
   .tcard__out {
     min-width: 212px;
@@ -199,34 +161,50 @@
 }
 
 /* 竖着的平板：纸不能把整个屏都铺满，否则题面飘在一块大白地的中间。
-   纸头仍从纸上开始（一行字必须在纸里），只在下方封顶——多出来的就是草地 */
+   纸头仍从纸上开始（一行字必须在纸里），只在上方封顶——多出来的就落到草地上 */
 @media (min-height: 900px) {
-  .play__body::before {
-    top: -10px;
-    bottom: auto;
-    height: min(calc(100dvh - 280px), 900px);
+  .play__paper {
+    max-height: min(100%, 52rem);
   }
 }
 
-/* 教卡上两个按钮不是一个重量：往下的是实心，听是纸牌那一档 */
-.tcard__hear {
-  background: var(--paper);
-  color: var(--ink-1);
-  border: 2px solid rgba(43, 51, 42, 0.2);
-  border-radius: var(--radius-md);
-  font-size: var(--t-3);
-  font-weight: 600;
-  box-shadow: 0 4px 0 rgba(43, 51, 42, 0.14);
-  margin-top: 22px;
-}
-.tcard__hear:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(43, 51, 42, 0.14);
+/* ---------- 崩了 ----------
+   渲染挂掉不能只剩一张白纸：孩子没有后退键。这里只留一条回草地的路 */
+.crash {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--grass);
 }
 
-/* 教卡下面那两颗排在一行：听是辅助，不该占掉半屏高度 */
-.tcard__hear + .btn--go {
-  margin-top: 12px;
+.crash__why {
+  max-width: 46ch;
+  padding: 0 16px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink-3);
+  text-align: center;
+  word-break: break-word;
+}
+
+.crash__go {
+  min-height: var(--tap-min);
+  padding: 0 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--go);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: var(--t-4);
+  font-weight: 700;
+  box-shadow: 0 5px 0 var(--go-c);
+}
+
+.crash__go:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--go-c);
 }
 
 /* ---------- 按钮 ----------

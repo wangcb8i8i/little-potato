@@ -73,10 +73,11 @@ const ICONS: Record<string, () => React.ReactElement> = {
 type Props = {
   stations: HomeStation[];
   onPick: (key: string) => void;
+  onRead: () => void;
   onParents: () => void;
 };
 
-export function HomePage({ stations, onPick, onParents }: Props) {
+export function HomePage({ stations, onPick, onRead, onParents }: Props) {
   const [leaving, setLeaving] = useState<string | null>(null);
   const [talking, setTalking] = useState(false);
   const timers = useRef<number[]>([]);
@@ -169,6 +170,28 @@ export function HomePage({ stations, onPick, onParents }: Props) {
           </span>
         )}
         <Bean size={150} idle mood={leaving ? 'happy' : 'calm'} />
+      </button>
+
+      {/* 草地上摊着一本书：它是这个场上唯一没有名字的东西，也不是一站 */}
+      <button type="button" className="home__book" onClick={onRead} aria-label="读一读">
+        <svg viewBox="0 0 64 44" aria-hidden>
+          {/* 封底比纸页低一点点：露出一道褐边，它才是一本摊开的书，而不是一张白纸 */}
+          <path
+            d="M2 13.5c10-5 22-4.5 30 1.5 8-6 20-6.5 30-1.5v22c-10-5-22-5-30 1-8-6-20-6-30-1z"
+            fill="#c9a06a"
+          />
+          <path
+            d="M2 10.5c10-5 22-4.5 30 1.5 8-6 20-6.5 30-1.5v22c-10-5-22-5-30 1-8-6-20-6-30-1z"
+            fill="#fffdf6"
+          />
+          <path d="M32 12v22" stroke="#e0d3b6" strokeWidth="2" strokeLinecap="round" />
+          <path
+            d="M9 18h15M9 23.5h11M40 18h15M44 23.5h11"
+            stroke="#eadfc6"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
       </button>
 
       {/* 大人那一侧的门：右上角，一小片纸。它不是给孩子看的，所以不摆在路上 */}

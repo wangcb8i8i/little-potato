@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { displaySyllable } from '@/learn/pinyin';
 import { planLesson, retryFor, retryScreen, rng, type Item, type Screen } from '@/learn/lesson';
 import { sayBeatOf, type SayBeat } from '@/learn/sayBeat';
+import { exitShown } from '@/learn/exit';
 import { speakOfPart, type Level, type TeachCard } from '@/learn/levels/pinyin';
 import { planCharLesson, retryChar, CHAR_BY_CH, strokesOf, type CharLevel } from '@/learn/charLesson';
 import { letterStrokesOf } from '@/learn/levels/pinyin';
@@ -49,6 +50,7 @@ import {
   NumberPad,
   PickBoard,
   PlaceBoard,
+  PlaceRevBoard,
   PairBoard,
   StepsBoard,
   TeachBoard,
@@ -67,6 +69,8 @@ const PRAISE = ['对了', '真棒', '答对了', '好厉害'];
 function hintOf(item: Item): string {
   // 注音题的题面是「听一个词」，与别的选题题不是一句话
   if (item.kind === 'pick' && item.hint) return item.hint;
+  // 反向位值那一题的动作就是「从数字板上拿一个数」，与填空同一句，不另造一句音频
+  if (item.kind === 'math-place-rev') return HINTS['math-fill'];
   return HINTS[item.kind] ?? HINTS['char-find'];
 }
 
@@ -180,14 +184,6 @@ const FLASH_GAP = 450;
 /** 他刚才是怎么答的。三档只决定「哪一类反应」，不决定好坏 */
 type Tier = 'fast' | 'slow' | 'retry';
 
-/** 豆子的正常尺寸；内容挤过来时它降到 BEAN_MIN，再小就认不出是它了 */
-const BEAN_SIZE = 168;
-const BEAN_MIN = 96;
-/** 内容与豆子身体之间至少留这么多：贴上了就已经算遮住 */
-const BEAN_GAP = 10;
-/** 豆子画布 0 0 120 130，身体从 y=26 开始（上面这一段是空的） */
-const BEAN_BODY_TOP = 26 / 130;
-
 const GROWS: Record<Tier, Grow[]> = {
   fast: ['open', 'rise'],
   slow: ['layer', 'split'],
@@ -295,7 +291,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [reactNo, setReactNo] = useState(0);
   /** 答对之后：花演完了，箭头出来了，等他点 */
   const [nextReady, setNextReady] = useState(false);
-  /** 答对之后那一拍：等他开口。它比箭头早一步——他念完，小土豆才念回去，才出箭头 */
+  /** 答对之后那一拍：等他开口。它是纸上的第二拍，不扣着出口 */
   const [sayBeat, setSayBeat] = useState<SayBeat | null>(null);
   /** 他念完了、豆子应了一声：算式亮一下。算术那一拍没有可念的句子，只剩这一个回应 */
   const [heard, setHeard] = useState(false);
@@ -312,8 +308,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [warm, setWarm] = useState(false);
   /** 教卡念完了：箭头才出来。念之前给按钮，孩子会直接跳过唯一要听的那一遍 */
   const [heardAll, setHeardAll] = useState(false);
-  const [beat, setBeat] = useState(false);
-  const [praise, setPraise] = useState('');
+  const [beat, setBeat] = useState(false);  const [praise, setPraise] = useState('');
   const [replayDone, setReplayDone] = useState(false);
   const [done, setDone] = useState(false);
   /** 中途按了「回草地」：不直接送回首页，先走一遍收尾 */
@@ -321,8 +316,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   /** 做完全部题之后的第三拍：他当老师教小土豆。空=这趟没东西可教，直接收尾 */
   const [teaching, setTeaching] = useState<TeachRound[] | null>(null);
   /** 豆子的实际尺寸：内容压到它身上时它自己缩小（场地 overflow:hidden，顶出去就真没了） */
-  const [beanSize, setBeanSize] = useState(BEAN_SIZE);
 
+  /** 题面区与题面本身：量「还差多少」用这两个盒子 */
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const fitRef = useRef<HTMLDivElement | null>(null);
   const retried = useRef(new Map<string, number>());
   const retriesLeft = useRef(RETRY_BUDGET);
   const timers = useRef<number[]>([]);
@@ -429,6 +426,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   const say = useCallback(
     (text: string) => {
+      // 空的台词不是漏枚举：闪现、凑十、反向位值这三类本来就没有要念的题面
+      if (!text) return;
       playOrSpeak(text, { muted });
       armQuiet();
     },
@@ -477,6 +476,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       if (item.kind === 'math-fill' || item.kind === 'math-steps') return mathSpeech(item.a, item.op, item.b);
       if (item.kind === 'math-model') return localizeNumbers(item.text);
       if (item.kind === 'math-place') return cnNumber(item.value);
+      // 反向位值：题面是那几捆十根与几根，念出来就把答案送出去了
+      if (item.kind === 'math-place-rev') return '';
       return item.speak;
     },
     [],
@@ -746,6 +747,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           case 'char-sound':
             setChosen(item.answer);
             break;
+          case 'math-place-rev':
+            setPicks([item.value]);
+            break;
           case 'tone-word':
             setToneWord(item.answer);
             break;
@@ -858,9 +862,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   }, [giveBack]);
 
   /**
-   * 他念完了（或不想念）：点那一块，小土豆把这一句念回去，然后才出往下箭头。
+   * 他念完了（或不想念）：点那一块，小土豆把这一句念回去。
    *
    * 念回去不是为了纠正（没有语音识别），是给他一个能对上的一把尺子。
+   * 出口不等这一下——他在这儿能得到回应，但他想去下一屏，从箭头走就是了。
    */
   const sayIt = useCallback(() => {
     const beat = sayBeat;
@@ -990,13 +995,16 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       sfx.right();
       // 花开的那一声要落在花长出来之后，早于它就成了「对的音效」而不是「花开的声音」
       later(sfx.bloom, 150);
-      // 该他开口的那一科：花长完之后不问「往下」，先问「该你了」
+      // 花开完之后才放出：出口与花开不抢同一个瞬间。
+      // 出口不问他做没做第二拍——第二拍是纸上的内容，不是钥匙
       later(() => {
-        if (beat) setSayBeat(beat);
-        else if (trace) {
+        if (trace) {
           setWrite(trace);
           say(WRITE_HINT);
-        } else setNextReady(true);
+          return;
+        }
+        if (beat) setSayBeat(beat);
+        setNextReady(true);
       }, NEXT_ARROW_MS);
     },
     [celebrate, gradeOf, later, looks, say],
@@ -1223,7 +1231,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     if (phase !== 'idle' || screen?.kind !== 'item') return;
     const item = screen.item;
     if (item.kind === 'math-place') {
-      const next: (number | null)[] = placeSlots[0] === null ? [value, placeSlots[1]] : [placeSlots[0], value];
+      // 先按「他点的是哪一位」放：点 6 就是想让六站个位。只有两个空都对应不上（或两个值相等）才按顺序填
+      const wantTens = placeSlots[0] === null && value === item.tens && item.tens !== item.ones;
+      const wantOnes = placeSlots[1] === null && value === item.ones && item.tens !== item.ones;
+      const toTens = wantTens || (!wantOnes && placeSlots[0] === null);
+      const next: (number | null)[] = toTens ? [value, placeSlots[1]] : [placeSlots[0], value];
       setPlaceSlots(next);
       if (next[0] === null || next[1] === null) return;
       tried.current = { one: String(next[0]) };
@@ -1253,6 +1265,12 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       setPicks([value]);
       tried.current = { one: String(value) };
       judgeAndReport(item, value === item.answer, item.unit);
+      return;
+    }
+    if (item.kind === 'math-place-rev') {
+      setPicks([value]);
+      tried.current = { one: String(value) };
+      judgeAndReport(item, value === item.value, item.unit);
       return;
     }
     if (item.kind === 'math-steps') {
@@ -1320,37 +1338,40 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   // 场地是 overflow:hidden，不能靠滚动解决，只能让装饰退。
   // 量的是 offsetTop/offsetHeight，不是 getBoundingClientRect ——
   // 卡片正在播抖动/掉落动画时，rect 带着位移，量出来会把豆子缩得不够。
-  const fitBeanToContent = useCallback(() => {
-    const body = document.querySelector<HTMLElement>('.play__body');
-    const bean = document.querySelector<HTMLElement>('.play__bean');
-    if (!body || !bean) return;
-    const beanH = bean.offsetHeight;
-    const beanW = bean.offsetWidth;
-    if (!beanH || !beanW) return;
-    let contentBottom = 0;
-    for (const child of Array.from(body.children)) {
-      const el = child as HTMLElement;
-      if (el.classList.contains('band') || el.classList.contains('play__bean') || el.classList.contains('learned'))
-        continue;
-      const bottom = el.offsetTop + el.offsetHeight;
-      if (el.offsetHeight > 0 && bottom > contentBottom) contentBottom = bottom;
-    }
-    // 豆子贴在 body 底边 6px；它的身体顶在盒子顶下方 0.2 个盒子高（上面那段是空的）
-    const scale = beanH / beanW;
-    const room = body.clientHeight - 6 - BEAN_GAP - contentBottom;
-    const fit = Math.round(room / (1 - BEAN_BODY_TOP) / scale);
-    const next = Math.max(BEAN_MIN, Math.min(BEAN_SIZE, fit));
-    setBeanSize((prev) => (Math.abs(prev - next) > 2 ? next : prev));
-  }, []);
+  // 豆子的尺寸从草地那块地和屏幕高度算（CSS 里 --bean），这里不再按内容量：
+  // 内容压不下来时该收的是题面，不是拿角色去换篇幅。
 
-  // 每屏都要重量；转屏不在 React 的渲染里，得单独听一次 resize
+  /**
+   * 题面的最后一档：尺子（--cell）算出来的尺寸先摆一遍，量出来还高就整体缩一档。
+   *
+   * 为什么不靠改字号：二十种题面的换行点各不相同，逐块调字号是把同一件事做二十遍；
+   * 缩放只占一个数，且最低 0.85——再小就不是这一屏的题意了。
+   */
   useEffect(() => {
-    fitBeanToContent();
+    const stage = stageRef.current;
+    const fit = fitRef.current;
+    if (!stage || !fit) return;
+    const measure = () => {
+      const cs = getComputedStyle(stage);
+      const inner = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (inner <= 0) return;
+      // 量的得是「还没缩过的那一版」：子元素的 rect 已经带着上一次的缩放，先除回去
+      const cur = parseFloat(cs.getPropertyValue('--fit')) || 1;
+      const boxes = Array.from(fit.children).map((el) => el.getBoundingClientRect());
+      if (!boxes.length) return;
+      const top = Math.min(...boxes.map((r) => r.top));
+      const bottom = Math.max(...boxes.map((r) => r.bottom));
+      const need = (bottom - top) / cur;
+      const s = need > 0 ? Math.min(1, inner / need) : 1;
+      // 地板在横屏那一档降低：矮屏上「小一点但拿得到」胜过「原大但被裁掉」
+      const floor = parseFloat(cs.getPropertyValue('--fit-floor')) || 0.85;
+      const next = String(Math.max(floor, Math.floor(s * 100) / 100));
+      if (next !== String(cur)) stage.style.setProperty('--fit', next);
+    };
+    measure();
+    const id = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(id);
   });
-  useEffect(() => {
-    window.addEventListener('resize', fitBeanToContent);
-    return () => window.removeEventListener('resize', fitBeanToContent);
-  }, [fitBeanToContent]);
 
   // 这一趟留下一条痕迹：看了几张卡、做了几道题、错在哪一类。收尾屏与中途离开都记
   useEffect(() => {
@@ -1469,7 +1490,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     );
   }
 
-  if (!screen) return null;
+  // 计划空了（内容改过、旧存档里留着已不存在的单元）：不留一张白纸，给一条回草地的路
+  if (!screen) {
+    return (
+      <div className="play lesson2">
+        <div className="play__sky">
+          <div className="play__hill play__hill--a" />
+          <div className="play__hill play__hill--b" />
+        </div>
+        <div className="play__body">
+          <button type="button" className="btn btn--go" onClick={onExit}>
+            回草地
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const hint = instructionOf(screen);
   /** 场上那一句：它是这一屏的题面，必须带字站在纸上，不能只活在顶栏 */
@@ -1499,18 +1535,14 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    */
   function onFieldDown(event: React.PointerEvent<HTMLDivElement>) {
     const button = (event.target as Element | null)?.closest?.('button');
+    // 这三个各有自己的一下：退出、再听一遍、念回去。「点哪儿都算」不覆盖它们
+    if (button && (button.classList.contains('play__exit') || button.classList.contains('ear') || button.classList.contains('saybeat'))) return;
     // 答对之后要等他点，而且点哪儿都算：6–8 岁的孩子不一定会去瞄准那个箭头
     if (phase === 'right' && nextReady) {
-      if (button?.classList.contains('play__exit')) return;
-      // 答对之后仍然让他能再听一遍：喇叭不是「往下」
-      if (button?.classList.contains('ear') || button?.classList.contains('tcard__hear')) return;
       advance();
       return;
     }
     if (!button) return;
-    // 这几个自己会出声，再叠一声「嗒」只会把声音弄脏
-    if (button.classList.contains('play__exit')) return;
-    if (button.classList.contains('ear') || button.classList.contains('tcard__hear')) return;
     // 已经落过手了：数字板这类没接 disabled 的卡，答完再点不能干响
     if (phase !== 'idle') return;
     sfx.tap();
@@ -1526,11 +1558,22 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       <div className="play__sky">
         <div className="play__hill play__hill--a" />
         <div className="play__hill play__hill--b" />
-        <div className="play__cloud play__cloud--a" />
-        <div className="play__cloud play__cloud--b" />
       </div>
 
       <div className="play__top">
+        <button type="button" className="play__exit" onClick={() => setLeaving(true)} aria-label="回草地">
+          <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden>
+            <path
+              d="M14 5l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path d="M3 20h17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" opacity="0.4" />
+          </svg>
+        </button>
         <span className="lesson2__name">{level.title}</span>
         <span className="play__grow" />
         {canTeach && ruleCards.length > 0 && !rulesShown && (
@@ -1538,9 +1581,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             再看一遍规则
           </button>
         )}
-        <button type="button" className="play__exit" onClick={() => setLeaving(true)}>
-          回草地
-        </button>
       </div>
 
       {fly && (
@@ -1560,18 +1600,38 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
       )}
 
       <div className="play__body">
-        <div className="line">
-          {screen.kind === 'item' && REPLAYABLE.has(screen.item.kind) && (
-            <Ear onTap={() => speakQuestion(screen.item)} />
-          )}
-          <span className="line__text">{sayBeat ? SAY_HINT : write ? WRITE_HINT : hint}</span>
-        </div>
+        <div className="play__paper">
+          <div className="line">
+            {screen.kind === 'teach' ? (
+              <Ear
+                onTap={() => playSequence([instructionOf(screen), ...teachLine(screen.card, isMath)], { muted })}
+              />
+            ) : (
+              screen.kind === 'item' &&
+              REPLAYABLE.has(screen.item.kind) && <Ear onTap={() => speakQuestion(screen.item)} />
+            )}
+            <span className="line__text">{sayBeat ? SAY_HINT : write ? WRITE_HINT : hint}</span>
+          </div>
 
+          {/* 题面区：纸里唯一能缩的一格。揭晓要地方就从这里让，纸与草地都不动 */}
+          <div className="play__stage" ref={stageRef}>
+            <div className="play__fit" ref={fitRef}>
+            {write ? (
+              <WriteBoard
+                char={write}
+                strokes={(strokesOf(write) ?? letterStrokesOf(write) ?? []) as never}
+                grid={strokesOf(write) ? 'box' : 'lines'}
+                onDone={() => {
+                  setWrite(null);
+                  setNextReady(true);
+                }}
+              />
+            ) : (
+              <>
         {screen.kind === 'teach' && (
           <>
             <TeachBoard
               card={screen.card}
-              onHear={() => playSequence([instructionOf(screen), ...teachLine(screen.card, isMath)], { muted })}
               onHearWord={(word) => say(word.speak)}
               onHearExample={() => screen.card.example && say(screen.card.example)}
               onHearWay={(way) => say(way.say)}
@@ -1758,6 +1818,20 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </>
         )}
 
+        {screen.kind === 'item' && screen.item.kind === 'math-place-rev' && (
+          <>
+            <PlaceRevBoard tens={screen.item.tens} ones={screen.item.ones} verdict={verdict} />
+            <NumberPad
+              options={screen.item.options}
+              used={picks}
+              usedIdx={spentOf(screen.item.options, picks)}
+              narrowed={narrow.one}
+              onPick={pickNumber}
+              disabled={phase !== 'idle'}
+            />
+          </>
+        )}
+
         {screen.kind === 'item' && screen.item.kind === 'char-build' && (
           <>
             <BuildBoard
@@ -1799,55 +1873,52 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           />
         )}
 
-        {/* 答对之后的第二拍：这一下交给他念。点它，小土豆把这一句念回去 */}
-        {sayBeat && (
-          <button
-            type="button"
-            className={heard ? 'saybeat is-heard' : 'saybeat'}
-            onClick={sayIt}
-            aria-label={SAY_HINT}
-          >
-            {sayBeat.lines.map((line, i) => (
-              <b key={`${i}-${line}`} className={sayBeat.lines.length > 1 ? 'saybeat__line is-small' : 'saybeat__line'}>
-                {line}
-              </b>
-            ))}
-            {sayBeat.speak && <SpeakerGlyph size={22} />}
-          </button>
-        )}
+                {/* 答对之后的第二拍：这一下交给他念。点它，小土豆把这一句念回去 */}
+                {sayBeat && (
+                  <button
+                    type="button"
+                    className={heard ? 'saybeat is-heard' : 'saybeat'}
+                    onClick={sayIt}
+                    aria-label={SAY_HINT}
+                  >
+                    {sayBeat.lines.map((line, i) => (
+                      <b
+                        key={`${i}-${line}`}
+                        className={sayBeat.lines.length > 1 ? 'saybeat__line is-small' : 'saybeat__line'}
+                      >
+                        {line}
+                      </b>
+                    ))}
+                    {sayBeat.speak && <SpeakerGlyph size={22} />}
+                  </button>
+                )}
+              </>
+            )}
+            </div>
+          </div>
 
-        {/* 描红：只在有笔顺数据的字上出现，写完最后一笔才出箭头 */}
-        {write && (
-          <WriteBoard
-            char={write}
-            strokes={(strokesOf(write) ?? letterStrokesOf(write) ?? []) as never}
-            grid={strokesOf(write) ? 'box' : 'lines'}
-            onDone={() => {
-              setWrite(null);
-              setNextReady(true);
-            }}
-          />
-        )}
+          {/* 纸脚右下角：「下一步」只在这一个地方出现，一屏最多一个 */}
+          {exitShown({ screen, phase, writing: write !== null, nextReady, replayDone, heardAll }) && (
+              <div className="play__action">
+                <button type="button" className="replay-go" onClick={advance} aria-label="往下">
+                  <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden>
+                    <path
+                      d="M9 5l7 7-7 7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            )}
+        </div>
+      </div>
 
-        {/* 什么时候往下，由孩子的手指头决定：答对之后与重演之后是同一个箭头 */}
-        {((phase === 'right' && nextReady) ||
-          (phase === 'replay' && replayDone) ||
-          (screen.kind === 'teach' && heardAll) ||
-          (screen.kind === 'item' && screen.item.kind === 'en-say' && heardAll)) && (
-          <button type="button" className="replay-go" onClick={advance} aria-label="往下">
-            <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden>
-              <path
-                d="M9 5l7 7-7 7"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        )}
-
+      {/* 草地：花与豆子长在这条道上，不长在纸上——它按自己的高度立足，谁也别把它顶出去 */}
+      <div className="play__ground">
         {isChar && <LearnedStrip words={sessionWords} fresh={sessionWords.length} />}
 
         {/* 花对所有科都长：它是「我这一下让场地变了」的即时痕迹，和那张词表不是一回事 */}
@@ -1866,7 +1937,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           data-yay={phase === 'right' ? '' : undefined}
         >
           <Bean
-            size={beanSize}
+            size={168}
             idle
             mood={
               beanFx?.kind === 'cheer'
@@ -1891,5 +1962,4 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     </div>
   );
 }
-
 

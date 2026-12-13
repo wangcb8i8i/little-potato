@@ -664,10 +664,54 @@
   z-index: 6;
 }
 
+/* 草地上摊着一本书：这个场上唯一没有名字、也不是一站的东西。
+   它压在画面最下缘、盖住豆子的脚——最靠镜头的东西才会被看见，
+   缩在角落里的那张小纸片，只有做它的人能找得到 */
+.home__book {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  translate: -50% 0;
+  z-index: 7;
+  width: clamp(8rem, 9vw, 9rem);
+  rotate: -4deg;
+  animation: book-bob 5s ease-in-out infinite;
+  transition: translate 0.16s, rotate 0.16s;
+}
+/* 一页纸在等：慢到不像一个按钮，快到来得及被看见 */
+@keyframes book-bob {
+  50% {
+    translate: -50% -4px;
+  }
+}
+.home__book svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0.25rem 0 rgba(43, 51, 42, 0.16));
+}
+.home__book:active {
+  translate: -50% 3px;
+  rotate: -1deg;
+  animation: none;
+}
+
+/* 手机上豆子不能再占掉三分之二屏宽：它一盖就盖住一整块站牌，
+   盖住的又总是离它最近的那块。站在路口前面仍然是全场最大的，但得让得出路。
+   矮屏（手机横过来、小平板）同一条：那一侧也放不下 234 */
+@media (max-width: 520px), (max-height: 560px) {
+  .home__bean {
+    left: 58%;
+    scale: 0.9;
+  }
+}
+
 /* ---------- 竖屏 ----------
    横屏的远近靠左右排开；竖屏只有一条竖着的中轴，同样的摆法会剩下半屏空天，
-   四块牌子缩在中间。把地平线推上去，牌子按屏宽放大，仍是「近的一对在下、远的一对在上」 */
-@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/4) {
+   四块牌子缩在中间。把地平线推上去，牌子按屏宽放大，仍是「近的一对在下、远的一对在上」
+   不设下限：手机竖屏（390×844 ≈ 0.46）比平板更细，按横屏摆就会把左下那块压到豆子底下——
+   点它出来的是豆子在说话，那站就再也进不去 */
+@media (max-aspect-ratio: 3/4) {
   .home__ground--near {
     height: 78%;
   }
@@ -701,5 +745,12 @@
   .sign[data-side='d'] {
     left: 74%;
     bottom: 56%;
+  }
+  /* 矮屏：豆子占住中间、拼音那块牌压到左下角，书往右让一条 */
+  @media (max-height: 640px) {
+    .home__book {
+      left: 66%;
+      width: 7.5rem;
+    }
   }
 }

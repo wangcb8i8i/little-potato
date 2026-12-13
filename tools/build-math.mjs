@@ -133,10 +133,18 @@ for (let a = 12; a <= 89; a += 2) {
   }
 }
 
-// 位值：两位数拆成十位与个位
+// 位值：两位数拆成十位与个位。
+// 按步长扫描会让个位只剩 1 和 6（n += 5），孩子学会的是「个位不是 1 就是 6」，
+// 不是位值。改成按个位铺：0–9 每个都出现，十位轮换三个值
 const place = [];
-for (let n = 11; n <= 99; n += 5) {
-  place.push({ id: `place-${n}`, category: 'place', value: n, tens: Math.floor(n / 10), ones: n % 10 });
+for (let ones = 0; ones <= 9; ones++) {
+  for (const shift of [0, 3, 6]) {
+    const tens = ((ones + shift) % 9) + 1;
+    const n = tens * 10 + ones;
+    if (!place.some((p) => p.value === n)) {
+      place.push({ id: `place-${n}`, category: 'place', value: n, tens, ones });
+    }
+  }
 }
 
 // 情境：加减各挑四十道，减法的后一半换成「比多」的问法

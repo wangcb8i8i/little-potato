@@ -29,6 +29,7 @@ const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const chars = read('src/learn/data/chars.json');
 const families = read('src/learn/data/families.json');
 const syllables = read('src/learn/data/syllables.json');
+const readings = read('src/learn/data/readings.json');
 
 // 内容一改就要同步这里。写死是故意的：悄悄少 20 个字是这类产品最难发现的错。
 const EXPECT = { chars: 689, syllables: 279, volume1a: 296, volume1b: 393 };
@@ -514,6 +515,58 @@ check('归族题的偏旁也在字体子集里', () => {
   return `${all.length} 个偏旁`;
 });
 
+check('诗里的字也在字体子集里', () => {
+  const covered = new Set(read('src/learn/data/fontCoverage.json'));
+  const chars = readings.flatMap((one) => one.lines.flatMap((line) => line.zh.split('')));
+  const missing = [...new Set(chars)].filter((ch) => !covered.has(ch));
+  assert(missing.length === 0, `缺 ${missing.length} 个字形：${missing.join('')}`);
+  return `${new Set(chars).size} 个字`;
+});
+
+// ---------- 读的诗 ----------
+
+section('古诗 readings.json');
+
+check('每句的拼音音节数与字数相等', () => {
+  for (const one of readings) {
+    for (const line of one.lines) {
+      assert(line.py.length === line.zh.length, `${one.id}「${line.zh}」${line.zh.length} 字给了 ${line.py.length} 个拼音`);
+    }
+  }
+  return `${readings.length} 首`;
+});
+
+check('每个拼音都有声调，且与音节表对得上', () => {
+  // 课程音节表只管教的 279 个，诗里的字会超出它（鹅 é、盘 pán 都不在里面），
+  // 所以表里有的必须与表一致，表里没有的只验形状
+  const byBase = new Map(syllables.map((s) => [s.base, new Set(s.display)]));
+  const TONES = /[\u0300\u0301\u0304\u030c]/g;
+  for (const one of readings) {
+    for (const line of one.lines) {
+      for (const py of line.py) {
+        const parts = py.normalize('NFD');
+        const tones = parts.match(TONES) ?? [];
+        assert(tones.length === 1, `${one.id}「${line.zh}」里的 ${py} 声调数量不对`);
+        // 去掉调号、保留 ü 上那两点，才能与音节表的 base 对上（lǜ → lü）
+        const base = parts.replace(TONES, '').normalize('NFC');
+        const known = byBase.get(base);
+        if (known) assert(known.has(py), `${one.id}「${line.zh}」里的 ${py} 与音节表的 ${base} 对不上`);
+      }
+    }
+  }
+  return `${byBase.size} 个音节比过`;
+});
+
+check('三行以上、每首不重复', () => {
+  const seen = new Set();
+  for (const one of readings) {
+    assert(!seen.has(one.id), `${one.id} 重复`);
+    seen.add(one.id);
+    assert(one.lines.length >= 3, `${one.id} 只有 ${one.lines.length} 句`);
+  }
+  return null;
+});
+
 // ---------- 教词 ----------
 
 section('教词 charWords.json');
@@ -622,7 +675,8 @@ check('教屏只有一个出口，而且它在声音念完之后', () => {
   // 教屏上摆一个实体按钮，孩子就会先点它、再听——那一屏唯一要做的事就是听
   const page = readFileSync(new URL('../src/pages/Lesson2/LessonPage.tsx', import.meta.url), 'utf8');
   assert(!page.includes('跟着说一遍'), '教屏上又出现了「跟着说一遍」的按钮');
-  assert(page.includes('screen.kind === \'teach\' && heardAll'), '教屏的箭头没有等声音念完');
+  // 「听完才出箭头」这一条由 exit.ts 那条行为断言证明，这里只守「教屏上不许长出实体按钮」
+
   assert(page.includes('SAY_HINT'), '答对之后请他开口那一拍没有任务句');
   return '教屏：听完才出箭头；开口在答对之后';
 });
@@ -2447,6 +2501,60 @@ check('这一拍不记账：sayIt 里不许出现 remember', () => {
   const body = source.slice(head, source.indexOf('}, [say, sayBeat', head));
   assert(body.length > 100, 'sayIt 的范围切错了');
   assert(!body.includes('remember'), 'sayIt 里记了账：这一拍就成了考试题的第三问');
+  return null;
+});
+
+section('出口 exit.ts');
+
+const { exitShown } = await vite.ssrLoadModule('/src/learn/exit.ts');
+
+/** 每一道真实题目都当一屏，逐个判：这一屏的出口什么时候开 */
+const exitStates = (over) => ({
+  phase: 'right',
+  writing: false,
+  nextReady: true,
+  replayDone: false,
+  heardAll: false,
+  ...over,
+});
+
+check('答对了、花开完了，就有出口——二十种题型一视同仁', () => {
+  const seen = new Set();
+  for (const item of beatItems) {
+    const screen = { kind: 'item', item, index: 0, retry: false };
+    seen.add(item.kind);
+    assert(exitShown(exitStates({ screen })), `${item.kind}：答对了却没有「往下」`);
+  }
+  assert(exitShown(exitStates({ screen: { kind: 'teach', card: null, index: 0 } })), '教屏听完却没有「往下」');
+  return `${seen.size} 种题型`;
+});
+
+check('出口不被第二拍扣着：它拿不到「该你了」这件事', () => {
+  const source = readSource('src/learn/exit.ts', 'utf8');
+  const body = source.slice(source.indexOf('export function exitShown')).replaceAll('heardAll', '');
+  assert(body.length > 100, 'exit.ts 的范围切错了');
+  for (const field of ['sayBeat', 'beat', 'heard', 'picked', 'written']) {
+    assert(!body.includes(field), `出口的判定里读了 ${field}：第二拍又成了钥匙`);
+  }
+  return null;
+});
+
+check('描红占着纸的时候不放出口：写完才是下一拍', () => {
+  for (const item of beatItems) {
+    const screen = { kind: 'item', item, index: 0, retry: false };
+    assert(!exitShown(exitStates({ screen, writing: true })), `${item.kind}：描红还在纸上就放出口`);
+  }
+  return null;
+});
+
+check('教屏与跟读屏：这一屏的话播完才放行', () => {
+  const teach = { kind: 'teach', card: null, index: 0 };
+  assert(!exitShown(exitStates({ screen: teach, phase: 'idle' })), '教屏还没听完就有出口');
+  assert(exitShown(exitStates({ screen: teach, phase: 'idle', heardAll: true })), '教屏听完了没有出口');
+  const enSay = beatItems.find((item) => item.kind === 'en-say') ?? { kind: 'en-say' };
+  const screen = { kind: 'item', item: enSay, index: 0, retry: false };
+  assert(!exitShown(exitStates({ screen, phase: 'idle' })), '跟读屏还没听完就有出口');
+  assert(exitShown(exitStates({ screen, phase: 'idle', heardAll: true })), '跟读屏听完了没有出口');
   return null;
 });
 

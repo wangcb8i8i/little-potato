@@ -22,6 +22,10 @@ const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/learn/data/enSce
 const gloss = english
   .flatMap((level) => [...level.lines.map((line) => line.zh), ...level.turns.map((turn) => turn.zh)])
   .join('');
+// 读的诗：一个字缺字形，那一句里就只有它换了另一支笔
+const poems = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/learn/data/readings.json'), 'utf8'))
+  .flatMap((reading) => reading.lines.map((line) => line.zh))
+  .join('');
 // 句读也是字形：漏了它们，标点会退回系统字体
 const PUNCT = '。，！？、：；（）……—“”';
 // 拼音的字母与调号：四线格里的 a 和词牌上的 a 必须是同一支笔
@@ -33,6 +37,7 @@ const text = [
     ...chars.map((c) => c.ch),
     ...families.map((f) => f.component),
     ...gloss,
+    ...poems,
     ...PUNCT,
     ...PINYIN,
   ]),

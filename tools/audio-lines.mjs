@@ -31,6 +31,8 @@ const PHRASES = [
   '看一眼，记住它，再把它找出来', '听清楚，看仔细，是哪一个字', '在数字板上拿一个数放进去',
   '先听一句话，定用加还是用减', '把十位和个位分别填上',
   '今天做过啦，明天再来',
+  // 读那一屏：没有一句写在屏幕上，豆子被点时才说
+  '点一句，它念给你听',
   '我们已经连着来了好几天，今天再来一次吧',
   // 读一页：他说一遍 → 小土豆照着他的读一遍 → 他判断像不像。
   // 小土豆念的是什么，由 pages.json 同页的另一个词给出，不在这份清单里
@@ -81,11 +83,14 @@ const CARRIER = new Map([['wo3', { said: '是，我', keep: 'tail' }]]);
 
 /**
  * 英语的音色与语速。中文 −20% 是给「听懂指令」留的余量，英语整句照抄会拖得不像话。
- * 短语与教卡例句取同一档：−30% 是两个词还分得开、整句仍像人说话的位置。
- * 引擎的下限是 −50%，再往下时长不变。
+ * −40%：家长与孩子在真机上听过两档后的取值（－30% 仍快）。
+ * 引擎的下限是 −50%，再往下时长不再变——要更清楚只能靠停颐切句。
  */
 export const EN_VOICE = 'en-US-AriaNeural';
-const EN_RATE = '-30%';
+const EN_RATE = '-40%';
+
+/** 中文默认 −20%；诗再慢一档，一秒钟 2 个半音节上下（见 .cognition/world/voice.md） */
+const POEM_RATE = '-45%';
 
 /**
  * @param {URL} root 仓库根目录（带结尾斜杠的 URL）
@@ -105,6 +110,11 @@ export function collectLines(root) {
   const addVoiced = (key, voice, rate) => {
     if (!key || lines.has(key)) return;
     lines.set(key, { said: key, voice, rate });
+  };
+  /** 只换语速、不换嗓音：诗比练习念得慢，但还得是小土豆那把嗓子 */
+  const addSlower = (key, rate) => {
+    if (!key || lines.has(key)) return;
+    lines.set(key, { said: key, rate });
   };
 
   // 识字读音：轻声字只能喂汉字本身（见 pinyin.ts spokenChar）
@@ -147,6 +157,12 @@ export function collectLines(root) {
   // 一页词：识字关与拼音关的产物，孩子的收尾要听见自己读的这一页
   for (const page of Object.values(read('src/learn/data/pages.json'))) {
     for (const word of page) add(word.w);
+  }
+
+  // 读的诗：一句一条，孩子点哪句念哪句。念诗比念指令慢一档：句读要听得出来，
+  // 否则七言的节奏与五言一样，诗就只剩一串字
+  for (const reading of read('src/learn/data/readings.json')) {
+    for (const line of reading.lines) addSlower(line.zh, POEM_RATE);
   }
 
   // 教词卡：每关三个字，每个字两个词。词与它后面的那句话都要念——

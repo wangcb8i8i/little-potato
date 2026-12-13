@@ -9,8 +9,10 @@ import { isReviewId, reviewLevel, type ReviewBank } from '@/learn/review';
 import { HomePage, type HomeStation } from '@/pages/Home/HomePage';
 import { CatalogPage } from '@/pages/Catalog/CatalogPage';
 import { LessonPage, type LessonLevel } from '@/pages/Lesson2/LessonPage';
+import { ReadPage } from '@/pages/Read/ReadPage';
+import { READINGS, anotherReading, type Reading } from '@/learn/readings';
 
-type View = 'entry' | 'catalog' | 'lesson';
+type View = 'entry' | 'catalog' | 'lesson' | 'read';
 
 /** 一关管的单元：拼音看音节、识字看字、算术看题号、英语看句子 */
 const unitsFor = (level: LessonLevel) => {
@@ -29,6 +31,10 @@ export function LibraryApp() {
   const [book, setBook] = useState<Book>(loadBook);
   const [view, setView] = useState<View>('entry');
   const [level, setLevel] = useState<LessonLevel | null>(null);
+  const [reading, setReading] = useState<Reading>(() => {
+    const at = Math.floor(Math.random() * READINGS.length);
+    return READINGS[at] ?? READINGS[0];
+  });
   const today = dayKey();
 
   const commit = useCallback((next: Book) => {
@@ -140,6 +146,16 @@ export function LibraryApp() {
     );
   }
 
+  if (view === 'read') {
+    return (
+      <ReadPage
+        reading={reading}
+        onExit={() => setView('entry')}
+        onAnother={() => setReading((now) => anotherReading(now.id))}
+      />
+    );
+  }
+
   if (view === 'catalog') {
     return (
       <CatalogPage
@@ -155,5 +171,12 @@ export function LibraryApp() {
     );
   }
 
-  return <HomePage stations={stops} onPick={pickStation} onParents={() => setView('catalog')} />;
+  return (
+    <HomePage
+      stations={stops}
+      onPick={pickStation}
+      onRead={() => setView('read')}
+      onParents={() => setView('catalog')}
+    />
+  );
 }

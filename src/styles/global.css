@@ -82,8 +82,8 @@ button:disabled {
 
 .dev-hint {
   position: fixed;
-  left: var(--space-3);
-  bottom: var(--space-2);
+  left: 12px;
+  bottom: 8px;
   margin: 0;
   font-size: var(--font-xs);
   color: var(--color-text-muted);

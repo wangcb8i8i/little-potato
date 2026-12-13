@@ -190,6 +190,16 @@ export type Item =
       options: number[];
     }
   | {
+      /** 反向位值：给十捆与根，选这个数 */
+      kind: 'math-place-rev';
+      id: string;
+      unit: string;
+      value: number;
+      tens: number;
+      ones: number;
+      options: number[];
+    }
+  | {
       kind: 'char-build';
       id: string;
       unit: string;

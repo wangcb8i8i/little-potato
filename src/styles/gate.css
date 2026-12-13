@@ -15,8 +15,8 @@
   gap: 14px;
   padding: 28px 24px;
   border-radius: var(--radius-md);
-  background: var(--paper);
-  box-shadow: 0 6px 0 rgba(43, 51, 42, 0.1);
+  background: var(--card);
+  box-shadow: var(--lift-m);
 }
 
 .gate__name {
@@ -43,7 +43,7 @@
 
 /* 光换边框颜色不算焦点：橙色边与家底只差 1.6:1 */
 .gate__input:focus {
-  border-color: var(--color-primary-strong);
+  border-color: var(--color-focus);
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }

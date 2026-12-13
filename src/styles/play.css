@@ -15,6 +15,21 @@
   display: flex;
   flex-direction: column;
   color: #2c4630;
+
+  /* 一屏的高度预算。四份先分好，剩下的才是题面——顶栏、纸头、纸脚、草地都不许被内容撑开。
+     题板上每个零件都从 --cell 与 --gap 派生，所以矮屏一起收、宽屏一起放，不留各自的例外 */
+  --top-pad: clamp(0.75rem, 3.5vh, 2.625rem);
+  --top-gap: clamp(0.5rem, 1.5vh, 0.875rem);
+  --top: calc(var(--top-pad) + var(--tap-min) + var(--top-gap));
+  --ground: clamp(4.5rem, 13vh, 8.75rem); /* 草地：花与豆子的立足处 */
+  --head: clamp(2.75rem, 8vh, 5.5rem); /* 纸头：那一行字 */
+  --foot: clamp(0.5rem, 1.5vh, 1.25rem); /* 纸脚 */
+  --avail: calc(100dvh - var(--top) - var(--ground) - var(--head) - var(--foot));
+  /* 一个零件的名义尺寸。所有牌、槽、格、字都从它派生 */
+  --cell: clamp(2.25rem, calc(var(--avail) / 13), 4.5rem);
+  /* 纸脚右下角那一个动作占多高。它为「一个角」让位，不为「一条带」让位 */
+  --action: clamp(3.5rem, calc(var(--cell) * 1.5), 4.5rem);
+  --gap: clamp(0.35rem, calc(var(--cell) * 0.26), 1.1rem);
 }
 
 .play__sky {
@@ -45,45 +60,6 @@
   background: #c4dcb1;
 }
 
-.play__cloud {
-  position: absolute;
-  background: #fff;
-  border-radius: 999px;
-  opacity: 0.9;
-}
-.play__cloud::before,
-.play__cloud::after {
-  content: '';
-  position: absolute;
-  background: inherit;
-  border-radius: 50%;
-}
-.play__cloud::before {
-  left: 16%;
-  bottom: 36%;
-  width: 46%;
-  height: 160%;
-}
-.play__cloud::after {
-  right: 14%;
-  bottom: 40%;
-  width: 34%;
-  height: 130%;
-}
-.play__cloud--a {
-  left: 8%;
-  top: 13%;
-  width: 8.25rem;
-  height: 2.625rem;
-}
-.play__cloud--b {
-  right: 10%;
-  top: 21%;
-  width: 6.25rem;
-  height: 2rem;
-  opacity: 0.6;
-}
-
 /* ---------- 顶栏：三段圆点，不用阿拉伯数字 ---------- */
 .play__top {
   position: relative;
@@ -92,19 +68,25 @@
   align-items: center;
   gap: 0.875rem;
   /* 上边留够：豆子答对时会往上弹，贴到视口边就等于没反应 */
-  padding: 2.625rem 1.375rem 0.875rem;
+  padding: var(--top-pad) 1.375rem var(--top-gap);
 }
 .play__grow {
   flex: 1;
 }
+/* 出口是纸片，不是一行小字：孩子还不认字，认形状与位置 */
 .play__exit {
-  font-size: 0.8125rem;
-  color: #4d6650;
-  padding: 0.5rem 0.625rem;
-  min-height: 2.75rem;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 0.625rem;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink-2);
+  box-shadow: var(--lift-s);
+}
+.play__exit:active {
+  transform: translateY(3px);
+  box-shadow: none;
 }
 .play__rules {
   font-size: 0.8125rem;
@@ -120,12 +102,94 @@
 .play__body {
   position: relative;
   z-index: 2;
-  flex: 1;
+  /* 这条道的高度由场地给，不由内容给：内容再高也不许把它顶出屏幕 */
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* 纸：题面与揭晓都在这张纸上。它的高度上限就是那条道，超不过去。
+   左右内边是这一屏唯一的一条竖线：那一行字、题面、角标全对它 */
+.play__paper {
+  --paper-pad: clamp(0.75rem, 3vw, 1.75rem);
+  position: relative;
+  padding: 0 var(--paper-pad);
+  width: var(--stage-w, min(1160px, 94vw));
+  height: 100%;
+  max-height: 100%;
+  margin-top: -0.625rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0.375rem 0 rgba(43, 51, 42, 0.1);
+}
+
+/* 题面区：纸里唯一能缩的那一格。装得下就居中，装不下从上往下排 */
+.play__stage {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-bottom: 1.5rem;
+  justify-content: safe center;
+  /* 纸脚留的是一个角的高度：题面在「纸头以下、角标以上」的区间居中，空出来的读作边距 */
+  padding: calc(var(--head) + var(--gap)) 0 calc(var(--action) + var(--gap) + var(--foot));
+  /* 尺寸算错时宁可截题面，也不让它画到草地上：截在纸里看得见，漏到草上就说不通 */
+  overflow: hidden;
+}
+
+/* 题面本身：--fit 是最后一档。尺子摆完还高就整体缩一档（地板 0.85），不裁、不漏、不滚 */
+.play__fit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+  transform: scale(var(--fit, 1));
+  /* 贴顶缩：居中缩的话下半截照样越界 */
+  transform-origin: 50% 0;
+}
+
+/* 宽而矮：题面与作答并排，竖着只花最高的那一块 */
+@media (max-height: 560px) and (min-width: 640px) {
+  .play__fit {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+  .play__stage {
+    --fit-floor: 0.7;
+  }
+  /* 一行六个字：横过来时宽度有的是，缺的是高度 */
+  .play__fit .charfield {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: min(100%, 34rem);
+  }
+}
+
+/* 纸脚右下角：「下一步」的锚点。它不在流里，所以不挤压题面；
+   每次出现都在同一处，孩子记住的是这个位置，不是某个按钮的样式 */
+.play__action {
+  position: absolute;
+  right: var(--paper-pad);
+  bottom: var(--paper-pad);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+/* 草地：花与豆子的立足处。它自己占一份高度，谁也不来抢 */
+.play__ground {
+  position: relative;
+  flex: 0 0 var(--ground);
+  z-index: 3;
 }
 
 .play__bean {
@@ -498,10 +562,44 @@
 /* ---------- 拼音：拼合轨道 ---------- */
 .board {
   display: grid;
-  grid-template-columns: 132px 1fr 132px;
+  grid-template-columns: minmax(0, 8.25rem) minmax(0, 1fr) minmax(0, 8.25rem);
   gap: 1.625rem;
   align-items: center;
-  width: min(58.75rem, 94vw);
+  width: min(58.75rem, 92vw);
+}
+
+/* 三列放不下时改三行：两个候选池上下排，中间的轨道收窄。
+   让最窄的屏也拿得到两边的候选，不出界、不少一列 */
+@media (max-width: 620px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+  .board > .siding {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .board > .siding > span {
+    width: 100%;
+    text-align: center;
+    background: transparent;
+  }
+  .board > .siding > .blk {
+    flex: 1 1 0;
+    min-width: 3.5rem;
+  }
+  .railbox {
+    height: auto;
+  }
+  .merge {
+    gap: 0.625rem;
+    padding: 0.5rem;
+  }
+  .out {
+    width: 4.25rem;
+  }
 }
 .siding {
   display: flex;
@@ -514,7 +612,7 @@
   letter-spacing: 0.06em;
 }
 .blk {
-  min-height: 3.5rem;
+  min-height: clamp(var(--tap-min), calc(var(--cell) * 1.2), 5rem);
   border-radius: 0.75rem;
   background: #fff;
   font-size: 1.5625rem;
@@ -524,9 +622,12 @@
 .blk:hover {
   transform: translateY(-3px);
 }
+/* 已选不是「对了」：墨色的牌压下去一档，绿留给判定 */
 .blk.is-picked {
-  background: #d9f0e4;
-  box-shadow: 0 0.3125rem 0 #7fc49b;
+  background: var(--card);
+  color: var(--ink-1);
+  box-shadow: 0 0 0 2px var(--ink-2), var(--lift-s);
+  transform: translateY(2px);
 }
 /* 判过之后：选错的那块变红，正确的两块描绿边——孩子要能一眼看出差在哪 */
 .blk.is-wrong {
@@ -547,16 +648,7 @@
   display: grid;
   place-items: center;
 }
-.rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 0.625rem;
-  border-radius: 0.375rem;
-  background: repeating-linear-gradient(90deg, #c6b598 0 14px, transparent 14px 28px);
-}
-/* 中间这三位站在纸上，把背后的虚线轨道挡住——否则虚线从块之间穿过去，像扎了一根线 */
+/* 中间这三位站在纸上，不再画一根从两头穿过去的轨道：两头只剩两个灰点，读起来是碎片 */
 .merge {
   position: relative;
   display: flex;
@@ -568,10 +660,10 @@
 /* 槽是等着的坑：白底 + 一道虚线边。原来的浅绿底压在米纸上只有 1.1:1，
    孩子看不见「往这儿放」 */
 .slot {
-  width: 3.875rem;
-  min-height: 3.875rem;
+  width: clamp(2.75rem, calc(var(--cell) * 0.95), 3.875rem);
+  min-height: clamp(2.75rem, calc(var(--cell) * 0.95), 3.875rem);
   border-radius: var(--radius-sm);
-  border: 3px dashed #b3c4b6;
+  border: 3px dashed var(--color-border-strong);
   display: grid;
   place-items: center;
   font-size: var(--t-5);
@@ -590,10 +682,10 @@
 }
 /* 结果是「拼出来的那一个」：比槽重一档，但还不是判定色 */
 .out {
-  width: 5.75rem;
-  min-height: 3.875rem;
+  width: clamp(4.25rem, calc(var(--cell) * 1.4), 5.75rem);
+  min-height: clamp(2.75rem, calc(var(--cell) * 0.95), 3.875rem);
   border-radius: var(--radius-sm);
-  border: 3px solid #e3d9c4;
+  border: 3px solid var(--color-border-strong);
   display: grid;
   place-items: center;
   font-size: var(--t-5);
@@ -648,10 +740,10 @@
    墨色不是绿的——实心绿已经是「对了」那句话，动作再来一个绿，判定就没话了；
    圆形仍然是故意的：方形的判定块在上一屏刚亮过，同一个形状会把两件事混成一件 */
 .replay-go {
-  margin-top: 1.375rem;
-  width: 6rem;
+  width: clamp(3.5rem, calc(var(--cell) * 1.5), 6rem);
   height: 6rem;
   border-radius: 50%;
+  height: clamp(3.5rem, calc(var(--cell) * 1.5), 6rem);
   background: var(--go);
   color: #fff;
   box-shadow: 0 0.3125rem 0 var(--go-c);
@@ -661,9 +753,8 @@
 }
 
 /* 答对之后的第二拍：这一下交给他念。
-   位置就是箭头的位置——他习惯了「这里出现东西就该点」，不用学一套新手势。 */
+   它长在纸心（题面下），不是纸脚角标——角标只有一个身份：往下。 */
 .saybeat {
-  margin-top: 1.125rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -754,8 +845,8 @@
 }
 .pickrail__card {
   position: relative;
-  min-width: clamp(4.5rem, 11vw, 7.25rem);
-  height: 6rem;
+  min-width: clamp(4rem, 11vw, 7.25rem);
+  height: clamp(3.5rem, calc(var(--cell) * 1.5), 6rem);
   border-radius: 1rem;
   background: #fff;
   font-size: clamp(1.375rem, 3vw, 1.875rem);
@@ -781,11 +872,13 @@
 
 /* ---------- 花带：奖励长在场地里 ---------- */
 .band {
-  padding-bottom: 0.5rem;
-  position: relative;
+  position: absolute;
+  left: 50%;
+  bottom: 0.5rem;
+  transform: translateX(-50%);
   width: min(60rem, 94vw);
-  height: 7rem;
-  flex: none;
+  /* 花带的顶不超过草地的顶：这条道就是它的地盘 */
+  height: calc(var(--ground) - 1rem);
 }
 .flower {
   position: absolute;
@@ -948,12 +1041,6 @@
   }
 }
 
-@media (max-height: 780px) {
-  .band {
-    height: 5.75rem;
-  }
-}
-
 /* ---------- 十格阵：算术教卡上的可数之物 ----------
    两行五格，一格一个点。凑十、退位讲的是「差几个到十」——
    这句话孩子听不懂，但格子里空着几格，他数得清 */
@@ -961,23 +1048,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.125rem;
-  margin-top: 1.125rem;
+  gap: var(--gap);
+  --fc: clamp(1.75rem, calc(var(--cell) * 0.72), 2.5rem);
 }
 
 .frame__cells {
   display: grid;
-  grid-template-columns: repeat(5, 2.5rem);
-  grid-template-rows: repeat(2, 2.5rem);
-  gap: 0.375rem;
+  grid-template-columns: repeat(5, var(--fc));
+  grid-template-rows: repeat(2, var(--fc));
+  gap: calc(var(--fc) * 0.15);
 }
 
+/* 格子外面的点：没有格子。两列往下铺，多出来的裁掉——数得清就行，
+   不许长成一根竖条把整屏撑高（那正是把纸顶出屏幕的那一根） */
 .frame__loose {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, var(--fc));
+  grid-auto-rows: var(--fc);
   align-content: center;
-  gap: 0.375rem;
-  max-width: 5.75rem;
+  gap: calc(var(--fc) * 0.15);
+  max-height: calc(var(--fc) * 2.15);
+  overflow: hidden;
   padding-left: 0.25rem;
   border-left: 2px dashed #cdbfa4;
 }
@@ -985,8 +1076,8 @@
 .frame__cell {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--fc);
+  height: var(--fc);
   border-radius: 0.5rem;
   border: 2px solid #e3d9c4;
   background: #fff;
@@ -1005,8 +1096,8 @@
 }
 
 .frame__dot {
-  width: 1.375rem;
-  height: 1.375rem;
+  width: calc(var(--fc) * 0.55);
+  height: calc(var(--fc) * 0.55);
   border-radius: 50%;
   background: var(--ink-1);
 }

@@ -11,7 +11,7 @@
   /* 纸的中段就是这一屏的舞台：题面在上一格，三条回声吃下面那一半。
      宽度按视口收（94vw），不按父亲的 100%：场地的 body 是整屏宽，纸上还有边距，
      用 100% 会让最外面的牌出血。高度不用 flex:1 撑满——会把题面顶去压那行字 */
-  width: min(53.75rem, 94vw);
+  width: min(53.75rem, 88vw);
 }
 
 /* 题面：整块可点，点它就再听一遍。它是场上唯一带字的东西 */
@@ -23,10 +23,10 @@
   width: 100%;
   min-height: 84px;
   padding: 10px 22px;
-  border: 3px solid var(--color-border-strong);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--paper);
-  box-shadow: var(--lift-s);
+  background: var(--card);
+  box-shadow: var(--lift-m);
   color: var(--ink-1);
   transition:
     transform 0.14s,
@@ -76,16 +76,15 @@
   justify-content: center;
   flex: 1;
   min-height: 200px;
-  border: 3px solid var(--color-border-strong);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--paper);
+  background: var(--card);
   box-shadow: var(--lift-s);
   color: #b6a68f;
   transition:
     transform 0.14s,
-    border-color 0.14s,
-    background 0.14s,
     box-shadow 0.14s,
+    background 0.14s,
     color 0.14s;
 }
 
@@ -124,9 +123,8 @@
 /* 第二下之前：整块从纸上抬起来。
    抬起来才是「就是它」——边色加深给不认字的孩子看，等于没给 */
 .enhear__card.is-armed {
-  transform: translateY(-4px);
-  box-shadow: var(--lift-m);
-  border-color: var(--ink-1);
+  transform: translateY(-6px);
+  box-shadow: var(--lift-m), 0 0 0 3px var(--ink-2);
 }
 
 .enhear__card.is-armed .enhear__dot {
@@ -135,16 +133,16 @@
 }
 
 .enhear__card.is-right {
-  border-color: var(--right);
   background: #f2fbee;
   color: var(--right-c);
+  box-shadow: var(--lift-s), 0 0 0 3px var(--right);
   transform: none;
 }
 
 .enhear__card.is-wrong {
-  border-color: #d9756c;
   background: #fdf1ef;
   color: #b4544a;
+  box-shadow: var(--lift-s), 0 0 0 3px #d9756c;
   transform: none;
 }
 
@@ -171,9 +169,10 @@
   align-items: center;
   gap: 10px;
   padding: 8px 18px 8px 10px;
-  border: 2px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--paper);
+  background: var(--card);
+  box-shadow: var(--lift-s);
   color: var(--color-text-muted);
 }
 
@@ -205,10 +204,10 @@
   align-items: center;
   gap: 12px;
   padding: 14px 26px;
-  border: 3px solid var(--color-border-strong);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--paper);
-  box-shadow: var(--lift-s);
+  background: var(--card);
+  box-shadow: var(--lift-m);
   color: var(--ink-1);
 }
 
