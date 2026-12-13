@@ -93,13 +93,17 @@ function speakOfPiece(part: string): string | null {
 function teachLine(card: TeachCard, isMath: boolean): string[] {
   if (isMath) return [card.speak];
   const pieces = card.parts.map(speakOfPiece).filter((speak): speak is string => !!speak);
-  const words = (card.words ?? []).flatMap((word) => [word.speak, word.said]);
+  // 只读词本身：例句是「想多听一句」时点出来的，不该压在这一屏唯一的那一遍里
+  const words = (card.words ?? []).map((word) => word.speak);
   const example = card.example ? [card.example] : [];
   const ways = (card.ways ?? []).map((way) => way.say);
   return [...pieces, card.speak, ...words, ...example, ...ways];
 }
 
-  /** 一次课最多回炉几题：多了这趟就变成错题集中营 */
+  /** 教屏上「可以往下」最晚什么时候出现：读得再长，也不能让屏上没有可点的东西 */
+const TEACH_WAIT_MS = 4000;
+
+/** 一次课最多回炉几题：多了这趟就变成错题集中营 */
 const RETRY_BUDGET = 3;
 
 /** 哪些题型的那句话可以再听一遍：题面是声音的都要，题面是形或算式的无物可重听 */
@@ -306,13 +310,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const written = useRef(new Set<string>());
   /** 单题型关换不了题型，只能靠天色与一次停住换口气 */
   const [warm, setWarm] = useState(false);
-  /** 教词卡上的开口：他把那两个词跟着说一遍，卡上的按钮才换成「往下」 */
-  const [saidIt, setSaidIt] = useState(false);
+  /** 教卡念完了：箭头才出来。念之前给按钮，孩子会直接跳过唯一要听的那一遍 */
+  const [heardAll, setHeardAll] = useState(false);
   const [beat, setBeat] = useState(false);
   const [praise, setPraise] = useState('');
   const [replayDone, setReplayDone] = useState(false);
   const [done, setDone] = useState(false);
-  /** 中途按了「今天先到这里」：不直接送回首页，先走一遍收尾 */
+  /** 中途按了「回草地」：不直接送回首页，先走一遍收尾 */
   const [leaving, setLeaving] = useState(false);
   /** 做完全部题之后的第三拍：他当老师教小土豆。空=这趟没东西可教，直接收尾 */
   const [teaching, setTeaching] = useState<TeachRound[] | null>(null);
@@ -498,7 +502,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     setTone({ at: null, tone: null });
     setToneWord(null);
     setReplayDone(false);
-    setSaidIt(false);
+    setHeardAll(false);
     setPose(null);
     setReaction(null);
     setNextReady(false);
@@ -515,8 +519,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     if (!screen) return;
     // 先说要干什么，再念这道题本身：孩子不认字，任务句是他唯一能知道「这屏要干什么」的通道
     const hint = instructionOf(screen);
-    if (screen.kind === 'teach') playSequence([hint, ...teachLine(screen.card, isMath)], { muted });
-    else {
+    if (screen.kind === 'teach') {
+      playSequence([hint, ...teachLine(screen.card, isMath)], { muted });
+    } else {
       // 英语的「说」教的是一轮对话：小豆先问（英文、再中文），再给要跟的那句（同样两遍）
       const exchange =
         screen.item.kind === 'en-say'
@@ -529,6 +534,18 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     }
     // 语音没念完他还没开始想：分级的计时起点是这一刻，不是屏幕出现那一下
     armQuiet();
+
+    // 教屏的箭头等声音念完才出来：念之前摆一个按钮，孩子会先点它、再听。
+    // 但朗读最长能到十秒，屏上一直没有可点的东西，他会以为卡住了——四秒封顶
+    if (screen.kind === 'teach') {
+      const token = quietToken.current;
+      void whenQuiet().then(() => {
+        if (quietToken.current === token) setHeardAll(true);
+      });
+      later(() => {
+        if (quietToken.current === token) setHeardAll(true);
+      }, TEACH_WAIT_MS);
+    }
 
     // 闪现回忆：等任务句念完再亮字。指令还没说完字就没了，等于没给
     if (screen.kind === 'item' && screen.item.kind === 'char-flash') {
@@ -1382,6 +1399,10 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
   // 走完与中途离开看到的是同一片草：花是这一趟真开过的，「回草地」是这趟唯一的出口
   if (done || leaving) {
+    // 今天读下来的词与明天要再见的那几块常常是同一批：同一张单子不摆两遍
+    const todayWords = pageNow.current.map((unit) => unit.text);
+    const laterWords = soonUnits.map((unit) => unit.text);
+    const onlyLater = laterWords.filter((text) => !todayWords.includes(text));
     return (
       <div className="play lesson2 is-finish">
         <div className="play__sky">
@@ -1409,9 +1430,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           {flowers > 0 && <FlowerBand slots={slots} shown={flowers} grows={grows} />}
           {/* 识字关已经把那几个词摊在本子上了，再念一遍是重复 */}
           {/* 「拼」是拼音的动作。英语收尾读的是几句现成的话，说「拼出来的」就不成立 */}
-          {!leaving && !isChar && pageNow.current.length > 0 && (
+          {!leaving && !isChar && todayWords.length > 0 && (
             <p className="finish__next">
-              今天你拼出来的词：<b>{pageNow.current.map((unit) => unit.text).join(' · ')}</b>
+              今天你拼出来的词：<b>{todayWords.join(' · ')}</b>
+              {/* 明天要见的与今天重合时只留半句：同一串词在一张纸上不摆两遍 */}
+              {onlyLater.length === 0 ? ' ——明天还见' : null}
             </p>
           )}
           {!leaving && isEn && saidCount.current > 0 && (
@@ -1419,11 +1442,13 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               今天你开口说了 <b>{saidCount.current}</b> 次
             </p>
           )}
-          <p className="finish__next">
-            {/* 英语的到期单位是一个场合，不是一块字：说「这几块」就把它说成了别的东西 */}
-            {isEn ? '明天再说一遍' : '明天还会见到这几块'}：
-            <b>{soonUnits.map((unit) => unit.text).join('、') || '新的内容'}</b>
-          </p>
+          {(isEn || todayWords.length === 0 || onlyLater.length > 0) && (
+            <p className="finish__next">
+              {/* 英语的到期单位是一个场合，不是一块字：说「这几块」就把它说成了别的东西 */}
+              {isEn ? '明天再说一遍' : '明天还会见到这几块'}：
+              <b>{(onlyLater.length > 0 ? onlyLater : laterWords).join('、') || '新的内容'}</b>
+            </p>
+          )}
           {/* 上面几句是孩子的；这一行是给家长的——他不在旁边，也看得见今天卡在哪 */}
           <p className="finish__parent">
             <span>给家长</span>
@@ -1519,7 +1544,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </button>
         )}
         <button type="button" className="play__exit" onClick={() => setLeaving(true)}>
-          今天先到这里
+          回草地
         </button>
       </div>
 
@@ -1544,9 +1569,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           {screen.kind === 'item' && REPLAYABLE.has(screen.item.kind) && (
             <Ear onTap={() => speakQuestion(screen.item)} />
           )}
-          <span className="line__text">
-            {sayBeat || (saidIt && screen.kind === 'teach') ? SAY_HINT : write ? WRITE_HINT : hint}
-          </span>
+          <span className="line__text">{sayBeat ? SAY_HINT : write ? WRITE_HINT : hint}</span>
         </div>
 
         {screen.kind === 'teach' && (
@@ -1566,22 +1589,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
                     }
               }
             />
-            <button
-              type="button"
-              className="btn btn--go"
-              onClick={() => {
-                const words = screen.card.words ?? [];
-                if (!words.length || saidIt) {
-                  advance();
-                  return;
-                }
-                // 跟着说一遍：不是考，不判对错。念的是词，不说答案也不要他读句子
-                setSaidIt(true);
-                playSequence([SAY_HINT, ...words.map((word) => word.speak)], { muted });
-              }}
-            >
-              {screen.card.words?.length && !saidIt ? '跟着说一遍' : '会了，往下'}
-            </button>
           </>
         )}
 
@@ -1840,7 +1847,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
         )}
 
         {/* 什么时候往下，由孩子的手指头决定：答对之后与重演之后是同一个箭头 */}
-        {((phase === 'right' && nextReady) || (phase === 'replay' && replayDone)) && (
+        {((phase === 'right' && nextReady) ||
+          (phase === 'replay' && replayDone) ||
+          (screen.kind === 'teach' && heardAll)) && (
           <button type="button" className="replay-go" onClick={advance} aria-label="往下">
             <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden>
               <path

@@ -128,10 +128,17 @@ export type TeachCard = {
   /**
    * 英语卡才填：一句带这个短语的英文。
    *
-   * 零基础听不懂句子没关系——他听的是「这团声音指的是这张图」。
-   * 不配中文：屏幕一旦变成中英混排，这一科到底在教哪个语言就不存在了。
+   * 零基础听不懂句子没关系——他听的是「这团声音指的是这个短语」。
    */
   example?: string;
+  /**
+   * 算术卡才填：十格阵。凑十与退位讲的是「差几个到十」，那句话说出来孩子听不懂，
+   * 得让他在屏上数。
+   *
+   * inside：格子里摆着的点；empty：格子里空着的那几格；
+   * extra：格子外面另摆的点；spent：被划掉的那几个点。
+   */
+  frame?: { inside: number; empty?: number; extra?: number; spent?: number };
   /**
    * 算术卡才填：同一道题的两条路。
    *
@@ -177,12 +184,12 @@ export const PINYIN_LEVELS: Level[] = [
     goal: '听到一个音，能把声母和韵母推到一起',
     pool: ofPool('single'),
     teach: [
-      { parts: ['b', 'a'], display: ['ba'], speak: 'ba1', note: '两块一撞，就成了一个音' },
-      { parts: ['m', 'a'], display: ['ma'], speak: 'ma1', note: '声母在前，韵母在后' },
-      { parts: ['d', 'i'], display: ['di'], speak: 'di1', note: '换一块声母，音就变了' },
-      { parts: ['p', 'a'], display: ['pa'], speak: 'pa1', note: 'p 的呼读音是 po' },
-      { parts: ['t', 'a'], display: ['ta'], speak: 'ta1', note: 't 的呼读音是 te' },
-      { parts: ['f', 'a'], display: ['fa'], speak: 'fa1', note: 'f 的呼读音是 fo' },
+      { parts: ['b', 'a'], display: ['bā'], speak: 'ba1', note: 'b 轻轻一带，接上 a，就是 bā。别把 b 读成「波」' },
+      { parts: ['m', 'a'], display: ['mā'], speak: 'ma1', note: '声母在前，韵母在后' },
+      { parts: ['d', 'i'], display: ['dī'], speak: 'di1', note: '换一块声母，音就变了' },
+      { parts: ['p', 'a'], display: ['pā'], speak: 'pa1', note: 'p 的呼读音是 po' },
+      { parts: ['t', 'a'], display: ['tā'], speak: 'ta1', note: 't 的呼读音是 te' },
+      { parts: ['f', 'a'], display: ['fā'], speak: 'fa1', note: 'f 的呼读音是 fo' },
     ],
     practice: 12,
     kinds: ['blend', 'pick'],

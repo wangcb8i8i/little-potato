@@ -26,8 +26,8 @@ export const HINTS = {
   'en-say': '听一遍，跟着他说',
 } as const;
 
-/** 教卡那几屏的一句 */
-export const TEACH_HINT = '先看一遍，跟着读';
+/** 教卡那几屏的一句：这一屏没有要他读的动作，读完的是答对之后那一拍 */
+export const TEACH_HINT = '先听一遍';
 
 /**
  * 注音题的一句。

@@ -1,18 +1,9 @@
-import { Suspense, lazy } from 'react';
 import { LibraryApp } from '@/pages/Library/LibraryApp';
 
 /**
- * 开发期的原型页面只在这里挂载。
- * 生产构建里 import.meta.env.DEV 是 false，整个动态 import 会被摇掉——
- * 线上不该存在这些页面，也不该有人能从产物里翻出来。
+ * 只有一条路：草地 → 今天这一趟 → 回草地。家长那一侧从「大人」的门进。
+ * 开发期的原型验完就删，不挂在仓库里等第二个人去分辨哪一套是真的。
  */
-const DevRoutes = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DevRoutes')) : null;
-
 export default function App() {
-  if (!DevRoutes) return <LibraryApp />;
-  return (
-    <Suspense fallback={null}>
-      <DevRoutes />
-    </Suspense>
-  );
+  return <LibraryApp />;
 }

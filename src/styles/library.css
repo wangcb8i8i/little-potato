@@ -92,6 +92,13 @@
   border-color: var(--color-primary);
 }
 
+/* 今天做过了：字退一档，不加勾——这一栏不是成绩单，是今天的安排 */
+.lib__due-item[data-done='true'] {
+  color: var(--color-text-muted);
+  background: transparent;
+  border-style: dashed;
+}
+
 .lib__more {
   min-height: 2.75rem;
   padding: 0.1875rem 0.5rem;
@@ -188,6 +195,15 @@
   background: rgba(255, 255, 255, 0.6);
 }
 
+/* 一关都还没开的那几组退一色：家长要看见的是「走到哪儿了」，不是 33 个并列的名字 */
+.lib__group-btn[data-new='true'] .lib__group-name {
+  color: var(--color-text-muted);
+}
+
+.lib__group-btn[data-new='true'] .lib__group-meta {
+  color: #9a8b76;
+}
+
 .lib__group-name {
   font-size: var(--t-4);
   font-weight: 700;
@@ -265,6 +281,39 @@
   letter-spacing: 0.01em;
 }
 
+/* 关名是按钮，但不长得像按钮：没有底色、没有边框，只有一个展开的三角 */
+.lib__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.lib__caret {
+  width: 0;
+  height: 0;
+  border-left: 0.4375rem solid currentColor;
+  border-top: 0.3125rem solid transparent;
+  border-bottom: 0.3125rem solid transparent;
+  opacity: 0.5;
+  transition: rotate var(--motion-fast) ease;
+}
+
+.lib__fold[aria-expanded='true'] .lib__caret {
+  rotate: 90deg;
+}
+
+.lib__fold:disabled {
+  cursor: default;
+  color: var(--color-text-muted);
+}
+
 /* 状态只标「碰过没碰过」：在学一题一个暖点，没碰过的什么都不画——
    零不是一种状态，是还没发生 */
 .lib__state {
@@ -302,7 +351,7 @@
   width: 0.5625rem;
   height: 0.5625rem;
   border-radius: 50%;
-  background: var(--go);
+  background: var(--right);
 }
 
 .lib__goal {
@@ -355,7 +404,7 @@
   color: var(--color-text-muted);
 }
 
-/* 抽查是「这一关的某几题」的事，不是这一关的事：降成一行小字，退到进关左边 */
+/* 关名就是展开那一关单元（以前这里还有一个「抽查」按钮：一行两个动作，两个字都读不懂） */
 .lib__row .lib__link {
   align-self: center;
   margin: 0;
@@ -633,8 +682,8 @@ button.tcard__block:active {
 
 .go-on {
   margin-top: 1.875rem;
-  background: #6dd3b0;
-  box-shadow: 0 0.3125rem 0 #45a887;
+  background: var(--go);
+  box-shadow: 0 0.3125rem 0 var(--go-c);
 }
 
 /* ---------- 标调 ---------- */
@@ -670,7 +719,7 @@ button.tcard__block:active {
 
 .letter.is-answer {
   background: #fff;
-  color: #2f7d55;
+  color: var(--right-c);
   box-shadow: 0 0.375rem 0 #7fc49b, 0 0 0 0.25rem rgba(63, 159, 110, 0.45);
 }
 
@@ -698,7 +747,7 @@ button.tcard__block:active {
   width: 2.875rem;
   height: 1.25rem;
   fill: none;
-  stroke: #3f9f6e;
+  stroke: var(--right);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -708,9 +757,11 @@ button.tcard__block:active {
   line-height: 1;
 }
 
+/* 选中是「记号」，不是「对了」：橙和绿不能换着用 */
 .mark.is-picked {
-  background: #6dd3b0;
-  box-shadow: 0 0.3125rem 0 #45a887;
+  background: var(--mark);
+  color: #4a2c05;
+  box-shadow: 0 0.3125rem 0 #c9801c;
 }
 
 .mark.is-wrong {
@@ -874,7 +925,7 @@ button.tcard__block:active {
 
 .write__live {
   fill: none;
-  stroke: #3f9f6e;
+  stroke: var(--right);
   stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -915,12 +966,18 @@ button.tcard__block:active {
 /* 给家长的那一句：与孩子那几行用一根细线隔开——两种读者，两套语言 */
 /* 给家长的那一行：换读者，不换场景。一根横线压在中间会把这一屏切成两块，
    分开两种读者的是一枚小标签和一行更小的字 */
+/* 给家长的那一句是贴在纸边的一张便条：与孩子的庆祝不是一件事，就不该长得一样 */
 .finish__parent {
-  margin: 1.375rem 0 0;
-  max-width: 40rem;
-  padding: 0 0.5rem;
+  margin: 1.75rem auto 0;
+  max-width: 34rem;
+  padding: 0.875rem 1.125rem 1rem;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--lift-s);
+  rotate: -0.6deg;
   font-size: var(--t-2);
-  color: var(--ink-3);
+  color: var(--ink-2);
   line-height: 1.7;
   text-align: left;
 }
@@ -1607,15 +1664,15 @@ button.tcard__block:active {
 }
 
 .charcard.is-right {
-  background: var(--go);
+  background: var(--right);
   color: #fff;
-  box-shadow: 0 0.375rem 0 var(--go-c);
+  box-shadow: 0 0.375rem 0 var(--right-c);
 }
 
 .charcard.is-wrong {
-  background: #e0796b;
+  background: var(--wrong);
   color: #fff;
-  box-shadow: 0 0.375rem 0 #b5503f;
+  box-shadow: 0 0.375rem 0 var(--wrong-c);
 }
 
 .compose {
@@ -1649,7 +1706,7 @@ button.tcard__block:active {
 .family-radical {
   font-family: var(--font-kai);
   font-size: 2.875rem;
-  color: #3f9f6e;
+  color: var(--right);
   background: #fff;
   border-radius: 1rem;
   padding: 0.25rem 1.125rem;
@@ -1798,8 +1855,9 @@ button.tcard__block:active {
 }
 
 .opcard.is-picked {
-  background: #6dd3b0;
-  box-shadow: 0 0.375rem 0 #45a887;
+  background: var(--mark);
+  color: #4a2c05;
+  box-shadow: 0 0.375rem 0 #c9801c;
 }
 
 .place {
@@ -1915,7 +1973,7 @@ button.tcard__block:active {
 
 .chip.is-solid {
   background: #d9f2e5;
-  color: #2f7d55;
+  color: var(--right-c);
   box-shadow: 0 0.1875rem 0 #a9d8c2;
 }
 
@@ -2103,7 +2161,7 @@ button.tcard__block:active {
 }
 
 .teacher__btn.is-yes {
-  color: #3f9f6e;
+  color: var(--right);
 }
 
 .teacher__btn.is-no {

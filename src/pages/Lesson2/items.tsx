@@ -291,6 +291,84 @@ export function ToneWordBoard({
  * 识字卡走另一半：一个结果（字）+ 它的词。词是这一科要教的东西，
  * 不是角落里的装饰——所以它和字同在一行大字里，每个词都能单独点听。
  */
+/**
+ * 十格阵：两行五格。凑十与退位讲的就是「差几个到十」，
+ * 这句话他听不懂，但格子里空着几格，他数得清。
+ *
+ * 四种点各有各的样子：原本在十里的（墨）、后来搬进来的（橙，记号色）、
+ * 拿走的（空心的，划一道）、还没进来的（虚线空格）。
+ */
+export type FrameState = {
+  /** 格子里原本摆着的点 */
+  inside: number;
+  /** 格子里空着的那几格 */
+  empty?: number;
+  /** 格子外面另摆的点 */
+  extra?: number;
+  /** 补进空格里的点（凑十时搬进来的） */
+  arrived?: number;
+  /** 后来加在格子外面的点 */
+  added?: number;
+  /** 从格子里拿走的点 */
+  goneInside?: number;
+  /** 从格子外面拿走的点 */
+  goneExtra?: number;
+};
+
+export function TenFrame({
+  inside,
+  empty = 0,
+  extra = 0,
+  arrived = 0,
+  added = 0,
+  goneInside = 0,
+  goneExtra = 0,
+}: FrameState) {
+  const cells = Array.from({ length: 10 }, (_, i) => i);
+  return (
+    <div className="frame" aria-hidden>
+      <div className="frame__cells">
+        {cells.map((i) => {
+          const filled = i < inside;
+          const hollow = !filled && i < inside + empty;
+          if (filled) {
+            const gone = i >= inside - Math.min(goneInside, inside);
+            return (
+              <span key={i} className="frame__cell is-on">
+                <i className={gone ? 'frame__dot is-gone' : 'frame__dot'} />
+              </span>
+            );
+          }
+          if (!hollow) return <span key={i} className="frame__cell" />;
+          const came = i < inside + Math.min(arrived, empty);
+          return (
+            <span key={i} className="frame__cell is-empty">
+              {came && <i className="frame__dot is-new" />}
+            </span>
+          );
+        })}
+      </div>
+      {extra + added > 0 && (
+        <div className="frame__loose">
+          {Array.from({ length: extra + added }, (_, i) => {
+            const late = i >= extra;
+            const gone = !late && i < Math.min(goneExtra, extra);
+            return (
+              <span key={i} className="frame__cell is-on">
+                <i
+                  className={['frame__dot', gone ? 'is-gone' : '', late ? 'is-new' : '']
+                    .filter(Boolean)
+                    .join(' ')}
+                />
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TeachBoard({
   card,
   onHear,
@@ -310,6 +388,7 @@ export function TeachBoard({
     words?: { text: string; py?: string; speak: string; said: string }[];
     example?: string;
     ways?: { name: string; say: string; steps: string[] }[];
+    frame?: FrameState;
     picture?: { letter?: string };
   };
   onHear: () => void;
@@ -345,6 +424,7 @@ export function TeachBoard({
           ))}
         </div>
       </div>
+      {card.frame && <TenFrame {...card.frame} />}
       {card.py && <p className="tcard__py">{card.py}</p>}
       {card.ways && (
         <div className="ways">
@@ -373,7 +453,7 @@ export function TeachBoard({
           <SpeakerGlyph size={16} />
         </button>
       )}
-      <p className="tcard__note">{card.note}</p>
+      {card.note && <p className="tcard__note">{card.note}</p>}
       {card.words && (
         <div className="tcard__words">
           {card.words.map((word) => (
@@ -717,6 +797,11 @@ export function StepsBoard({
     return <span className={wrong ? 'blank is-wrong' : 'blank is-filled'}>{slot(i)}</span>;
   };
   const sign = item.op === '+' ? '+' : '−';
+  /**
+   * 帧跟着他填的那个数动：凑十搬进来的点是橙的，退位拿走的点划一道。
+   * 这一步不是装饰——「先凑到 10」这句话他读不懂，能读懂的只有格子。
+   */
+  const frame = frameOfSteps(item, filled);
   return (
     <div className="eq eq--steps">
       <span className="eq__given">
@@ -727,8 +812,38 @@ export function StepsBoard({
         = {item.a} {sign} {blank(0)} {sign} {blank(1)}
       </span>
       <small>{item.op === '+' ? (item.a < 20 ? '先凑到 10' : '先凑到整十') : item.a < 20 ? '先减到 10' : '先减到整十'}</small>
+      {frame && <TenFrame {...frame} />}
     </div>
   );
+}
+
+/**
+ * 两步题的那张帧：只画得出一个十的时候（20 以内）。
+ *
+ * 凑十：八是原本的，两个空格是缺口；填了第一个数，空格里就搬进来两个点。
+ * 退位：十在格子里、零头在外面；先减零头，外面那几个就划掉，再减格子里那几个。
+ * 一百以内要两副十格阵，画不好就不画——宁可不给，不给一张错的图。
+ */
+function frameOfSteps(item: Extract<Item, { kind: 'math-steps' }>, filled: number[]): FrameState | null {
+  if (item.a > 20 || item.b > 20) return null;
+  const [first, second] = filled;
+  if (item.op === '+') {
+    const base = item.a % 10 === 0 ? 10 : item.a;
+    const need = 10 - base;
+    return {
+      inside: base,
+      empty: need,
+      arrived: first === undefined ? 0 : Math.min(first, need),
+      added: second ?? 0,
+    };
+  }
+  const extra = item.a % 10;
+  return {
+    inside: Math.min(item.a, 10),
+    extra,
+    goneExtra: first === undefined ? 0 : Math.min(first, extra),
+    goneInside: second ?? 0,
+  };
 }
 
 /** 填空：整道算式摆出来，空在等号右边 */

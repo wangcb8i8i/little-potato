@@ -21,8 +21,9 @@ const unitsFor = (level: LessonLevel) => {
 };
 
 /**
- * 新链路：孩子面前只有两块场地（拼音 / 识字），家长从目录里挑。
- * 挂在 ?next=1 后面，旧的首页与三站一课完全不动。
+ * 孩子面前是今天这一趟：拼音 · 识字 · 英语 · 算术，顺序固定。
+ * 进哪一关由排程定，不让孩子在四个科目里挑——挑科目是家长在目录里做的事。
+ * 拼音走完之后那一块就放下，不再出现在这一趟里。
  */
 export function LibraryApp() {
   const [book, setBook] = useState<Book>(loadBook);
@@ -60,21 +61,6 @@ export function LibraryApp() {
     [book, commit, today],
   );
 
-  /** 这一科的入口：今天有到期的，先把复习做掉；没有才进新关 */
-  const enterBank = useCallback(
-    (bank: ReviewBank) => {
-      const review = reviewLevel(bank, book, today);
-      if (review) {
-        enter(review);
-        return;
-      }
-      const next =
-        bank === 'pinyin' ? nextPinyin : bank === 'char' ? nextChar : bank === 'en' ? nextEn : nextMath;
-      if (next) enter(next);
-    },
-    [book, enter, nextChar, nextEn, nextMath, nextPinyin, today],
-  );
-
   /** 「再玩一关」要真的换一关：把当前这一关再上一遍，孩子会重又碰到同一批字 */
   const playNext = useCallback(() => {
     if (!level) return;
@@ -97,36 +83,44 @@ export function LibraryApp() {
     if (next) enter(next);
   }, [level, enter, nextOf]);
 
-  /** 三站各自的「今天走过没」「是不是接着上次」——首页只指路，不讲进度 */
-  const stations = useMemo<HomeStation[]>(() => {
-    const groups = [
-      { key: 'pinyin', name: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[], next: nextPinyin },
-      { key: 'char', name: '识字', levels: CHAR_LEVELS as readonly LessonLevel[], next: nextChar },
-      { key: 'math', name: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[], next: nextMath },
-      { key: 'en', name: '英语', levels: EN_LEVELS as unknown as readonly LessonLevel[], next: nextEn },
+  /** 拼音还有没稳的关，就先走拼音；走完了，这一块不再出现在今天的路上 */
+  const pinyinSolid = PINYIN_LEVELS.every(
+    (level) => standing(book, level.pool, level.id, today, 'syl').state === 'solid',
+  );
+
+  /** 今天这一趟：顺序固定。到期先复习；没有到期的，才走这一科的下一关 */
+  const plan = useMemo(() => {
+    const pick = (bank: ReviewBank, next: LessonLevel | null) =>
+      reviewLevel(bank, book, today) ?? next;
+    const stops: { key: string; name: string; icon: string; level: LessonLevel | null }[] = [
+      { key: 'pinyin', name: '拼音', icon: 'pinyin', level: pick('pinyin', nextPinyin) },
+      { key: 'char', name: '识字', icon: 'char', level: pick('char', nextChar) },
+      { key: 'en', name: '英语', icon: 'en', level: pick('en', nextEn) },
+      { key: 'math', name: '算术', icon: 'math', level: pick('math', nextMath) },
     ];
-    const lastAt = groups.map((g) =>
-      g.levels.reduce((best, l) => {
-        const day = book.enteredAt[l.id];
-        return day && day > best ? day : best;
-      }, ''),
-    );
-    const latest = lastAt.reduce((best, day, i) => (day > lastAt[best] ? i : best), 0);
-    return groups.map((g, i) => ({
-      key: g.key,
-      name: g.name,
-      // 到期的日子在顶上：这一科点进去先是复习，不是下一关
-      next: reviewLevel(g.key as ReviewBank, book, today) ? '复习' : (g.next ? g.next.title : null),
-      doneToday: g.levels.some((l) => book.enteredAt[l.id] === today),
-      resume: lastAt[i] !== '' && i === latest && !!g.next,
+    // 拼音只是认字的前置：走完就退场，剩下的三块站满一天
+    return pinyinSolid ? stops.filter((stop) => stop.key !== 'pinyin') : stops;
+  }, [book, nextChar, nextEn, nextMath, nextPinyin, pinyinSolid, today]);
+
+  const stops = useMemo<HomeStation[]>(() => {
+    // 今天还没做的那一站里，最靠前的一块抬起一条缝：他要看的地方只有一处
+    const first = plan.findIndex((stop) => stop.level && book.enteredAt[stop.level.id] !== today);
+    return plan.map((stop, i) => ({
+      key: stop.key,
+      name: stop.name,
+      icon: stop.icon,
+      next: stop.level ? stop.level.title : null,
+      doneToday: stop.level ? book.enteredAt[stop.level.id] === today : true,
+      resume: i === first,
     }));
-  }, [book, today, nextPinyin, nextChar, nextMath, nextEn]);
+  }, [book, plan, today]);
 
   const pickStation = useCallback(
     (key: string) => {
-      enterBank(key as ReviewBank);
+      const stop = plan.find((one) => one.key === key);
+      if (stop?.level) enter(stop.level);
     },
-    [enterBank],
+    [enter, plan],
   );
 
   if (view === 'lesson' && level) {
@@ -161,5 +155,5 @@ export function LibraryApp() {
     );
   }
 
-  return <HomePage stations={stations} onPick={pickStation} onParents={() => setView('catalog')} />;
+  return <HomePage stations={stops} onPick={pickStation} onParents={() => setView('catalog')} />;
 }

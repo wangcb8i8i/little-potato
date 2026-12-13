@@ -135,9 +135,9 @@
 }
 
 .enhear__card.is-right {
-  border-color: var(--go);
+  border-color: var(--right);
   background: #f2fbee;
-  color: var(--go-c);
+  color: var(--right-c);
   transform: none;
 }
 

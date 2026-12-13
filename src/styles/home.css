@@ -1,5 +1,5 @@
 /* 首页：一块空地，四样东西放在远近不同的位置上，小豆站在最前面。
-   孩子认形状（圆牌、方卡、石板、长条），关名只给家长（sign__sub）。
+   孩子认形状（圆牌、方卡、石板、长条），牌面只留科目名：关名在家长目录里。
    没有路：四条线连一个点，画出来的是一张连线图，不是一个地方。 */
 
 .home {
@@ -232,36 +232,31 @@
 .sign[data-side='c'] {
   animation-delay: 0.17s;
 }
-.sign[data-side='d'] {
-  animation-delay: 0.24s;
-}
 
-/* 四样东西，四种剪影：孩子先认形状，再认字。
-   四块一模一样的方牌排成一排，就是一行按钮 */
+/* 四样东西，四种剪影：孩子先认形状，再认字。形状跟着这块场地走，不跟着位置走——
+   拼音走完之后场上少一块，剩下的三块不该跟着挪形状 */
 .sign[data-side='a'] .sign__board {
   border-radius: 50%;
   aspect-ratio: 1;
-  justify-content: center;
   padding: 0.75rem 0.875rem;
 }
 .sign[data-side='b'] .sign__board {
   border-radius: var(--radius-sm);
   aspect-ratio: 1.04;
-  justify-content: center;
 }
 .sign[data-side='c'] .sign__board {
-  /* 石板：底下多一道厚边 */
-  border-bottom: 14px solid var(--board-edge);
-  padding-bottom: 0.1875rem;
-}
-.sign[data-side='d'] .sign__board {
-  /* 旗：右端削出燕尾。它是四样东西里唯一没有底边的东西——
-     一块布挂在杆上，和一块木牌立在地上，本来就是两件事 */
+  /* 旗：右端削出燕尾。一块布挂在杆上，和一块木牌立在地上，本来就是两件事 */
   border-radius: 0;
   clip-path: polygon(0 0, 82% 0, 100% 50%, 82% 100%, 0 100%);
   box-shadow: none;
   filter: drop-shadow(0 5px 0 var(--board-edge));
   padding: 0.8125rem 2.125rem 0.6875rem 1.125rem;
+}
+.sign[data-side='d'] .sign__board {
+  /* 石板：底下多一道厚边 */
+  border-bottom: 14px solid var(--board-edge);
+  aspect-ratio: 1.04;
+  padding-bottom: 0.1875rem;
 }
 
 @keyframes home-rise {
@@ -283,6 +278,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.125rem;
   box-shadow: 0 0.3125rem 0 var(--board-edge);
   transition: translate 0.12s, box-shadow 0.16s, filter 0.3s;
@@ -299,29 +295,15 @@
 }
 
 .sign__name {
-  margin-top: 0.25rem;
+  margin-top: 0.375rem;
   /* 烙字：跟着字号放大会顶破牌面，见台账「判为有意」 */
-  font-size: 21px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-indent: 0.14em;
   color: #54330f;
 }
 
-.sign__sub {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  /* 同上：它是牌面的一部分，不是正文 */
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: #6b4423;
-  /* 列向 flex 的子项默认不肯缩到内容以下：少了这一行，长关名会顶着牌面溢出去 */
-  min-width: 0;
-  width: 100%;
-  text-align: center;
-}
 
 .sign__post {
   position: relative;
@@ -342,6 +324,12 @@
   translate: -50% 0;
   border-radius: 50%;
   background: rgba(74, 96, 58, 0.18);
+}
+
+/* 今天该去的那一块：抬起来一条缝。没有第二个记号，不写字 */
+.sign[data-resume='true'] .sign__board {
+  translate: 0 -6px;
+  box-shadow: 0 0.6875rem 0 var(--board-edge);
 }
 
 .sign:active .sign__board,
@@ -375,40 +363,9 @@
 .sign[data-done='true'] .sign__name {
   color: #4a6644;
 }
-.sign[data-done='true'] .sign__sub {
-  color: #4a6644;
-}
 .sign[data-done='true'] .sign__icon {
   color: #5b7d52;
   background: #f4faf0;
-}
-
-/* 接着上次：牌子右上挂一面小旗 */
-.sign__flag {
-  display: none;
-}
-.sign[data-resume='true'] .sign__flag {
-  display: block;
-  position: absolute;
-  z-index: 2;
-  top: -0.875rem;
-  right: 0.875rem;
-  width: 2.125rem;
-  height: 1.4375rem;
-  /* 一面纸旗：一个平色。比牌面深一档，否则压在木牌上就看不见了 */
-  background: #dd7f1a;
-  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
-  transform-origin: 0 50%;
-  animation: home-flag 2.6s ease-in-out infinite;
-}
-@keyframes home-flag {
-  0%,
-  100% {
-    transform: rotate(-5deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
 }
 
 .sign:disabled {
@@ -543,14 +500,20 @@
 .home__parents {
   position: absolute;
   right: 1rem;
-  bottom: 0.75rem;
+  top: 1rem;
   z-index: 7;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-parent);
-  padding: 0.625rem 1rem;
-  border-radius: var(--radius-pill);
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm);
+  /* 门牌也是纸：一个平色、一道硬边、一点抬。它不是孩子的按钮，所以字小、颜色退 */
+  background: #fffdf6;
+  border: 1.5px solid rgba(63, 90, 65, 0.42);
+  box-shadow: 0 0.1875rem 0 rgba(63, 90, 65, 0.18);
   font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   color: #3f5a41;
 }
 
@@ -578,7 +541,7 @@
   height: 9%;
 }
 .home__parents:hover {
-  background: rgba(255, 255, 255, 0.7);
+  background: #fffdf6;
 }
 
 /* ---------- 竖屏：同一套构图，拉高天空 ---------- */
@@ -617,7 +580,6 @@
   .bean--idle .bean__lids,
   .bean--idle .bean__leaf,
   .sign,
-  .sign[data-resume='true'] .sign__flag,
   .home__bubble i {
     animation: none;
   }
@@ -645,9 +607,6 @@
     letter-spacing: 0.04em;
     text-indent: 0.04em;
   }
-  .sign__sub {
-    display: none;
-  }
   .sign__post {
     width: 0.8125rem;
     height: 2.75rem;
@@ -674,26 +633,27 @@
   bottom: 64%;
 }
 
-/* 四样东西：近的一对在下、在外，远的一对在上、向内收 */
+/* 今天这一趟：四块牌子从左往右走，近的一对在下、远的一对在上。
+   拼音走完之后场上只剩三块——少一块是排程的结果，不是把它挪走了 */
 .sign[data-side='a'] {
-  left: 34%;
-  bottom: 41%;
-  --s: 0.88;
+  left: 17%;
+  bottom: 13%;
+  --s: 1.02;
 }
 .sign[data-side='b'] {
-  left: 18%;
-  bottom: 12%;
-  --s: 1.1;
+  left: 38%;
+  bottom: 40%;
+  --s: 0.88;
 }
 .sign[data-side='c'] {
-  left: 82%;
-  bottom: 12%;
-  --s: 1.1;
+  left: 62%;
+  bottom: 40%;
+  --s: 0.88;
 }
 .sign[data-side='d'] {
-  left: 66%;
-  bottom: 41%;
-  --s: 0.88;
+  left: 83%;
+  bottom: 13%;
+  --s: 1.02;
 }
 
 /* 小豆站在路口最前面：全场最大的那个 */
@@ -702,4 +662,44 @@
   bottom: 6%;
   scale: 1.5;
   z-index: 6;
+}
+
+/* ---------- 竖屏 ----------
+   横屏的远近靠左右排开；竖屏只有一条竖着的中轴，同样的摆法会剩下半屏空天，
+   四块牌子缩在中间。把地平线推上去，牌子按屏宽放大，仍是「近的一对在下、远的一对在上」 */
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/4) {
+  .home__ground--near {
+    height: 78%;
+  }
+  .home__far {
+    bottom: 78%;
+  }
+  .sign {
+    width: clamp(7.5rem, 24vw, 12rem);
+  }
+  .sign__icon {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+  .sign__name {
+    font-size: 26px;
+  }
+  /* 竖屏没有横着排的余地：四块牌子走一条之字路，从下面往上，左一块右一块。
+     一路往上而不是一路往下：他点完一块回到草地，眼睛自然落回上一格 */
+  .sign[data-side='a'] {
+    left: 26%;
+    bottom: 8%;
+  }
+  .sign[data-side='b'] {
+    left: 74%;
+    bottom: 24%;
+  }
+  .sign[data-side='c'] {
+    left: 26%;
+    bottom: 40%;
+  }
+  .sign[data-side='d'] {
+    left: 74%;
+    bottom: 56%;
+  }
 }

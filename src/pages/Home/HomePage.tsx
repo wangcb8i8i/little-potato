@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Bean } from '@/components/Bean';
 import { playOrSpeak } from '@/speech/clips';
 
-/** 一站：孩子只看图标与「走过没」，关名只给家长 */
+/** 一站：孩子只看图标与「走过没」。关名只进 aria-label 与家长目录 */
 export type HomeStation = {
   key: string;
   name: string;
+  /** 牌面上的图标认哪一样：拼音 / 识字 / 英语 / 算术 */
+  icon: string;
   /** 这一科下一个该做的关名；null = 这一科已经都稳了 */
   next: string | null;
   doneToday: boolean;
@@ -126,7 +128,7 @@ export function HomePage({ stations, onPick, onParents }: Props) {
 
       <div className="home__signs">
         {stations.map((s, i) => {
-          const Icon = ICONS[s.key] ?? IconPinyin;
+          const Icon = ICONS[s.icon] ?? IconPinyin;
           const side = ['a', 'b', 'c', 'd'][i] ?? 'a';
           return (
             <button
@@ -140,13 +142,11 @@ export function HomePage({ stations, onPick, onParents }: Props) {
               aria-label={s.next ? `${s.name}，${s.next}` : `${s.name}，都稳了`}
               onClick={() => pick(s)}
             >
-              <span className="sign__flag" aria-hidden />
               <span className="sign__board">
                 <span className="sign__icon">
                   <Icon />
                 </span>
                 <span className="sign__name">{s.name}</span>
-                <span className="sign__sub">{s.next ?? '都稳了'}</span>
               </span>
               <span className="sign__post" aria-hidden />
             </button>
@@ -171,8 +171,9 @@ export function HomePage({ stations, onPick, onParents }: Props) {
         <Bean size={150} idle mood={leaving ? 'happy' : 'calm'} />
       </button>
 
-      <button type="button" className="home__parents" onClick={onParents}>
-        家长看目录
+      {/* 大人那一侧的门：右上角，一小片纸。它不是给孩子看的，所以不摆在路上 */}
+      <button type="button" className="home__parents" onClick={onParents} aria-label="家长看目录">
+        大人
       </button>
     </div>
   );

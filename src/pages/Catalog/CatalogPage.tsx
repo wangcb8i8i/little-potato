@@ -18,10 +18,11 @@ import { loadSessions, type SessionRecord } from '@/learn/sessionLog';
 import { Bean } from '@/components/Bean';
 import type { LessonLevel } from '@/pages/Lesson2/LessonPage';
 
+/** 「稳」是课里的话，家长读的是「记牢」 */
 const STATE_LABEL: Record<string, string> = {
   new: '还没开',
   learning: '在学',
-  solid: '已稳',
+  solid: '记牢了',
 };
 
 /** 一关管的单元：拼音看音节、识字看字、算术看题号、英语看句子 */
@@ -33,11 +34,12 @@ const unitsFor = (level: LessonLevel) => {
 };
 const blockedOf = (level: LessonLevel) => ('blocked' in level ? level.blocked : undefined);
 
+/** 页签的顺序跟着孩子那三站走：语文（拼音 → 识字）→ 英语 → 算术。两边不许打架 */
 const BANKS = [
   { key: 'pinyin', name: '拼音', levels: PINYIN_LEVELS as readonly LessonLevel[] },
   { key: 'char', name: '识字', levels: CHAR_LEVELS as readonly LessonLevel[] },
+  { key: 'en', name: '英语', levels: EN_LEVELS as readonly LessonLevel[] },
   { key: 'math', name: '算术', levels: MATH_LEVELS as unknown as readonly LessonLevel[] },
-  { key: 'en', name: '英语', levels: EN_LEVELS as unknown as readonly LessonLevel[] },
 ] as const;
 
 type BankKey = (typeof BANKS)[number]['key'];
@@ -114,6 +116,30 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     [book, today, lastRun],
   );
 
+  /**
+   * 今天这一趟的三站：与孩子首页那三块牌子是同一份排程。
+   * 它不替家长决定顺序，只是把「今天该走哪三关」摆出来——不摆，他就得自己在 95 行里找。
+   */
+  const todayTrip = useMemo(() => {
+    const rowsOf = (key: string) => banks.find((bank) => bank.key === key)?.rows ?? [];
+    const open = (rows: Row[]) => rows.filter((row) => !row.blocked);
+    const pinyinRows = open(rowsOf('pinyin'));
+    const charRows = open(rowsOf('char'));
+    const pinyinSolid = pinyinRows.length > 0 && pinyinRows.every((row) => row.stand.state === 'solid');
+    const pick = (rows: Row[]) =>
+      rows.find((row) => row.stand.due > 0) ?? rows.find((row) => row.stand.state !== 'solid') ?? rows[0];
+    // 与孩子首页那四块牌子同一份排程：拼音走完之后退场，其余三块站满一天
+    const stops = [
+      { key: 'pinyin', name: '拼音', row: pick(pinyinRows) },
+      { key: 'char', name: '识字', row: pick(charRows) },
+      { key: 'en', name: '英语', row: pick(open(rowsOf('en'))) },
+      { key: 'math', name: '算术', row: pick(open(rowsOf('math'))) },
+    ];
+    return (pinyinSolid ? stops.filter((stop) => stop.key !== 'pinyin') : stops).filter((stop) =>
+      Boolean(stop.row),
+    );
+  }, [banks]);
+
   const groups = useMemo(() => {
     const rows = banks.find((bank) => bank.key === 'char')?.rows ?? [];
     const byId = new Map(rows.map((row) => [row.level.id, row]));
@@ -165,7 +191,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
 
   /** 一行只说这个人真能看的：没碰过的关，三个数字说同一件事 */
   const metaOf = (row: Row) => {
-    const parts = [`已稳 ${row.stand.solid}/${row.stand.total} 个`];
+    const parts = [`记牢 ${row.stand.solid}/${row.stand.total} 个`];
     if (row.stand.seen === 0) {
       parts.push('还没做过');
     } else {
@@ -220,7 +246,17 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     <li key={row.level.id} className={row.blocked ? 'lib__row is-blocked' : 'lib__row'}>
       <div className="lib__main">
         <div className="lib__name">
-          {row.name}
+          {/* 关名自己就是那个开关：一行一个动作，展开的三角是形状不是字 */}
+          <button
+            type="button"
+            className="lib__fold"
+            aria-expanded={spread === row.level.id}
+            disabled={Boolean(row.blocked)}
+            onClick={() => setSpread(spread === row.level.id ? null : row.level.id)}
+          >
+            {row.name}
+            <span className="lib__caret" aria-hidden />
+          </button>
           <span className="lib__state" data-state={row.stand.state}>
             {STATE_LABEL[row.stand.state]}
           </span>
@@ -229,14 +265,6 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
         <p className="lib__meta">{row.blocked ? row.blocked : metaOf(row)}</p>
         {spread === row.level.id && spreadOf(row)}
       </div>
-      <button
-        type="button"
-        className="lib__link"
-        disabled={Boolean(row.blocked)}
-        onClick={() => setSpread(spread === row.level.id ? null : row.level.id)}
-      >
-        抽查
-      </button>
       <button
         type="button"
         className="lib__go"
@@ -252,6 +280,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
     <li key={group.name} className="lib__group">
       <button
         type="button"
+        data-new={group.rows.every((row) => row.stand.state === 'new') ? 'true' : undefined}
         className="lib__group-btn"
         onClick={() => {
           setOpenGroup(group.name);
@@ -261,7 +290,7 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
         <span className="lib__group-name">{group.name}</span>
         <span className="lib__group-meta">
           {group.rows.length} 关 · {group.chars} 字
-          {group.solid > 0 && ` · 已稳 ${group.solid} 关`}
+          {group.solid > 0 ? ` · 记牢 ${group.solid} 关` : ' · 还没开'}
         </span>
       </button>
     </li>
@@ -285,12 +314,36 @@ export function CatalogPage({ book, onEnter, onExit, onReset, onBook }: Props) {
       </header>
 
       <div className="lib__facts">
+        {/* 家长只问两件事：这些天来没来、一共记牢了多少。数字放前面，不包在句子里 */}
         <p className="lib__fact">
-          共 {total} 关，已经稳了 {solid} 关 ·{' '}
-          {week.runs > 0
-            ? `最近 7 天：${week.days} 天有练习，共 ${week.runs} 趟`
-            : '最近 7 天还没有练习'}
+          这七天来了 <b>{week.days}</b> 天、<b>{week.runs}</b> 趟 · 记牢了{' '}
+          <b>
+            {solid}/{total}
+          </b>{' '}
+          关
         </p>
+
+        {todayTrip.length > 0 && (
+          <ul className="lib__due">
+            <li className="lib__due-label">今天这一趟：</li>
+            {todayTrip.map((stop) => {
+              const done = book.enteredAt[stop.row.level.id] === today;
+              return (
+                <li key={stop.key}>
+                  <button
+                    type="button"
+                    className="lib__due-item"
+                    onClick={() => onEnter(stop.row.level)}
+                    data-done={done ? 'true' : undefined}
+                  >
+                    {stop.name} · {stop.row.name}
+                    {done ? ' · 今天做过了' : ''}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         {dueRows.length > 0 && (
           <ul className="lib__due">

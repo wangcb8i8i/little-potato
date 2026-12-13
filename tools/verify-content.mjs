@@ -618,12 +618,13 @@ check('教词在课里：每关至少三张教词卡，每张两个词，排在�
   return `${CHAR_LEVELS.length} 关各至少 3 张卡`;
 });
 
-check('教完请他开一次口：那一处写在课里', () => {
-  // 开口在 JSX 里，数据与计划都看不到它。这一条只是线头：拔掉就等于没人请他开口
+check('教屏只有一个出口，而且它在声音念完之后', () => {
+  // 教屏上摆一个实体按钮，孩子就会先点它、再听——那一屏唯一要做的事就是听
   const page = readFileSync(new URL('../src/pages/Lesson2/LessonPage.tsx', import.meta.url), 'utf8');
-  assert(page.includes('跟着说一遍'), '教词卡上没有「跟着说一遍」那一下');
-  assert(page.includes('SAY_HINT'), '开口那一拍没有它的任务句');
-  return '教词卡 → 跟说';
+  assert(!page.includes('跟着说一遍'), '教屏上又出现了「跟着说一遍」的按钮');
+  assert(page.includes('screen.kind === \'teach\' && heardAll'), '教屏的箭头没有等声音念完');
+  assert(page.includes('SAY_HINT'), '答对之后请他开口那一拍没有任务句');
+  return '教屏：听完才出箭头；开口在答对之后';
 });
 
 check('算术数字板：答案的名次不能总落在中间', () => {
@@ -851,6 +852,30 @@ check('一关题量不超过 12 题', () => {
   return `${rows.length} 关，最长 ${Math.max(...rows.map(([, , n]) => n))} 题`;
 });
 
+check('十格阵上的点是数得出来的', () => {
+  const mathTeach = read('src/learn/data/mathTeach.json');
+  let frames = 0;
+  for (const [id, cards] of Object.entries(mathTeach)) {
+    for (const card of cards) {
+      if (!card.frame) continue;
+      frames += 1;
+      const { inside, empty = 0, extra = 0, goneInside = 0, goneExtra = 0 } = card.frame;
+      assert(inside >= 0 && inside <= 10, `${id}：格子里摆了 ${inside} 个点`);
+      assert(inside + empty <= 10, `${id}：点加空格超过十格`);
+      assert(extra >= 0, `${id}：格子外面是负的点`);
+      assert(goneInside + goneExtra <= inside + extra, `${id}：划掉的点比摆出来的多`);
+      // 卡片右边写的是结果：要么「点加外面的点，减掉划掉的」正好是它，
+      // 要么「摆着的点 + 空着的格」正好是它——凑十那一张，那两个点就是还空着的两格
+      const out = Number(card.display[0]);
+      const byDots = inside + extra - goneInside - goneExtra;
+      const byFill = inside + empty - goneInside - goneExtra;
+      assert(byDots === out || byFill === out, `${id}：点数对不上 ${out}（${inside}+${empty}/${extra}-${goneInside}-${goneExtra}）`);
+    }
+  }
+  assert(frames >= 4, `十格阵只有 ${frames} 张：凑十与退位各要两张`);
+  return `${frames} 张十格阵，点与结果一致`;
+});
+
 check('示范卡的话都说得完整', () => {
   // note 是那一屏家长唯一能读到的句子；以「是」收尾＝半句话（单部件字的「右边是」后面什么都没有）
   const mathTeach = read('src/learn/data/mathTeach.json');
@@ -860,11 +885,13 @@ check('示范卡的话都说得完整', () => {
     ...Object.entries(mathTeach).flatMap(([id, list]) => list.map((card) => [id, card])),
   ];
   for (const [id, card] of cards) {
+    // 独体字没有部件可讲，宁可不写也不写一句「它不能再拆开」——那句话教的是定义，不是这个字
+    if (!card.note.trim() && card.parts.length === 0) continue;
     assert(card.note.trim().length > 0, `${id}: 示范卡没有 note`);
     // 部件名一律裹「」：不裹就分成不了「右边是「是」」（合法）和「右边是 」（半句）
     assert(!/[是中为和，、]\s*$/.test(card.note.trim()), `${id}：「${card.note}」收在半句上`);
   }
-  return `${cards.length} 张卡的 note`;
+  return `${cards.length} 张卡的 note（独体字留白）`;
 });
 
 // ---------- 算术：退位减的两条路 ----------
@@ -1131,7 +1158,7 @@ check('每道口算题与情境题都有音频', () => {
 
 check('新链路的固定台词都有音频', () => {
   const lines = [
-    '先看一遍，跟着读',
+    '先听一遍',
     '听一听，把两块推到中间',
     '听一听，标在哪、是第几声',
     '听一听，是哪一个',
@@ -2067,8 +2094,9 @@ section('英语 enScenes.json');
 const enLevels = read('src/learn/data/enScenes.json');
 const enLines = enLevels.flatMap((level) => level.lines.map((line) => ({ ...line, level: level.id })));
 
-check('九关，一关一个场合，每关三句三接', () => {
-  assert(enLevels.length === 9, `实际 ${enLevels.length} 关`);
+check('一关一个场合，每关三句三接', () => {
+  // 关数只保证「撑得住每天一关」：少于两周的存量，第二周就开始断粮
+  assert(enLevels.length >= 14, `只排了 ${enLevels.length} 关，撑不住两周`);
   for (const level of enLevels) {
     assert(level.lines.length === 3, `${level.id} 有 ${level.lines.length} 句`);
     assert(level.turns.length === 3, `${level.id} 有 ${level.turns.length} 轮对话`);

@@ -75,7 +75,7 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-/** 教：每张卡一个字。有部件的讲部件，独体的讲字形从哪来。 */
+/** 教：每张卡一个字。有部件就讲部件；独体字没有可讲的，卡片自己会说话 */
 function teachCardOf(ch: string): TeachCard {
   const entry = CHAR_BY_CH.get(ch);
   const made = COMPOSE_BY_RESULT.get(ch);
@@ -90,7 +90,7 @@ function teachCardOf(ch: string): TeachCard {
         ? `「${ch}」左边是「${entry.parts[0]}」，右边是「${entry.parts[1]}」`
         : entry?.parts.length === 1
           ? `「${ch}」里面有一个「${entry.parts[0]}」`
-          : `「${ch}」是一个不能再拆开的字`,
+          : '',
   };
 }
 

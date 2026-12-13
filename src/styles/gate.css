@@ -62,7 +62,7 @@
 
 .gate__go:active {
   transform: translateY(3px);
-  box-shadow: 0 2px #d99a2c;
+  box-shadow: 0 2px var(--go-c);
 }
 
 .gate__hint {
