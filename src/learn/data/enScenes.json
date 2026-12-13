@@ -994,6 +994,432 @@
     ]
   },
   {
+    "id": "en-wake",
+    "bank": "en",
+    "title": "起床",
+    "goal": "叫人起来、说自己醒了、想再睡一会儿",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Wake up!",
+        "when": "叫人起床",
+        "near": [
+          {
+            "text": "Get up!",
+            "why": "换了个动词"
+          },
+          {
+            "text": "Wake up now!",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "醒醒！"
+      },
+      {
+        "text": "I'm awake.",
+        "when": "说自己醒了",
+        "near": [
+          {
+            "text": "I'm away.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "I'm awake now.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "我醒了。"
+      },
+      {
+        "text": "Five more minutes.",
+        "when": "想再睡一会儿",
+        "near": [
+          {
+            "text": "Five more hours.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "Ten more minutes.",
+            "why": "第一个词不一样"
+          }
+        ],
+        "zh": "再睡五分钟。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Are you awake?",
+        "answer": "I'm awake.",
+        "zh": "你醒了吗？"
+      },
+      {
+        "ask": "Time to get up!",
+        "answer": "Five more minutes.",
+        "zh": "该起床了！"
+      },
+      {
+        "ask": "Mm... the sun is up.",
+        "answer": "Wake up!",
+        "zh": "嗯……太阳都出来了。"
+      }
+    ]
+  },
+  {
+    "id": "en-name",
+    "bank": "en",
+    "title": "问名字",
+    "goal": "问名字、说自己是谁、把朋友介绍过去",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "What's your name?",
+        "when": "问名字",
+        "near": [
+          {
+            "text": "What's your game?",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "What's your name, Mum?",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "你叫什么名字？"
+      },
+      {
+        "text": "My name is Tom.",
+        "when": "说自己的名字",
+        "near": [
+          {
+            "text": "My name is Tim.",
+            "why": "名字里的一个音不一样"
+          },
+          {
+            "text": "Your name is Tom.",
+            "why": "第一个词不一样"
+          }
+        ],
+        "zh": "我叫汤姆。"
+      },
+      {
+        "text": "I'm Lily.",
+        "when": "更短的自我介绍",
+        "near": [
+          {
+            "text": "I'm lazy.",
+            "why": "中间那个音不一样"
+          },
+          {
+            "text": "I'm Lily, too.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "我是莉莉。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Hello! What's your name?",
+        "answer": "My name is Tom.",
+        "zh": "你好！你叫什么名字？"
+      },
+      {
+        "ask": "Who are you?",
+        "answer": "I'm Lily.",
+        "zh": "你是谁呀？"
+      },
+      {
+        "ask": "This is my friend.",
+        "answer": "What's your name?",
+        "zh": "这是我的朋友。"
+      }
+    ]
+  },
+  {
+    "id": "en-rain",
+    "bank": "en",
+    "title": "下雨",
+    "goal": "说下雨了、叫他带伞、说淋湿了",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "It's raining.",
+        "when": "说下雨了",
+        "near": [
+          {
+            "text": "It's raining now.",
+            "why": "多了一个词"
+          },
+          {
+            "text": "It's raining again.",
+            "why": "最后那个词不一样"
+          }
+        ],
+        "zh": "下雨了。"
+      },
+      {
+        "text": "Take your umbrella.",
+        "when": "叫他带伞",
+        "near": [
+          {
+            "text": "Take your bag.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "Take your umbrella, please.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "带上伞。"
+      },
+      {
+        "text": "I'm all wet.",
+        "when": "说淋湿了",
+        "near": [
+          {
+            "text": "I'm all set.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "I'm wet.",
+            "why": "少了一个词"
+          }
+        ],
+        "zh": "我湿透了。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Look outside!",
+        "answer": "It's raining.",
+        "zh": "看看外面！"
+      },
+      {
+        "ask": "We're going out.",
+        "answer": "Take your umbrella.",
+        "zh": "我们要出门了。"
+      },
+      {
+        "ask": "You ran in the rain!",
+        "answer": "I'm all wet.",
+        "zh": "你淋雨了！"
+      }
+    ]
+  },
+  {
+    "id": "en-bath",
+    "bank": "en",
+    "title": "洗澡",
+    "goal": "叫他洗澡、嫌水凉、说洗干净了",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Time for a bath.",
+        "when": "叫他洗澡",
+        "near": [
+          {
+            "text": "Time for bed.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "Time for a bath, Tom.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "该洗澡了。"
+      },
+      {
+        "text": "It's too cold.",
+        "when": "嫌水凉",
+        "near": [
+          {
+            "text": "It's so cold.",
+            "why": "中间那个词不一样"
+          },
+          {
+            "text": "It's too cold now.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "太凉了。"
+      },
+      {
+        "text": "I'm clean now.",
+        "when": "说洗干净了",
+        "near": [
+          {
+            "text": "I'm cold now.",
+            "why": "中间那个词不一样"
+          },
+          {
+            "text": "I'm clean.",
+            "why": "少了一个词"
+          }
+        ],
+        "zh": "我洗干净了。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "The water is ready.",
+        "answer": "Time for a bath.",
+        "zh": "水放好了。"
+      },
+      {
+        "ask": "Is the water warm?",
+        "answer": "It's too cold.",
+        "zh": "水热吗？"
+      },
+      {
+        "ask": "Look at you, all clean!",
+        "answer": "I'm clean now.",
+        "zh": "看看你，干干净净！"
+      }
+    ]
+  },
+  {
+    "id": "en-share",
+    "bank": "en",
+    "title": "分给你",
+    "goal": "把东西给别人、请他吃、说好吃",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "This is for you.",
+        "when": "把东西给别人",
+        "near": [
+          {
+            "text": "This is for me.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "This is for you, Mum.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "这个给你。"
+      },
+      {
+        "text": "Have some.",
+        "when": "请他吃",
+        "near": [
+          {
+            "text": "Have one.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "Have some more.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "吃一点。"
+      },
+      {
+        "text": "It's yummy.",
+        "when": "说好吃",
+        "near": [
+          {
+            "text": "It's funny.",
+            "why": "第一个音不一样"
+          },
+          {
+            "text": "It's yummy, Mum.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "好吃。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "What a big apple!",
+        "answer": "This is for you.",
+        "zh": "好大的苹果！"
+      },
+      {
+        "ask": "Can I try it?",
+        "answer": "Have some.",
+        "zh": "我能尝尝吗？"
+      },
+      {
+        "ask": "How is it?",
+        "answer": "It's yummy.",
+        "zh": "好吃吗？"
+      }
+    ]
+  },
+  {
+    "id": "en-look",
+    "bank": "en",
+    "title": "看我",
+    "goal": "叫人看他、说自己会什么、夸一句",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Look at me!",
+        "when": "叫人看他",
+        "near": [
+          {
+            "text": "Look at me, Mum.",
+            "why": "多了一个词"
+          },
+          {
+            "text": "Look at the sea.",
+            "why": "后面不一样"
+          }
+        ],
+        "zh": "看我！"
+      },
+      {
+        "text": "I can jump.",
+        "when": "说自己会跳",
+        "near": [
+          {
+            "text": "I can run.",
+            "why": "那个词不一样"
+          },
+          {
+            "text": "I can jump high.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "我会跳。"
+      },
+      {
+        "text": "Well done!",
+        "when": "夸一句",
+        "near": [
+          {
+            "text": "Well done, Tom.",
+            "why": "多了一个词"
+          },
+          {
+            "text": "Well said.",
+            "why": "最后那个词不一样"
+          }
+        ],
+        "zh": "真棒！"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "I can jump, too.",
+        "answer": "Look at me!",
+        "zh": "我也会跳。"
+      },
+      {
+        "ask": "Can you jump?",
+        "answer": "I can jump.",
+        "zh": "你会跳吗？"
+      },
+      {
+        "ask": "I jumped over the box!",
+        "answer": "Well done!",
+        "zh": "我跳过那个盒子了！"
+      }
+    ]
+  },
+  {
     "id": "en-night",
     "bank": "en",
     "title": "睡前",

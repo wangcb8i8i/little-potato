@@ -23,7 +23,7 @@ const gloss = english
   .flatMap((level) => [...level.lines.map((line) => line.zh), ...level.turns.map((turn) => turn.zh)])
   .join('');
 // 句读也是字形：漏了它们，标点会退回系统字体
-const PUNCT = '。，！？、：；（）';
+const PUNCT = '。，！？、：；（）……—“”';
 // 拼音的字母与调号：四线格里的 a 和词牌上的 a 必须是同一支笔
 const PINYIN = 'abcdefghijklmnopqrstuvwxyzüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
 
