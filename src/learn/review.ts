@@ -9,7 +9,7 @@
 import { CHAR_LEVELS, type CharLevel } from './charLesson';
 import { PINYIN_LEVELS, type Level } from './levels/pinyin';
 import { MATH_LEVELS, unitsOf, type MathLevel } from './mathLesson';
-import { EN_LEVELS, type EnLevel } from './enLesson';
+import { EN_LEVELS, type EnLevel } from './enLevels';
 import { dueUnitsOf, type Book } from './progress';
 
 export type ReviewBank = 'char' | 'pinyin' | 'math' | 'en';
@@ -20,6 +20,10 @@ export const MAX_REVIEW = 8;
 const KIND = { char: 'char', pinyin: 'syl', math: 'math', en: 'en' } as const;
 
 const REVIEW_PREFIX = 'review-';
+
+/** 句子在全科里的那一份：复习课只带句子走，近邻与那一轮对话得回原场景取 */
+const EN_LINES = new Map(EN_LEVELS.flatMap((level) => level.lines).map((line) => [line.text, line]));
+const EN_TURNS = new Map(EN_LEVELS.flatMap((level) => level.turns).map((turn) => [turn.answer, turn]));
 
 /** 复习课不是一关：不记进关的访问，也不该出现在目录的进度里 */
 export const isReviewId = (id: string) => id.startsWith(REVIEW_PREFIX);
@@ -35,7 +39,7 @@ const knownPools = {
   char: new Set(CHAR_LEVELS.flatMap((level) => level.chars)),
   pinyin: new Set(PINYIN_LEVELS.flatMap((level) => [...level.pool])),
   math: new Set(MATH_LEVELS.flatMap((level) => unitsOf(level))),
-  en: new Set(EN_LEVELS.flatMap((level) => level.phrases.map((phrase) => phrase.text))),
+  en: new Set(EN_LEVELS.flatMap((level) => level.lines.map((line) => line.text))),
 };
 
 export function dueTargets(bank: ReviewBank, book: Book, today: string, limit = MAX_REVIEW): string[] {
@@ -80,25 +84,21 @@ export function reviewLevel(bank: ReviewBank, book: Book, today: string): Review
     };
   }
   if (bank === 'en') {
-    // 要考的句子跨关收集（到期清单本来就是跨关的），
-    // 但干扰项只能从"他见过的那些句子"里取——池子取自全科，考的是到期这一批
-    // 按句子去重：a ball / a car / a bear 在关一关二都有，flatMap 出来是重复的两份。
-    // 池子里有重复，场上就会出现两张一模一样的图——那道题有两个正确答案
-    const every = [...new Map(EN_LEVELS.flatMap((item) => item.phrases).map((p) => [p.text, p])).values()];
-    const wanted = due.filter((text) => every.some((phrase) => phrase.text === text));
-    const seen = new Set(seenOf(book, 'en'));
-    const phrases = wanted.map((text) => every.find((phrase) => phrase.text === text)!);
-    const draw = every.filter((phrase) => seen.has(phrase.text));
+    // 到期的句子跨关收集（到期清单本来就是跨关的），但它在那一段里怎么用，得回原场景取
+    const lines = due.map((text) => EN_LINES.get(text)).filter((line): line is NonNullable<typeof line> => Boolean(line));
+    const turns = lines
+      .map((line) => EN_TURNS.get(line.text))
+      .filter((turn): turn is NonNullable<typeof turn> => Boolean(turn));
     return {
       bank: 'en',
       id: `${REVIEW_PREFIX}en`,
       title: '复习',
-      goal: '把今天该复习的几句再过一遍',
-      practice: Math.max(phrases.length, 4),
-      phrases,
-      draw: draw.length >= 4 ? draw : every,
-      // 复习课不教：教卡在关卡数据里，这一趟是合成出来的，没有可教的三句
-      teach: [],
+      goal: '把今天到期的几句再说一遍',
+      // 听清一次、接一次：复习不是第二堂课，一句就是一次听和一次接
+      practice: lines.length * 2,
+      lines,
+      turns,
+      teach: false,
     };
   }
   return {

@@ -6,7 +6,6 @@
  */
 import { displaySyllable } from './pinyin';
 import { byBase, familyOf, type Level, type TeachCard } from './levels/pinyin';
-import type { EnPhrase } from './enAttrs';
 import { arcFrame, pickTargets, retryOf, unitKey, type Book } from './progress';
 import { planKinds } from './sequence';
 import { rng } from './rng';
@@ -211,16 +210,56 @@ export type Item =
       answer: string[];
     }
   | {
-      kind: 'en-pick' | 'en-find' | 'en-letter';
+      /**
+       * 听清：念一句，场上三条声音里点出跟它一模一样的那条。
+       * 三条是手写的最小对立——差一个音就得听出来，不是差一个词就能排除。
+       */
+      kind: 'en-ear';
       id: string;
       unit: string;
-      /** 正确的那一句：念的就是它 */
-      speak: string;
       levelId: string;
-      /** 场上的图。选项是四块拼出来的，不是一句话一张画 */
-      options: EnPhrase[];
-      /** 正确那张图的短语文本 */
+      /** 题面：念的就是这一句 */
+      speak: string;
+      /** 题面的中文。只上屏、不出声——判定题的耳朵只留给英文 */
+      speakZh: string;
+      options: string[];
       answer: string;
+      /** 每条近邻差在哪：答错只说这一句，不说答案 */
+      why: Record<string, string>;
+    }
+  | {
+      /** 听懂：小豆说完，点出这时候该接的那句。选项是这一关的三句，差别在场合不在声音 */
+      kind: 'en-turn';
+      id: string;
+      unit: string;
+      levelId: string;
+      /** 小豆说的那一句（题面也是它） */
+      ask: string;
+      askZh: string;
+      speak: string;
+      options: string[];
+      answer: string;
+      /** 每句属于什么场合：答错只说「这时候不是在道别」 */
+      when: Record<string, string>;
+    }
+  | {
+      /**
+       * 说：听小豆说一遍，他按住麦克风说，松手听自己。
+       * 没有语音识别，判不了对错——这一屏不给花、不动进度，它的产物是「他听见了自己」。
+       */
+      kind: 'en-say';
+      id: string;
+      unit: string;
+      levelId: string;
+      /** 要他跟的那一句 */
+      speak: string;
+      /** 它是什么意思：这一屏先英文、后中文各一遍，他才接得住 */
+      zh: string;
+      /** 小豆先问的那一句：听懂要考的正是这一轮的先后，没在「说」里出现过就等于让他猜 */
+      ask?: string;
+      askZh?: string;
+      /** 教（第一趟跟着说）还是收（练完再对比一次） */
+      teach: boolean;
     };
 
 export type Screen =

@@ -1,7 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { LibraryApp } from '@/pages/Library/LibraryApp';
 
-const PicsPage = lazy(() => import('@/pages/Pics/PicsPage').then((m) => ({ default: m.PicsPage })));
 const RoomProto = lazy(() => import('@/pages/RoomProto/RoomProto').then((m) => ({ default: m.RoomProto })));
 const BodyProto = lazy(() => import('@/pages/RoomProto/BodyProto').then((m) => ({ default: m.BodyProto })));
 const GardenProto = lazy(() => import('@/pages/GardenProto/GardenProto').then((m) => ({ default: m.GardenProto })));
@@ -11,14 +10,13 @@ const PaperFlow = lazy(() => import('@/pages/Paper/PaperFlow').then((m) => ({ de
 const LifeDemo = lazy(() => import('@/pages/Paper/LifeDemo').then((m) => ({ default: m.LifeDemo })));
 
 /**
- * 开发期的入口：`?room=A|B|C|D`、`?body`、`?garden`、`?flow`、`?flow2`、`?life`、`?paper`、`?pics`。
- * 拿眼睛验设计的地方，不是给孩子用的门。线上开着的那扇在 `App.tsx` 的 ROUTES 里。
+ * 开发期的入口：`?room=A|B|C|D`、`?body`、`?garden`、`?flow`、`?flow2`、`?life`、`?paper`。
+ * 拿眼睛验设计的地方，不是给孩子用的门。
  */
 export default function DevRoutes() {
   const route = new URLSearchParams(window.location.search);
   let page = <LibraryApp />;
-  if (route.has('pics')) page = <PicsPage />;
-  else if (route.has('room')) page = <RoomProto />;
+  if (route.has('room')) page = <RoomProto />;
   else if (route.has('body')) page = <BodyProto />;
   else if (route.has('garden')) page = <GardenProto />;
   else if (route.has('life')) page = <LifeDemo />;

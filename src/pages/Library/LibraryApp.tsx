@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { PINYIN_LEVELS, type Level } from '@/learn/levels/pinyin';
 import { CHAR_LEVELS, type CharLevel } from '@/learn/charLesson';
 import { MATH_LEVELS, unitsOf, type MathLevel } from '@/learn/mathLesson';
-import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLesson';
+import { EN_LEVELS, unitsOfEn, type EnLevel } from '@/learn/enLevels';
 import { clearBook, loadBook, saveBook } from '@/learn/libraryStore';
 import { dayKey, markEntered, standing, unvisitedToday, type Book } from '@/learn/progress';
 import { isReviewId, reviewLevel, type ReviewBank } from '@/learn/review';

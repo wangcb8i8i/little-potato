@@ -1,4 +1,4 @@
-// 字形子集：识字字表里全部汉字（689） + 偏旁 + 英语短语用到的字母 → public/fonts/wenkai-subset.woff2
+// 字形子集：识字字表里全部汉字（689） + 偏旁 + 英语的译文用字 → public/fonts/wenkai-subset.woff2
 // 依赖 python3 + fonttools/brotli（pip install fonttools brotli），源字体放 .scratch/font/
 // 字形是识字内容本身，不能交给系统字体决定；新增字后重跑本脚本。
 import fs from 'node:fs';
@@ -17,13 +17,26 @@ if (!fs.existsSync(SOURCE)) {
 
 const chars = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/learn/data/chars.json'), 'utf8'));
 const families = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/learn/data/families.json'), 'utf8'));
-// 英语短语的字母也要进这一套：英文如果交给系统字体，一屏里会并排站着两种笔
-const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/learn/data/enLevels.json'), 'utf8'))
-  .flatMap((level) => level.phrases.map((phrase) => phrase.text))
+// 英语那一科的中文译文也要在这一套字形里：一屏并排两种笔，比不写中文更糟
+const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/learn/data/enScenes.json'), 'utf8'));
+const gloss = english
+  .flatMap((level) => [...level.lines.map((line) => line.zh), ...level.turns.map((turn) => turn.zh)])
   .join('');
+// 句读也是字形：漏了它们，标点会退回系统字体
+const PUNCT = '。，！？、：；（）';
+// 拼音的字母与调号：四线格里的 a 和词牌上的 a 必须是同一支笔
+const PINYIN = 'abcdefghijklmnopqrstuvwxyzüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
 
-// 字 + 偏旁部件：归族题要单独显示「氵」「扌」这类部件，它们也必须是这套字形
-const text = [...new Set([...chars.map((c) => c.ch), ...families.map((f) => f.component), ...english])].sort().join('');
+// 字 + 偏旁部件 + 译文 + 句读
+const text = [
+  ...new Set([
+    ...chars.map((c) => c.ch),
+    ...families.map((f) => f.component),
+    ...gloss,
+    ...PUNCT,
+    ...PINYIN,
+  ]),
+].sort().join('');
 
 fs.mkdirSync(path.dirname(TEXT), { recursive: true });
 fs.writeFileSync(TEXT, text);

@@ -27,9 +27,6 @@ export function sayBeatOf(item: Item): SayBeat | undefined {
     case 'char-near':
     case 'char-compose':
       return { lines: [item.ch], speak: item.speak };
-    case 'en-pick':
-    case 'en-find':
-      return { lines: [item.answer], speak: item.speak };
     case 'math-fill':
     case 'math-pair':
       return { lines: [String(item.answer)], speak: null };

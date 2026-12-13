@@ -6,8 +6,8 @@ import { speakOfPart, type Level, type TeachCard } from '@/learn/levels/pinyin';
 import { planCharLesson, retryChar, CHAR_BY_CH, strokesOf, type CharLevel } from '@/learn/charLesson';
 import { letterStrokesOf } from '@/learn/levels/pinyin';
 import { planMathLesson, planMathReview, retryMath, type MathLevel } from '@/learn/mathLesson';
-import { planEnLesson, planEnRounds, retryEn, enHint, type EnItem, type EnTeachCard } from '@/learn/enPlan';
-import type { EnLevel } from '@/learn/enAttrs';
+import { planEnLesson, retryEn, enHint, type EnItem } from '@/learn/enPlan';
+import { sceneOfText, type EnLevel } from '@/learn/enLevels';
 import { judgeConnect, judgeOrder, judgePick, judgeSet } from '@/learn/judge';
 import { narrowOf, NO_NARROW, type Narrow } from '@/learn/narrow';
 import { appendSession, lastOf } from '@/learn/sessionLog';
@@ -58,8 +58,8 @@ import {
 } from './items';
 import { TeachBack } from './TeachBack';
 import { WriteBoard } from './WriteBoard';
-import { EnBoard } from './EnBoard';
-import { Pic } from '@/components/Pics';
+import { EnHearBoard } from './EnHear';
+import { EnSay } from './EnSay';
 
 const PRAISE = ['对了', '真棒', '答对了', '好厉害'];
 
@@ -106,7 +106,7 @@ const RETRY_BUDGET = 3;
 const REPLAYABLE = new Set([
   'pick', 'blend', 'tone', 'tone-word',
   'char-build', 'char-find', 'char-near', 'char-compose',
-  'en-pick', 'en-find', 'en-letter',
+  'en-ear', 'en-turn',
   'math-steps', 'math-model', 'math-place', 'math-pair', 'math-fill',
 ]);
 
@@ -338,6 +338,8 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   const [beanFx, setBeanFx] = useState<{ kind: 'gulp' | 'cheer' | 'miss'; n: number } | null>(null);
   /** 屏幕被"撞"一下：答对时整屏极轻地压一拍，重量感就从这来 */
   const [hit, setHit] = useState(0);
+  /** 这一趟开口几次：英语只有这个量机器数得清，而它恰好就是这一科教的东西 */
+  const saidCount = useRef(0);
   /** 这一趟读下来的一页：收尾屏与那句话只说这几个 */
   const pageNow = useRef<{ unit: string; text: string; speak: string }[]>([]);
   /** 这一屏错了几回：第一回让他自己改，第二回才教 */
@@ -445,19 +447,23 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
    * 收尾要念的几块：只取这一科里念得出的。
    * 算术的单元是题号（carry20-2p9），既念不出也不是孩子认得的词，跳过。
    */
-  const soonUnits = useMemo(
-    () =>
-      dueSoonOf(bookState, subjectKind, today).flatMap((id) => {
+  const soonUnits = useMemo(() => {
+    const units = dueSoonOf(bookState, subjectKind, today).flatMap((id) => {
         if (subjectKind === 'char') return [{ text: id, speak: CHAR_BY_CH.get(id)?.speak ?? id }];
         if (subjectKind === 'syl') {
           const speak = /[1-5]$/.test(id) ? id : `${id}1`;
           return [{ text: displaySyllable(speak), speak }];
         }
-        if (subjectKind === 'en') return [{ text: id, speak: id }];
+        // 英语的到期单位是一句话：屏上不出英文，就给这一句所在的场合名。
+        // 同一关的三句会一起到期，名字要去重——「见面、见面、见面」不是一句话
+        if (subjectKind === 'en') return [{ text: sceneOfText(id) ?? id, speak: id }];
         return [];
-      }),
-    [bookState, subjectKind, today],
-  );
+      });
+    if (subjectKind !== 'en') return units;
+    // 场合名会重复：同一关的三句一起到期时，「明天还会见到」只该说一次这个场合
+    const named = new Set<string>();
+    return units.filter((unit) => (named.has(unit.text) ? false : (named.add(unit.text), true)));
+  }, [bookState, subjectKind, today]);
 
   const speakOfItem = useCallback(
     (item: Item): string => {
@@ -510,7 +516,17 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     // 先说要干什么，再念这道题本身：孩子不认字，任务句是他唯一能知道「这屏要干什么」的通道
     const hint = instructionOf(screen);
     if (screen.kind === 'teach') playSequence([hint, ...teachLine(screen.card, isMath)], { muted });
-    else playSequence([hint, speakOfItem(screen.item)].filter(Boolean), { muted });
+    else {
+      // 英语的「说」教的是一轮对话：小豆先问（英文、再中文），再给要跟的那句（同样两遍）
+      const exchange =
+        screen.item.kind === 'en-say'
+          ? [screen.item.ask, screen.item.askZh, speakOfItem(screen.item), screen.item.zh]
+          : [speakOfItem(screen.item)];
+      playSequence(
+        [hint, ...exchange].filter((line): line is string => Boolean(line)),
+        { muted },
+      );
+    }
     // 语音没念完他还没开始想：分级的计时起点是这一刻，不是屏幕出现那一下
     armQuiet();
 
@@ -611,16 +627,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
     // 最后一题做完了：有东西可读就先进第三拍，没东西就直接收尾。
     // 识字读的是他这一趟真拼出来的词——预设的那三个不是他的成品
     // 英语的第三拍读的是这一趟真的做过的那几句，不是预设的三句
+    // 英语没有第三拍：它的「说」就在课里，收尾只是把次数交出来
     const rounds = isEn
-      ? planEnRounds(
-          level as EnLevel,
-          screens.flatMap((s) =>
-            s.kind === 'item' && (s.item.kind === 'en-pick' || s.item.kind === 'en-find' || s.item.kind === 'en-letter')
-              ? [s.item.answer]
-              : [],
-          ),
-          rand,
-        )
+      ? []
       : planWordRounds(
           level.bank === 'char' ? builtWords.current.map((w) => ({ w })) : (PAGES[level.id] ?? []),
           rand,
@@ -723,6 +732,9 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
             break;
           case 'tone-word':
             setToneWord(item.answer);
+            break;
+          // 说那一屏没有答案可揭：它本来就不判对错
+          case 'en-say':
             break;
           default:
             setPicked(item.answer);
@@ -1054,14 +1066,11 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   function pickOption(value: string) {
     if (phase !== 'idle' || screen?.kind !== 'item') return;
     const item = screen.item;
-    if (item.kind === 'en-pick' || item.kind === 'en-find' || item.kind === 'en-letter') {
+    if (item.kind === 'en-ear' || item.kind === 'en-turn') {
       setPicked(value);
       tried.current = { one: value };
-      const answer = item.options.find((o) => o.text === item.answer);
-      const chose = item.options.find((o) => o.text === value);
-      // 差的是哪一块就说哪一块：颜色、个数、大小、还是换了个东西
-      const hint = chose && answer ? enHint(chose, answer) : null;
-      judgeAndReport(item, judgePick(value, item.answer).ok, item.unit, hint);
+      // 差一个音就说差哪个音；差一个场合就说这话不是这时候说的
+      judgeAndReport(item, judgePick(value, item.answer).ok, item.unit, enHint(item, value));
       return;
     }
     if (item.kind !== 'pick' && item.kind !== 'char-find' && item.kind !== 'char-flash' && item.kind !== 'char-near' && item.kind !== 'char-compose') return;
@@ -1402,12 +1411,18 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           {/* 「拼」是拼音的动作。英语收尾读的是几句现成的话，说「拼出来的」就不成立 */}
           {!leaving && !isChar && pageNow.current.length > 0 && (
             <p className="finish__next">
-              {isEn ? '今天你读下来这几句' : '今天你拼出来的词'}：
-              <b>{pageNow.current.map((unit) => unit.text).join(' · ')}</b>
+              今天你拼出来的词：<b>{pageNow.current.map((unit) => unit.text).join(' · ')}</b>
+            </p>
+          )}
+          {!leaving && isEn && saidCount.current > 0 && (
+            <p className="finish__next">
+              今天你开口说了 <b>{saidCount.current}</b> 次
             </p>
           )}
           <p className="finish__next">
-            明天还会见到这几块：<b>{soonUnits.map((unit) => unit.text).join('、') || '新的内容'}</b>
+            {/* 英语的到期单位是一个场合，不是一块字：说「这几块」就把它说成了别的东西 */}
+            {isEn ? '明天再说一遍' : '明天还会见到这几块'}：
+            <b>{soonUnits.map((unit) => unit.text).join('、') || '新的内容'}</b>
           </p>
           {/* 上面几句是孩子的；这一行是给家长的——他不在旁边，也看得见今天卡在哪 */}
           <p className="finish__parent">
@@ -1419,6 +1434,7 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
               wrong: wrongCount.current,
               topHint: [...hintTally.current.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
               due: soonUnits.length,
+              said: saidCount.current,
               done,
             })}
           </p>
@@ -1438,9 +1454,21 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
   if (!screen) return null;
 
   const hint = instructionOf(screen);
+  /** 场上那一句：它是这一屏的题面，必须带字站在纸上，不能只活在顶栏 */
+  const hearAsk =
+    screen.kind === 'item' && screen.item.kind === 'en-ear'
+      ? screen.item.speak
+      : screen.kind === 'item' && screen.item.kind === 'en-turn'
+        ? screen.item.ask
+        : '';
+  /** 题面的中文：只上屏，不出声——这两屏的耳朵只留给英文 */
+  const hearAskZh =
+    screen.kind === 'item' && screen.item.kind === 'en-ear'
+      ? screen.item.speakZh
+      : screen.kind === 'item' && screen.item.kind === 'en-turn'
+        ? screen.item.askZh
+        : '';
   /** 第一击的板子：锁住、但不判对错——答案是第二击（重演）的事 */
-  // 英语的教卡带图：零基础的孩子光看英文不知道自己看的是什么
-  const teachPic = screen?.kind === 'teach' && 'picture' in screen.card ? (screen.card as EnTeachCard).picture : null;
   const verdict: Verdict = phase === 'oops' ? 'locked' : phase;
   const revealed = phase === 'right' || phase === 'wrong' || phase === 'replay';
 
@@ -1523,11 +1551,6 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
 
         {screen.kind === 'teach' && (
           <>
-            {teachPic && (
-              <div className="tcard__pic">
-                <Pic phrase={teachPic} />
-              </div>
-            )}
             <TeachBoard
               card={screen.card}
               onHear={() => playSequence([instructionOf(screen), ...teachLine(screen.card, isMath)], { muted })}
@@ -1601,9 +1624,46 @@ export function LessonPage({ level, book, onBook, onExit, onNext, muted }: Props
           </>
         )}
 
-        {screen.kind === 'item' &&
-          (screen.item.kind === 'en-pick' || screen.item.kind === 'en-find' || screen.item.kind === 'en-letter') && (
-          <EnBoard item={screen.item} picked={picked} locked={phase === 'oops'} narrowed={narrow.one} onPick={pickOption} />
+        {screen.kind === 'item' && (screen.item.kind === 'en-ear' || screen.item.kind === 'en-turn') && (
+          <EnHearBoard
+            item={screen.item}
+            ask={hearAsk}
+            askZh={hearAskZh}
+            picked={picked}
+            locked={phase === 'oops'}
+            narrowed={narrow.one}
+            onPick={pickOption}
+            onHear={(text) => say(text)}
+            onHearAsk={() => say(hearAsk)}
+          />
+        )}
+
+        {screen.kind === 'item' && screen.item.kind === 'en-say' && (
+          <EnSay
+            text={screen.item.kind === 'en-say' ? screen.item.speak : ''}
+            zh={screen.item.kind === 'en-say' ? screen.item.zh : ''}
+            ask={screen.item.kind === 'en-say' ? screen.item.ask : undefined}
+            askZh={screen.item.kind === 'en-say' ? screen.item.askZh : undefined}
+            muted={muted}
+            onAsk={() =>
+              playSequence(
+                screen.item.kind === 'en-say'
+                  ? [screen.item.ask, screen.item.askZh].filter((line): line is string => Boolean(line))
+                  : [],
+                { muted },
+              )
+            }
+            onModel={() =>
+              playSequence(screen.item.kind === 'en-say' ? [screen.item.speak, screen.item.zh] : [], {
+                muted,
+              })
+            }
+            onNext={() => {
+              saidCount.current += 1;
+              advance();
+            }}
+            onSay={say}
+          />
         )}
 
         {screen.kind === 'item' && screen.item.kind === 'char-flash' && (

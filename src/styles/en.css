@@ -1,0 +1,335 @@
+/* 英语的两个板子：听清 / 听懂（题面 + 三条回声），以及说（麦克风）。
+   这一科只有两处字：纸上那一句要跟的话，和这一屏要干什么。
+   选项永远只有声音——一上字，这道题就变成读题。 */
+
+.enhear {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  /* 纸的中段就是这一屏的舞台：题面在上一格，三条回声吃下面那一半。
+     宽度按视口收（94vw），不按父亲的 100%：场地的 body 是整屏宽，纸上还有边距，
+     用 100% 会让最外面的牌出血。高度不用 flex:1 撑满——会把题面顶去压那行字 */
+  width: min(53.75rem, 94vw);
+}
+
+/* 题面：整块可点，点它就再听一遍。它是场上唯一带字的东西 */
+.enhear__ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 22px;
+  border: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: var(--lift-s);
+  color: var(--ink-1);
+  transition:
+    transform 0.14s,
+    box-shadow 0.14s;
+}
+
+.enhear__ask:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.enhear__askblock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.enhear__say {
+  font-family: var(--font-en);
+  font-size: var(--t-5);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+/* 中文压在英文下面：它是意思，也是那个字在本产品里的第二次出现。
+   用楷体（汉字那一支笔），字号退一档，不跟英文抢 */
+.enhear__zh {
+  font-family: var(--font-kai);
+  font-size: var(--t-4);
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.enhear__rail {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+}
+
+.enhear__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 200px;
+  border: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: var(--lift-s);
+  color: #b6a68f;
+  transition:
+    transform 0.14s,
+    border-color 0.14s,
+    background 0.14s,
+    box-shadow 0.14s,
+    color 0.14s;
+}
+
+.enhear__card:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* 听过的那一条：纸转暖、喇叭转实、角上落一个点。
+   听觉任务没有视觉残留，他就得同时记住三条只差一个音的声音——这条痕迹就是替他记 */
+.enhear__card.is-heard {
+  background: var(--color-bg);
+  color: var(--ink-1);
+}
+
+.enhear__dot {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-1);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.14s,
+    transform 0.14s;
+}
+
+.enhear__card.is-heard .enhear__dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 第二下之前：整块从纸上抬起来。
+   抬起来才是「就是它」——边色加深给不认字的孩子看，等于没给 */
+.enhear__card.is-armed {
+  transform: translateY(-4px);
+  box-shadow: var(--lift-m);
+  border-color: var(--ink-1);
+}
+
+.enhear__card.is-armed .enhear__dot {
+  opacity: 1;
+  transform: scale(1.5);
+}
+
+.enhear__card.is-right {
+  border-color: var(--go);
+  background: #f2fbee;
+  color: var(--go-c);
+  transform: none;
+}
+
+.enhear__card.is-wrong {
+  border-color: #d9756c;
+  background: #fdf1ef;
+  color: #b4544a;
+  transform: none;
+}
+
+/* 划掉的：还在场上，但不再是候选——位置不动，孩子才不用重新扫一遍 */
+.enhear__card.is-out {
+  opacity: 0.36;
+  filter: grayscale(1);
+}
+
+/* 说那一屏：一句字在上，两个嘴在下。中间那段就是「轮到你」这一次交接 */
+.ensay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 300px;
+  padding: 12px 0 4px;
+}
+
+/* 小豆问的那一句：一颗小豆 + 那句话 + 一个喇叭。点它就重问一遍 */
+.ensay__ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 10px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--color-text-muted);
+}
+
+.ensay__askblock,
+.ensay__lineblock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ensay__asktext {
+  font-family: var(--font-en);
+  font-size: var(--t-3);
+  font-weight: 500;
+}
+
+.ensay__askzh {
+  font-family: var(--font-kai);
+  font-size: var(--t-3);
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
+
+/* 他要跟着说的那一句：纸牌上摆着，点它就把标准音再放一遍 */
+.ensay__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 26px;
+  border: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: var(--lift-s);
+  color: var(--ink-1);
+}
+
+.ensay__linetext {
+  font-family: var(--font-en);
+  font-size: var(--t-6);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+/* 他要说的这句话的意思：比上面的中文大一档——那一句是他自己要说出口的 */
+.ensay__zh {
+  font-family: var(--font-kai);
+  font-size: var(--t-4);
+  line-height: 1.35;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+
+.ensay__line:active,
+.ensay__ask:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.ensay__acts {
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+
+.ensay__model,
+.ensay__mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--radius-pill);
+  border: 3px solid var(--color-border-strong);
+  background: var(--paper);
+  box-shadow: var(--lift-s);
+  transition:
+    transform 0.14s,
+    box-shadow 0.14s;
+}
+
+.ensay__model {
+  padding: 10px 22px 10px 12px;
+  color: var(--ink-2);
+}
+
+/* 你那一头：实心绿是「往下走」，麦克风不是往下，所以它只有边与一颗红点 */
+.ensay__mic {
+  width: 108px;
+  height: 108px;
+  color: var(--ink-1);
+}
+
+.ensay__mic.is-on {
+  border-color: #d9756c;
+  color: #d9756c;
+  animation: ensay-pulse 1.1s ease-in-out infinite;
+}
+
+.ensay__mic.is-off {
+  opacity: 0.4;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+@keyframes ensay-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.ensay__model:active,
+.ensay__mic:active:not(.is-off) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* 竖屏与高屏：纸更高，牌也跟着高一点，别让上下空出两片草地 */
+@media (min-height: 1000px) {
+  .enhear__card {
+    min-height: 300px;
+  }
+
+  .enhear__ask {
+    min-height: 104px;
+  }
+}
+
+@media (max-height: 700px) {
+  .enhear__card {
+    min-height: 160px;
+  }
+}
+
+@media (max-width: 720px) {
+  .enhear__rail {
+    gap: 12px;
+  }
+
+  .enhear__card {
+    min-height: 150px;
+  }
+
+  .enhear__say {
+    font-size: var(--t-4);
+  }
+
+  .ensay {
+    gap: 24px;
+  }
+
+  .ensay__acts {
+    gap: 24px;
+  }
+}

@@ -8,7 +8,7 @@ import '@/styles/tokens.css';
 import '@/styles/global.css';
 import '@/styles/play.css';
 import '@/styles/library.css';
-import '@/styles/pic.css';
+import '@/styles/en.css';
 import '@/styles/home.css';
 import '@/styles/system.css';
 

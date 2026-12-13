@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { CHAR_GROUPS } from '@/learn/charGroups';
 import { PINYIN_LEVELS } from '@/learn/levels/pinyin';
 import { MATH_LEVELS, unitsOf } from '@/learn/mathLesson';
-import { EN_LEVELS, unitsOfEn } from '@/learn/enLesson';
+import { EN_LEVELS, unitsOfEn } from '@/learn/enLevels';
 import './garden-proto.css';
 
 type Bank = 'char' | 'pinyin' | 'math' | 'en';

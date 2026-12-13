@@ -21,9 +21,9 @@ export const HINTS = {
   'math-fill': '在数字板上拿一个数放进去',
   'math-model': '先听一句话，定用加还是用减',
   'math-place': '把十位和个位分别填上',
-  'en-pick': '听一听，是哪一张',
-  'en-find': '听一听，在图里把它找出来',
-  'en-letter': '听一听，是哪一个字母',
+  'en-ear': '听一听，哪一条跟它一模一样',
+  'en-turn': '他说完了，你说哪一句',
+  'en-say': '听一遍，跟着他说',
 } as const;
 
 /** 教卡那几屏的一句 */

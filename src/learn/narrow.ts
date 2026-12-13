@@ -59,10 +59,9 @@ export function optionListOf(item: Item): string[] {
       return [...item.options];
     case 'char-build':
       return [...item.blocks];
-    case 'en-pick':
-    case 'en-find':
-    case 'en-letter':
-      return item.options.map((option) => option.text);
+    case 'en-ear':
+    case 'en-turn':
+      return [...item.options];
     case 'math-fill':
     case 'math-model':
     case 'math-pair':
@@ -81,8 +80,8 @@ export function answerListOf(item: Item): string[] {
     case 'char-flash':
     case 'char-near':
     case 'char-compose':
-    case 'en-pick':
-    case 'en-find':
+    case 'en-ear':
+    case 'en-turn':
       return [item.answer];
     case 'char-sound':
       return [...item.answer];

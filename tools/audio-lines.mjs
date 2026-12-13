@@ -54,15 +54,12 @@ const PHRASES = [
   '调不对，再听一遍',
   '第一步不对',
   '第二步不对',
-  // 英语的两道题面
-  '听一听，是哪一张',
-  '听一听，在图里把它找出来',
-  '听一听，是哪一个字母',
-  // 英语答错第一击的四种诊断：差哪一块说哪一块
-  '换一样东西',
-  '个数不对',
-  '颜色不对',
-  '大小不对',
+  // 英语的三道题面：听清、听懂、说
+  '听一听，哪一条跟它一模一样',
+  '他说完了，你说哪一句',
+  '听一遍，跟着他说',
+  // 没有麦克风时那一句：屏幕上不写字，这句话得有人念出来
+  '这一遍没有麦克风',
   // 其余题型的第一击诊断：说缺口、不说答案
   '第一个字不对',
   '第二个字不对',
@@ -165,15 +162,22 @@ export function collectLines(root) {
     }
   }
 
-  // 英语短语：与中文不是一个嗓子。音色写在这里而不是全局，因为中文那 2321 条
-  // 的键里写的是全局默认值——换全局音色会把中文整批重做
-  for (const level of read('src/learn/data/enLevels.json')) {
-    for (const phrase of level.phrases) addVoiced(phrase.text, EN_VOICE, EN_RATE);
+  // 英语句子：与中文不是一个嗓子。音色写在这里而不是全局，因为中文那批
+  // 的键里写的是全局默认值——换全局音色会把中文整批重做。
+  // 近邻也要念：听清那一屏的三条声音都是真的，缺一条那个喇叭就是哑的。
+  for (const level of read('src/learn/data/enScenes.json')) {
+    for (const line of level.lines) {
+      addVoiced(line.text, EN_VOICE, EN_RATE);
+      for (const near of line.near) addVoiced(near.text, EN_VOICE, EN_RATE);
+    }
+    for (const turn of level.turns) addVoiced(turn.ask, EN_VOICE, EN_RATE);
   }
 
-  // 英语教卡的例句：它上屏，且是这一科唯一回答「这张图是什么」的东西
-  for (const level of read('src/learn/data/enLevels.json')) {
-    for (const entry of level.teach) addVoiced(entry.say, EN_VOICE, EN_RATE);
+  // 英语那一科的中文译文：走中文嗓子。它只在「说」那一屏出声（英文之后一遍），
+  // 判定题上只有一个「看」的中文，耳朵留给英文
+  for (const level of read('src/learn/data/enScenes.json')) {
+    for (const line of level.lines) add(line.zh);
+    for (const turn of level.turns) add(turn.zh);
   }
 
   return lines;

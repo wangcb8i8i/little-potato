@@ -1,0 +1,641 @@
+[
+  {
+    "id": "en-hello",
+    "bank": "en",
+    "title": "见面",
+    "goal": "别人跟你打招呼，你能应一句",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Hello.",
+        "when": "打招呼",
+        "near": [
+          {
+            "text": "Hullo.",
+            "why": "中间那个音不一样"
+          },
+          {
+            "text": "Yellow.",
+            "why": "开头的音不一样"
+          }
+        ],
+        "zh": "你好。"
+      },
+      {
+        "text": "I'm here.",
+        "when": "应一声在这儿",
+        "near": [
+          {
+            "text": "I'm there.",
+            "why": "中间那个词不一样"
+          },
+          {
+            "text": "I'm near.",
+            "why": "少了一个音"
+          }
+        ],
+        "zh": "我在这儿。"
+      },
+      {
+        "text": "Bye.",
+        "when": "道别",
+        "near": [
+          {
+            "text": "Bye-bye.",
+            "why": "说了两遍"
+          },
+          {
+            "text": "Bike.",
+            "why": "结尾不一样"
+          }
+        ],
+        "zh": "再见。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Hello!",
+        "answer": "Hello.",
+        "zh": "你好！"
+      },
+      {
+        "ask": "Where are you?",
+        "answer": "I'm here.",
+        "zh": "你在哪儿？"
+      },
+      {
+        "ask": "Bye-bye!",
+        "answer": "Bye.",
+        "zh": "再见！"
+      }
+    ]
+  },
+  {
+    "id": "en-food",
+    "bank": "en",
+    "title": "要吃",
+    "goal": "饿了、还想要、不要了，都说得出口",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "I'm hungry.",
+        "when": "说饿了",
+        "near": [
+          {
+            "text": "I'm angry.",
+            "why": "中间那个词不一样"
+          },
+          {
+            "text": "I'm hungry, Mum.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "我饿了。"
+      },
+      {
+        "text": "More, please.",
+        "when": "还要一点",
+        "near": [
+          {
+            "text": "More peas.",
+            "why": "后面那个词不一样"
+          },
+          {
+            "text": "No, please.",
+            "why": "开头不一样"
+          }
+        ],
+        "zh": "再来一点。"
+      },
+      {
+        "text": "No, thank you.",
+        "when": "不要了",
+        "near": [
+          {
+            "text": "No, thanks.",
+            "why": "少了一个词"
+          },
+          {
+            "text": "Yes, thank you.",
+            "why": "开头不一样"
+          }
+        ],
+        "zh": "不要了，谢谢。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Are you hungry?",
+        "answer": "I'm hungry.",
+        "zh": "你饿吗？"
+      },
+      {
+        "ask": "Do you want more?",
+        "answer": "More, please.",
+        "zh": "还要一点吗？"
+      },
+      {
+        "ask": "Some soup?",
+        "answer": "No, thank you.",
+        "zh": "喝点汤吗？"
+      }
+    ]
+  },
+  {
+    "id": "en-nowant",
+    "bank": "en",
+    "title": "不要",
+    "goal": "不想吃的东西，能好好说不要",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "I don't want it.",
+        "when": "说不要",
+        "near": [
+          {
+            "text": "I want it.",
+            "why": "少听了一个 don't"
+          },
+          {
+            "text": "I don't want that.",
+            "why": "最后一个词不一样"
+          }
+        ],
+        "zh": "我不要。"
+      },
+      {
+        "text": "It's too hot.",
+        "when": "说太烫了",
+        "near": [
+          {
+            "text": "It's too hard.",
+            "why": "最后一个词不一样"
+          },
+          {
+            "text": "It's so hot.",
+            "why": "中间那个词不一样"
+          }
+        ],
+        "zh": "太烫了。"
+      },
+      {
+        "text": "I want this one.",
+        "when": "挑中这一个",
+        "near": [
+          {
+            "text": "I want that one.",
+            "why": "中间那个词不一样"
+          },
+          {
+            "text": "I want this too.",
+            "why": "结尾不一样"
+          }
+        ],
+        "zh": "我要这个。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Do you want it?",
+        "answer": "I don't want it.",
+        "zh": "你要吗？"
+      },
+      {
+        "ask": "Careful, it's hot!",
+        "answer": "It's too hot.",
+        "zh": "小心，烫！"
+      },
+      {
+        "ask": "Which one?",
+        "answer": "I want this one.",
+        "zh": "哪一个？"
+      }
+    ]
+  },
+  {
+    "id": "en-find",
+    "bank": "en",
+    "title": "找东西",
+    "goal": "东西找不着了，能问、能答",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Where is it?",
+        "when": "问在哪儿",
+        "near": [
+          {
+            "text": "Where is he?",
+            "why": "最后一个词不一样"
+          },
+          {
+            "text": "There it is.",
+            "why": "开头不一样"
+          }
+        ],
+        "zh": "在哪儿？"
+      },
+      {
+        "text": "It's here.",
+        "when": "说在这儿",
+        "near": [
+          {
+            "text": "It's near.",
+            "why": "最后一个音不一样"
+          },
+          {
+            "text": "It's there.",
+            "why": "中间那个词不一样"
+          }
+        ],
+        "zh": "在这儿。"
+      },
+      {
+        "text": "I can't find it.",
+        "when": "说找不着",
+        "near": [
+          {
+            "text": "I can find it.",
+            "why": "少听了一个 can't"
+          },
+          {
+            "text": "I can't find them.",
+            "why": "最后一个词不一样"
+          }
+        ],
+        "zh": "我找不着。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "I can't find my ball.",
+        "answer": "Where is it?",
+        "zh": "我找不着球了。"
+      },
+      {
+        "ask": "Where is it?",
+        "answer": "It's here.",
+        "zh": "在哪儿？"
+      },
+      {
+        "ask": "Do you see your car?",
+        "answer": "I can't find it.",
+        "zh": "你看见车了吗？"
+      }
+    ]
+  },
+  {
+    "id": "en-go",
+    "bank": "en",
+    "title": "要走",
+    "goal": "走、等、快点，三句话分得开",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Let's go.",
+        "when": "说走吧",
+        "near": [
+          {
+            "text": "Let's stop.",
+            "why": "最后一个词不一样"
+          },
+          {
+            "text": "Let's go now.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "走吧。"
+      },
+      {
+        "text": "Wait for me.",
+        "when": "让等他一下",
+        "near": [
+          {
+            "text": "Wait for Mum.",
+            "why": "最后一个词不一样"
+          },
+          {
+            "text": "Walk with me.",
+            "why": "开头不一样"
+          }
+        ],
+        "zh": "等等我。"
+      },
+      {
+        "text": "Come on.",
+        "when": "催快一点",
+        "near": [
+          {
+            "text": "Come in.",
+            "why": "最后一个词不一样"
+          },
+          {
+            "text": "Come up.",
+            "why": "最后一个词不一样"
+          }
+        ],
+        "zh": "快点儿。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Ready?",
+        "answer": "Let's go.",
+        "zh": "好了吗？"
+      },
+      {
+        "ask": "I'm coming!",
+        "answer": "Wait for me.",
+        "zh": "我来了！"
+      },
+      {
+        "ask": "We are late!",
+        "answer": "Come on.",
+        "zh": "要迟到了！"
+      }
+    ]
+  },
+  {
+    "id": "en-hurt",
+    "bank": "en",
+    "title": "疼了",
+    "goal": "磕到了，能喊疼、也能说没事",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Are you okay?",
+        "when": "问他要不要紧",
+        "near": [
+          {
+            "text": "Are you okay now?",
+            "why": "多了一个词"
+          },
+          {
+            "text": "Is it okay?",
+            "why": "开头不一样"
+          }
+        ],
+        "zh": "你没事吧？"
+      },
+      {
+        "text": "It hurts.",
+        "when": "喊疼",
+        "near": [
+          {
+            "text": "It hurt.",
+            "why": "结尾少了一个音"
+          },
+          {
+            "text": "It hurts me.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "疼。"
+      },
+      {
+        "text": "I'm okay.",
+        "when": "说没事",
+        "near": [
+          {
+            "text": "I'm not okay.",
+            "why": "少听了一个 not"
+          },
+          {
+            "text": "I'm old.",
+            "why": "中间那个词不一样"
+          }
+        ],
+        "zh": "我没事。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Ouch! I fell down.",
+        "answer": "Are you okay?",
+        "zh": "哎哟！我摔了。"
+      },
+      {
+        "ask": "Does it hurt a lot?",
+        "answer": "It hurts.",
+        "zh": "很疼吗？"
+      },
+      {
+        "ask": "Better now?",
+        "answer": "I'm okay.",
+        "zh": "好点儿了吗？"
+      }
+    ]
+  },
+  {
+    "id": "en-count",
+    "bank": "en",
+    "title": "数数",
+    "goal": "听得出问几个、答得出几个",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "How many?",
+        "when": "问几个",
+        "near": [
+          {
+            "text": "How many birds?",
+            "why": "多了一个词"
+          },
+          {
+            "text": "How old?",
+            "why": "后面的词不一样"
+          }
+        ],
+        "zh": "有几个？"
+      },
+      {
+        "text": "Two.",
+        "when": "答两个",
+        "near": [
+          {
+            "text": "Three.",
+            "why": "开头的音不一样"
+          },
+          {
+            "text": "Twelve.",
+            "why": "结尾多了一个音"
+          }
+        ],
+        "zh": "两个。"
+      },
+      {
+        "text": "One more.",
+        "when": "说再来一个",
+        "near": [
+          {
+            "text": "One for me.",
+            "why": "后面那个词不一样"
+          },
+          {
+            "text": "Ten more.",
+            "why": "开头不一样"
+          }
+        ],
+        "zh": "再来一个。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Look! Birds!",
+        "answer": "How many?",
+        "zh": "看！小鸟！"
+      },
+      {
+        "ask": "One, two. How many?",
+        "answer": "Two.",
+        "zh": "一、二。几个？"
+      },
+      {
+        "ask": "Would you like one more?",
+        "answer": "One more.",
+        "zh": "再来一个好吗？"
+      }
+    ]
+  },
+  {
+    "id": "en-polite",
+    "bank": "en",
+    "title": "客气",
+    "goal": "谢谢、对不起、没事，三句换着用",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "Thank you.",
+        "when": "说谢谢",
+        "near": [
+          {
+            "text": "Thank you, Mum.",
+            "why": "多了一个词"
+          },
+          {
+            "text": "Thanks a lot.",
+            "why": "换了一个说法"
+          }
+        ],
+        "zh": "谢谢。"
+      },
+      {
+        "text": "Sorry.",
+        "when": "说对不起",
+        "near": [
+          {
+            "text": "Story.",
+            "why": "开头的音不一样"
+          },
+          {
+            "text": "Sorry, Mum.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "对不起。"
+      },
+      {
+        "text": "It's okay.",
+        "when": "说没事",
+        "near": [
+          {
+            "text": "It's a key.",
+            "why": "中间多了一个音"
+          },
+          {
+            "text": "It's cold.",
+            "why": "最后一个词不一样"
+          }
+        ],
+        "zh": "没关系。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Here you are.",
+        "answer": "Thank you.",
+        "zh": "给你。"
+      },
+      {
+        "ask": "Ouch! You stepped on me.",
+        "answer": "Sorry.",
+        "zh": "哎哟！你踩我了。"
+      },
+      {
+        "ask": "Sorry!",
+        "answer": "It's okay.",
+        "zh": "对不起！"
+      }
+    ]
+  },
+  {
+    "id": "en-night",
+    "bank": "en",
+    "title": "睡前",
+    "goal": "困了、再读一遍、晚安",
+    "practice": 6,
+    "lines": [
+      {
+        "text": "I'm sleepy.",
+        "when": "说困了",
+        "near": [
+          {
+            "text": "I'm sleeping.",
+            "why": "结尾不一样"
+          },
+          {
+            "text": "I'm happy.",
+            "why": "中间那个词不一样"
+          }
+        ],
+        "zh": "我困了。"
+      },
+      {
+        "text": "Read it again.",
+        "when": "求再读一遍",
+        "near": [
+          {
+            "text": "Read it to me.",
+            "why": "后面几个词不一样"
+          },
+          {
+            "text": "Read it, then bed.",
+            "why": "多了一个词"
+          }
+        ],
+        "zh": "再读一遍。"
+      },
+      {
+        "text": "Good night.",
+        "when": "说晚安",
+        "near": [
+          {
+            "text": "Good night, Mum.",
+            "why": "多了一个词"
+          },
+          {
+            "text": "Good day.",
+            "why": "最后一个词不一样"
+          }
+        ],
+        "zh": "晚安。"
+      }
+    ],
+    "turns": [
+      {
+        "ask": "Are you tired?",
+        "answer": "I'm sleepy.",
+        "zh": "你困吗？"
+      },
+      {
+        "ask": "The end.",
+        "answer": "Read it again.",
+        "zh": "讲完了。"
+      },
+      {
+        "ask": "Good night!",
+        "answer": "Good night.",
+        "zh": "晚安！"
+      }
+    ]
+  }
+]
